@@ -2,6 +2,7 @@
 const PORTAL_SECTIONS = Object.freeze([
  {id:'auditoriaModulo', href:'#dashboard', title:'Auditoria mensal dos setores', description:'Conformidade e metas por setor'},
  {id:'notificacoes', href:'#notificacoes', title:'Resumo de notificações', description:'Indicadores de segurança do paciente'},
+ {id:'metas', href:'#metas', title:'Metas de Segurança', description:'Resumo Novo · Auditorias do paciente'},
  {id:'termometro', href:'#termometro', title:'Termômetro de Segurança do Paciente', description:'Adesão à pesquisa 2026'}
 ]);
 function mountPortalMenu(){

@@ -260,3 +260,12 @@
 .notifications-deadline-line{margin:.6rem 0}.notifications-deadline-line>div{display:flex;justify-content:space-between;gap:.55rem}.notifications-deadline-line .notifications-track{display:block;margin-top:.3rem}.notifications-deadline-fora{background:#ad4d17}
 .notifications-deadline-reference{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.4rem .7rem}.notifications-deadline-reference>div{display:flex;justify-content:space-between;gap:.55rem;border-bottom:1px solid #d9e4f0;padding:.25rem 0}.notifications-deadline-reference dd{margin:0;font-weight:700;white-space:nowrap}
 @media(max-width:700px){.notifications-controls{position:static}.notifications-series-header{align-items:center}}
+
+/* Metas de Segurança: conformidade e detratores. */
+.metas-filtros{display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap}
+.metas-filtros select{width:min(100%,19rem)}
+.metas-filtros .source-label{flex-basis:100%;margin:0}
+.metas-chart{grid-template-columns:repeat(12,minmax(4.2rem,1fr))}
+.metas-chart .notifications-month{grid-template-rows:auto 5rem auto}
+.metas-risk .notifications-fill{background:#ad4d17}
+#metasResultados label select{width:min(100%,26rem)}
