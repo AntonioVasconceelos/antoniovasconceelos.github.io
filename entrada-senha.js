@@ -96,12 +96,25 @@
   }
   async function loadNotifications(token, session){
     try{
-      const endpoint=new URL('/auditoria/notificacoes/2026.json',base);
-      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
-      const result=await request(endpoint,{method:'GET'});
+      const read=async leaf=>{
+        const endpoint=new URL('/auditoria/notificacoes/'+leaf+'.json',base);
+        endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
+        return request(endpoint,{method:'GET'});
+      };
+      const [result,extra]=await Promise.all([read('2026'),read('complemento2026').catch(()=>null)]);
       if(session!==thermSession)return;
-      if(result.response.ok)window.portalNotificacoes?.show(result.body);
-      else window.portalNotificacoes?.error();
+      if(!result.response.ok){window.portalNotificacoes?.error();return;}
+      const baseData=result.body, add=extra?.response.ok?extra.body:null;
+      if(Array.isArray(baseData?.periodos)&&add?.ano===baseData.ano&&add.unidade===baseData.unidade&&Array.isArray(add.periodos)){
+        const additions=new Map(add.periodos.map(p=>[p?.mes,p]));
+        const periods=baseData.periodos.map(p=>{
+          const v=additions.get(p?.mes);if(!v)return p;
+          const {naoClinica,tecnicaOcupacional,prazosAnalise}=v;
+          return {...p, ...(Array.isArray(naoClinica)?{naoClinica}:{}), ...(Array.isArray(tecnicaOcupacional)?{tecnicaOcupacional}:{}),
+            prazosAnalise,semCategorias:[...(p.semCategorias||[]),...(Array.isArray(v.semCategorias)?v.semCategorias:[])]};
+        });
+        window.portalNotificacoes?.show({...baseData,periodos:periods});
+      }else window.portalNotificacoes?.show(baseData);
     }catch{if(session===thermSession)window.portalNotificacoes?.error();}
   }
   function source(){

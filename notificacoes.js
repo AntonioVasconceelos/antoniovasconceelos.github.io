@@ -8,18 +8,21 @@
   ['resumo','Visão geral'],
   ['metas','Metas de segurança'],
   ['tipificacao','Tipificação clínico-assistencial'],
+  ['naoClinica','Tipificação não clínico-assistencial'],
+  ['tecnicaOcupacional','Queixa técnica e ocupacional'],
   ['notificante','Setor notificante'],
   ['notificado','Setor notificado']
  ];
  const status=ui('notificacoesStatus'),content=ui('notificacoesConteudo'),filter=ui('notificacoesPeriodo'),nav=ui('notificacoesSecoes'),output=ui('notificacoesResultados'),source=ui('notificacoesFonte');
  let data=null, active='resumo';
+ const seriesSelections=new Map();
  const validValue=v=>v==null||(Number.isSafeInteger(v)&&v>=0);
  const display=v=>v==null?'Sem dado':number.format(v);
  const validRows=a=>Array.isArray(a)&&a.length<=500&&a.every(v=>v&&typeof v.nome==='string'&&v.nome.trim()&&v.nome.length<=240&&validValue(v.valor));
  const valid=d=>d&&d.ano===2026&&d.unidade==='Hospital Family'&&Array.isArray(d.periodos)&&d.periodos.length<=13&&d.periodos.every(p=>p&&Number.isInteger(p.mes)&&p.mes>=0&&p.mes<=12&&sections.every(([k])=>!Object.hasOwn(p,k)||validRows(p[k])))&&new Set(d.periodos.map(p=>p.mes)).size===d.periodos.length;
  function periodName(m){return m?months[m-1]+' de 2026'+(m===data?.mesParcial?' · parcial':''):'Consolidado de 2026';}
  function clear(message){
-   data=null;active='resumo';content.hidden=true;output.replaceChildren();source.textContent='';status.textContent=message;status.hidden=false;
+   data=null;active='resumo';seriesSelections.clear();content.hidden=true;output.replaceChildren();source.textContent='';status.textContent=message;status.hidden=false;
  }
  function metricRows(values,description,sort=false){
    const rows=sort?[...values].sort((a,b)=>(b.valor??-1)-(a.valor??-1)||a.nome.localeCompare(b.nome,'pt-BR')):values;
@@ -37,35 +40,71 @@
    }
    return list;
  }
- function seriesCard(){
-   const first=data.periodos.find(p=>p.mes===0)?.resumo||[];
-   const seen=new Map();
-   for(const p of data.periodos.filter(p=>p.mes)){
-     for(const r of p.resumo||[]){
-       if(r.valor==null)continue;
-       if(!seen.has(r.nome))seen.set(r.nome,new Set());
-       seen.get(r.nome).add(p.mes);
-     }
+ function deadlineCard(rec,month){
+   const metric=rec?.prazosAnalise, percent=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,minimumFractionDigits:2});
+   const safe=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100;
+   const root=make('section',undefined,'panel notifications-deadline'), ref=make('dl',undefined,'notifications-deadline-reference');
+   root.append(make('h2','Prazos das notificações em análise'),make('p',periodName(month)+' · Somente notificações em análise.','sub'));
+   for(const [key,label] of [['dentro','Dentro do prazo'],['fora','Fora do prazo']]){
+     const v=metric?.[key], line=make('div',undefined,'notifications-deadline-line'), row=make('div');
+     const track=make('span',undefined,'notifications-track');track.setAttribute('aria-hidden','true');
+     if(safe(v)){const fill=make('span',undefined,'notifications-fill notifications-deadline-'+key);fill.style.width=v+'%';track.append(fill);}
+     row.append(make('span',label),make('strong',safe(v)?percent.format(v)+'%':'Sem dado'));
+     line.append(row,track);root.append(line);
    }
-   const names=[...new Set(['Qtd de Notificações',...first.map(r=>r.nome),...seen.keys()])].filter(name=>(seen.get(name)?.size||0)>=2);
-   if(!names.length)return null;
-   const root=make('section',undefined,'panel'),h=make('h2','Evolução mensal'),l=make('label','Indicador'),s=make('select'),plot=make('div');
-   for(const name of names){const opt=make('option',name);opt.value=name;s.append(opt);}
-   const update=()=>{
-     const values=months.map((nome,i)=>{
-       const matches=data.periodos.find(p=>p.mes===i+1)?.resumo?.filter(x=>x.nome===s.value)||[];
-       return {nome,valor:matches.length===1?matches[0].valor:null};
+   for(const [type,days] of [['Circunstância de risco',30],['Não conformidade',30],['Near miss',10],['Evento sem dano',10],['Evento com óbito',3],['Evento adverso moderado',5],['Evento adverso leve',7],['Evento adverso grave',3]]){
+     const line=make('div');line.append(make('dt',type),make('dd',days+' dias'));ref.append(line);
+   }
+   root.append(make('p','Escala de 0 a 100%. Valores em branco no BI aparecem como “Sem dado”.','hint'),make('h3','Prazos de referência por tipo'),ref);
+   return root;
+ }
+ function seriesCard(month,title){
+   const annual=data.periodos.find(p=>p.mes===0)?.[active]||[], monthly=data.periodos.filter(p=>p.mes);
+   const priority=(a,b)=>(b.valor??-1)-(a.valor??-1)||a.nome.localeCompare(b.nome,'pt-BR');
+   const names=[...new Set([...annual.slice().sort(priority).map(r=>r.nome),...monthly.flatMap(p=>(p[active]||[]).map(r=>r.nome))])];
+   const byTotal=active!=='resumo', defaultValue=byTotal?'':names.includes('Qtd de Notificações')?'Qtd de Notificações':names[0]??'';
+   const root=make('section',undefined,'panel notifications-series'),header=make('div',undefined,'notifications-series-header'),intro=make('div'),annualBtn=make('button','Ano inteiro','notifications-annual');
+   annualBtn.type='button';annualBtn.setAttribute('aria-pressed',String(month===0));annualBtn.addEventListener('click',()=>pickPeriod(0));
+   intro.append(make('h2','Evolução de janeiro a dezembro'),make('p',title+' · Toque em um mês para abrir o detalhe.','sub'));header.append(intro,annualBtn);root.append(header);
+   const label=make('label',active==='resumo'?'Indicador':'Categoria'),select=make('select'),plot=make('div',undefined,'notifications-month-scroll');
+   if(byTotal){const opt=make('option','Total deste recorte');opt.value='';select.append(opt);}
+   for(const name of names){const opt=make('option',name==='Qtd de Notificações'?'Total de notificações':name);opt.value=name;select.append(opt);}
+   const previous=seriesSelections.get(active);select.value=names.includes(previous)||previous===''&&byTotal?previous:defaultValue;
+   if(!names.length&&!byTotal)select.disabled=true;
+   const shortStatus=make('p','', 'notifications-chart-status');
+   function update(){
+     const choice=select.value;seriesSelections.set(active,choice);
+     const values=months.map((_,i)=>{
+       const period=monthly.find(p=>p.mes===i+1),rows=period?.[active];if(!rows)return null;
+       if(!choice&&byTotal){const known=rows.filter(r=>r.valor!=null);return known.length?known.reduce((n,r)=>n+r.valor,0):null;}
+       return rows.find(r=>r.nome===choice)?.valor??null;
      });
-     plot.replaceChildren(metricRows(values,'Registros mensais de '+s.value));
-   };
-   l.append(s);s.addEventListener('change',update);
-   root.append(h,make('p',(months[data.mesParcial-1]?months[data.mesParcial-1]+' é parcial. ':'')+'Campos em branco no BI não contam como zero.','sub'),l,plot);update();return root;
+     const known=values.filter(v=>v!=null),max=Math.max(0,...known), chart=make('div',undefined,'notifications-month-chart');
+     chart.setAttribute('role','group');chart.setAttribute('aria-label','Série mensal · '+(choice||'Total deste recorte'));
+     shortStatus.textContent=(max?'Escala de 0 a '+number.format(max)+'. ':'')+'— indica ausência de dado no BI.';
+     for(const [i,v] of values.entries()){
+       const m=i+1,partial=m===data.mesParcial,btn=make('button',undefined,'notifications-month'+(v==null?' is-gap':'')+(partial?' is-partial':''));
+       btn.type='button';btn.dataset.month=String(m);btn.setAttribute('aria-label',periodName(m)+': '+display(v));btn.setAttribute('aria-pressed',String(m===month));
+       const bar=make('span',undefined,'notifications-month-bar');bar.setAttribute('aria-hidden','true');
+       if(v!=null){const fill=make('span');fill.style.height=(v&&max?100*v/max:0)+'%';bar.append(fill);}
+       btn.append(make('strong',v==null?'—':number.format(v)),bar,make('span',months[i].slice(0,3)));if(partial)btn.append(make('small','Parcial'));
+       btn.addEventListener('click',()=>pickPeriod(m));chart.append(btn);
+     }
+     plot.replaceChildren(chart);
+   }
+   label.append(select);select.addEventListener('change',update);root.append(label,plot,shortStatus);update();return root;
+ }
+ function pickPeriod(m){
+   const current=output.querySelector('.notifications-month-scroll')?.scrollLeft??0;
+   filter.value=String(m);render();
+   const scroll=output.querySelector('.notifications-month-scroll');if(scroll)scroll.scrollLeft=current;
+   const target=m?output.querySelector('.notifications-month[data-month="'+m+'"]'):output.querySelector('.notifications-annual');target?.focus({preventScroll:true});
  }
  function render(){
    if(!data)return;
    const month=Number(filter.value), rec=data.periodos.find(p=>p.mes===month), title=sections.find(([k])=>k===active)[1];
    const panel=make('section',undefined,'panel'),h=make('h2',title);
-   panel.append(h,make('p',periodName(month),'sub'));
+   panel.append(h,make('p',periodName(month)+(month?' · detalhe do mês':' · visão anual'),'sub'));
    for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.key===active));
    const values=rec?.[active]??(Array.isArray(rec?.semCategorias)&&rec.semCategorias.includes(active)?[]:undefined);
    if(!values)panel.append(make('p','Este recorte ainda não tem dados verificados para o período selecionado.','empty'));
@@ -92,19 +131,19 @@
      group('Outros indicadores',values.filter(row=>!known.has(row.nome)));
      panel.append(make('p','“Sem dado” indica campo em branco no BI. Os graus de dano detalham o total com dano; não devem ser somados a ele.','hint'));
    }else{
-     if(active==='metas'||active==='tipificacao'){
+     if(['metas','tipificacao','naoClinica','tecnicaOcupacional'].includes(active)){
        const classified=values.reduce((sum,row)=>sum+(row.valor??0),0);
        panel.append(make('p',number.format(classified)+' notificações nas categorias exibidas neste recorte.','sub'));
      }
      panel.append(metricRows(values,title,true));
    }
-   output.replaceChildren(panel);
-   if(!month&&active==='resumo'){const series=seriesCard();if(series)output.append(series);}
+   output.replaceChildren(seriesCard(month,title),panel);
+   if(active==='resumo')output.append(deadlineCard(rec,month));
  }
  function show(incoming){
    if(incoming===null){clear('Os dados de notificações de 2026 ainda não foram disponibilizados nesta seção.');return;}
    if(!valid(incoming)){clear('Os dados recebidos não correspondem ao formato de notificações de 2026 do Hospital Family.');return;}
-   data=incoming;active='resumo';for(const option of filter.options)option.textContent=periodName(Number(option.value));filter.value='0';
+   data=incoming;active='resumo';seriesSelections.clear();for(const option of filter.options)option.textContent=periodName(Number(option.value));filter.value='0';
    const date=data.fonteAtualizadaEm;
    source.textContent='Fonte: Power BI · Dashboard da Qualidade'+(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?' · Atualização do relatório: '+date.split('-').reverse().join('/'):'')+(months[data.mesParcial-1]?' · '+months[data.mesParcial-1]+' parcial.':'');
    status.hidden=true;status.textContent='';content.hidden=false;render();
