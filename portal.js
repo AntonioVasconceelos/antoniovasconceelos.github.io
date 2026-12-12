@@ -1,6 +1,7 @@
 /* Registro de seções. A navegação por fragmento mantém a sessão do portal. */
 const PORTAL_SECTIONS = Object.freeze([
  {id:'auditoriaModulo', href:'#dashboard', title:'Auditoria mensal dos setores', description:'Conformidade e metas por setor'},
+ {id:'notificacoes', href:'#notificacoes', title:'Resumo de notificações', description:'Indicadores de segurança do paciente'},
  {id:'termometro', href:'#termometro', title:'Termômetro de Segurança do Paciente', description:'Adesão à pesquisa 2026'}
 ]);
 function mountPortalMenu(){
@@ -12,7 +13,7 @@ function mountPortalMenu(){
    return {a,section};
  });
  function route(){
-   const active=location.hash==='#termometro'?'termometro':'auditoriaModulo';
+   const active=PORTAL_SECTIONS.find(section=>section.href===location.hash)?.id||'auditoriaModulo';
    for(const {a,section} of links){
      const on=section.id===active, pane=document.getElementById(section.id);
      if(pane)pane.hidden=!on;

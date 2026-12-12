@@ -197,3 +197,45 @@
 .login-personal{color:var(--muted);font-size:.8rem;margin:.9rem 0 .15rem;line-height:1.4}
 @media(max-width:500px){.brand-header-inner{width:94%;gap:.55rem;padding:.85rem .15rem}.brand-header .kicker{font-size:.69rem;letter-spacing:.07em}.brand-unit{font-size:.82rem}.brand-logo{width:5.6rem}.brand-badge{font-size:.67rem;white-space:nowrap}.module-menu{gap:.35rem}}
 @media print{.brand-header{background:#fff;color:var(--ink);border-color:var(--brand-orange)}.brand-header .kicker,.brand-unit{color:var(--ink)}.brand-identity{display:none}.panel{box-shadow:none}}
+
+/* Resumo de notificações */
+.notifications-controls{display:grid;align-items:start;gap:.6rem}
+.notifications-controls label,.notifications-controls select,#notificacoesResultados select{width:min(100%,22rem)}
+#notificacoesSecoes{display:flex;flex-wrap:wrap;gap:.38rem}
+#notificacoesSecoes button{font-size:.9rem;min-height:2.65rem}
+#notificacoesSecoes button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.notifications-values{padding:0;margin:.65rem 0 0;list-style:none}
+.notifications-value{display:grid;grid-template-columns:minmax(8rem,1fr) minmax(3rem,2fr) auto;align-items:center;gap:.75rem;padding:.48rem 0;border-bottom:1px solid var(--line)}
+.notifications-amount{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.notifications-track{height:.65rem;border-radius:1rem;background:#e7eef7;overflow:hidden}
+.notifications-fill{display:block;height:100%;background:var(--blue);border-radius:1rem}
+.notifications-kpis h3{overflow-wrap:anywhere}
+.notifications-kpis strong{white-space:normal}
+@media(max-width:550px){
+ .notifications-value{grid-template-columns:minmax(0,1fr) auto;gap:.22rem .55rem}
+ .notifications-track{grid-row:2;grid-column:1/-1}
+ .notifications-amount{grid-row:1;grid-column:2}
+}
+
+/* Termômetro: gráfico quantitativo independente para o campo Área principal. */
+.thermo-areas{--thermo-label:minmax(7.5rem,15rem);--thermo-count:4.25rem;--thermo-axis-gap:.7rem;margin:.9rem 0 0;padding:.9rem;border:1px solid #cbddeb;border-radius:.8rem;background:#f6fafd}
+.thermo-areas-title{color:var(--navy);font-size:clamp(1.03rem,2.25vw,1.25rem);font-weight:800}
+.thermo-areas-note{margin:.25rem 0 1rem;color:var(--muted);font-size:.85rem}
+.thermo-areas-bars{list-style:none;display:grid;gap:.28rem;margin:0;padding:0}
+.thermo-areas-row,.thermo-areas-axis{display:grid;grid-template-columns:var(--thermo-label) minmax(0,1fr) var(--thermo-count);gap:.18rem var(--thermo-axis-gap);align-items:center}
+.thermo-areas-row{min-height:1.8rem;padding:.26rem 0;border-bottom:1px solid #e5edf5}
+.thermo-areas-category{overflow-wrap:anywhere;font-size:.88rem;color:var(--ink)}
+.thermo-areas-track{height:1.05rem;border-inline:1px solid #c9dae8;background:repeating-linear-gradient(90deg,#e0ebf4 0,#e0ebf4 1px,transparent 1px,transparent var(--thermo-areas-step))}
+.thermo-areas-fill{height:100%;background:#236396;border-radius:0 .19rem .19rem 0}
+.thermo-areas-count{text-align:right;font-size:.9rem;font-variant-numeric:tabular-nums;color:var(--navy)}
+.thermo-areas-axis{margin-top:.45rem}
+.thermo-areas-ticks,.thermo-areas-axis-name{grid-column:2}
+.thermo-areas-ticks{border-top:1px solid #93adc4;height:1.45rem;position:relative}
+.thermo-areas-ticks>span{position:absolute;top:.26rem;transform:translateX(-50%);font-size:.72rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.thermo-areas-ticks>span:first-child{transform:none}
+.thermo-areas-ticks>span:last-child{transform:translateX(-100%)}
+.thermo-areas-axis-name{text-align:center;margin:0;color:var(--muted);font-size:.77rem}
+.thermo-areas-screen{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media (max-width:650px){.thermo-areas{--thermo-count:3.3rem;--thermo-axis-gap:.45rem;padding:.75rem}.thermo-areas-row,.thermo-areas-axis{grid-template-columns:minmax(0,1fr) var(--thermo-count)}.thermo-areas-category{grid-column:1;grid-row:1}.thermo-areas-track{grid-column:1;grid-row:2}.thermo-areas-count{grid-column:2;grid-row:1/3}.thermo-areas-ticks,.thermo-areas-axis-name{grid-column:1}}
+@media print{.thermo-areas-row{break-inside:avoid}.thermo-areas-fill{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.notifications-card-group{margin-top:.95rem}.notifications-card-group>h3{font-size:1rem;color:var(--navy);margin:0}.notifications-card-group h4{font-size:.91rem;margin:0;line-height:1.3}.notifications-card-group .kpi strong{white-space:normal}

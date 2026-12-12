@@ -56,6 +56,44 @@
    summary.textContent=remainder?(remainder===1?'Faltou ':'Faltaram ')+label(remainder,'resposta','respostas')+' para a meta.':excess?'Meta superada em '+label(excess,'resposta','respostas')+'.':'Meta atingida.';
    metrics.before(fig);
  }
+ function responseScale(max){
+   if(max<=5)return {end:Math.max(1,max), step:1};
+   const target=max/5, magnitude=10**Math.floor(Math.log10(target));
+   const step=Math.ceil(([1,2,2.5,5,10].find(mult=>mult*magnitude>=target)||10)*magnitude);
+   return {end:Math.ceil(max/step)*step,step};
+ }
+ function renderAreas(rows){
+   if(!rows.length){
+     graph.replaceChildren(make('p','O BI não apresentou dados por área principal para este recorte.','sub'));return;
+   }
+   const sorted=[...rows].sort((a,b)=>b.respostas-a.respostas||a.nome.localeCompare(b.nome,'pt-BR'));
+   const {end,step}=responseScale(sorted[0].respostas), ticks=end/step;
+   const figure=make('figure',undefined,'thermo-areas');
+   const title=make('figcaption','Gráfico de respostas por área e função','thermo-areas-title');
+   const note=make('p','As categorias são do campo “Área principal” do Power BI. As barras mostram a quantidade de respostas. O BI não cruza área e função em duas classificações separadas.','thermo-areas-note');
+   title.id='termometroAreasTitulo';note.id='termometroAreasNota';
+   figure.setAttribute('aria-labelledby',title.id);figure.setAttribute('aria-describedby',note.id);
+   figure.style.setProperty('--thermo-areas-step',(100/ticks)+'%');
+   figure.append(title,note);
+   const bars=make('ol',undefined,'thermo-areas-bars');
+   for(const row of sorted){
+     const item=make('li',undefined,'thermo-areas-row');
+     const category=make('span',row.nome,'thermo-areas-category');
+     const track=make('div',undefined,'thermo-areas-track'),fill=make('div',undefined,'thermo-areas-fill');
+     track.setAttribute('aria-hidden','true');fill.style.width=(100*row.respostas/end)+'%';track.append(fill);
+     const count=make('strong',integer.format(row.respostas),'thermo-areas-count');
+     count.append(make('span',row.respostas===1?' resposta':' respostas','thermo-areas-screen'));
+     item.append(category,track,count);bars.append(item);
+   }
+   const axis=make('div',undefined,'thermo-areas-axis'), labels=make('div',undefined,'thermo-areas-ticks');
+   labels.setAttribute('aria-hidden','true');
+   for(let i=0;i<=ticks;i++){
+     const label=make('span',integer.format(i*step));
+     label.style.left=(100*i/ticks)+'%';labels.append(label);
+   }
+   const name=make('p','Número de respostas (0 a '+integer.format(end)+')','thermo-areas-axis-name');
+   axis.append(labels,name);figure.append(bars,axis);graph.replaceChildren(figure);
+ }
  function show(data){
    if(data===null){clear('Os dados da pesquisa 2026 ainda não foram disponibilizados nesta seção.');return;}
    if(!admissible(data)){clear('Os dados recebidos não correspondem ao formato da pesquisa 2026 do Hospital Family.');return;}
@@ -67,18 +105,7 @@
    renderGoal(data.respostas,data.meta);
    const date=data.fonteAtualizadaEm;
    source.textContent='Fonte: Power BI · Adesão Pesquisa 2026'+(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?' · Referência: '+date.split('-').reverse().join('/'):'');
-   if(!data.funcoes.length)graph.replaceChildren(make('p','O BI não apresentou a estratificação por área ou função para este recorte.','sub'));
-   else{
-     const sorted=[...data.funcoes].sort((a,b)=>b.respostas-a.respostas||a.nome.localeCompare(b.nome,'pt-BR'));
-     const max=sorted[0].respostas||1, list=make('ol',undefined,'thermo-bars');
-     for(const row of sorted){
-       const item=make('li',undefined,'thermo-bar');
-       const track=make('div',undefined,'thermo-track'), fill=make('div',undefined,'thermo-fill');
-       track.setAttribute('aria-hidden','true');fill.style.width=(100*row.respostas/max)+'%';track.append(fill);
-       item.append(make('span',row.nome,'thermo-role'),track,make('strong',integer.format(row.respostas),'thermo-count'));list.append(item);
-     }
-     graph.replaceChildren(list);
-   }
+   renderAreas(data.funcoes);
    status.hidden=true;status.textContent='';content.hidden=false;
  }
  window.portalTermometro=Object.freeze({show,error,reset:()=>clear('Carregando a pesquisa…')});

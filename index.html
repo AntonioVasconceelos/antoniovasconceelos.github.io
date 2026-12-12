@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=grafico-meta3"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=notifica2"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -113,6 +113,22 @@
 </section>
 </div>
 </div>
+<section id="notificacoes" aria-labelledby="notificacoes-titulo" hidden>
+ <div class="thermo-heading">
+  <div><h1 id="notificacoes-titulo">Resumo de notificações</h1><p class="section-intro">Hospital Family · 2026</p></div>
+  <button id="sairNotificacoes" type="button" class="quiet-action noprint">Sair</button>
+ </div>
+ <p id="notificacoesStatus" class="empty" role="status">Carregando as notificações…</p>
+ <div id="notificacoesConteudo" hidden>
+  <section class="panel notifications-controls" aria-labelledby="notificacoes-filtros-titulo">
+   <h2 id="notificacoes-filtros-titulo">Filtros das notificações</h2>
+   <label for="notificacoesPeriodo">Período <select id="notificacoesPeriodo"></select></label>
+   <nav id="notificacoesSecoes" aria-label="Recortes das notificações"></nav>
+   <p id="notificacoesFonte" class="source-label"></p>
+  </section>
+  <div id="notificacoesResultados"></div>
+ </div>
+</section>
 <section id="termometro" aria-labelledby="termometro-titulo" hidden>
   <div class="thermo-heading">
     <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p></div>
@@ -127,16 +143,16 @@
       <p id="termometroFonte" class="source-label"></p>
     </section>
     <section class="panel" aria-labelledby="termometro-funcoes">
-      <h2 id="termometro-funcoes">Respostas por área ou função</h2>
-      <p class="sub">Área principal declarada na pesquisa. As barras mostram o número de respostas, não a taxa de adesão de cada área.</p>
+      <h2 id="termometro-funcoes">Distribuição das respostas</h2>
       <div id="termometroGrafico"></div>
     </section>
   </div>
 </section>
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
-<script src="./portal.js?v=termometro1"></script>
-<script src="./termometro.js?v=grafico-meta3"></script>
+<script src="./portal.js?v=notificacoes1"></script>
+<script src="./notificacoes.js?v=2"></script>
+<script src="./termometro.js?v=areas4"></script>
 <script>
 function makeXlsx(sheets) {
   const encoder = new TextEncoder();
@@ -609,6 +625,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=acesso11" defer></script>
+</script><script src="./entrada-senha.js?v=notificacoes1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

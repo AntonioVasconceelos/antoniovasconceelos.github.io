@@ -79,7 +79,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalTermometro?.reset();
+    thermSession++;window.portalTermometro?.reset();window.portalNotificacoes?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -93,6 +93,16 @@
       if(result.response.ok)window.portalTermometro?.show(result.body);
       else window.portalTermometro?.error();
     }catch{if(session===thermSession)window.portalTermometro?.error();}
+  }
+  async function loadNotifications(token, session){
+    try{
+      const endpoint=new URL('/auditoria/notificacoes/2026.json',base);
+      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
+      const result=await request(endpoint,{method:'GET'});
+      if(session!==thermSession)return;
+      if(result.response.ok)window.portalNotificacoes?.show(result.body);
+      else window.portalNotificacoes?.error();
+    }catch{if(session===thermSession)window.portalNotificacoes?.error();}
   }
   function source(){
     const date=dates.get(Number(ui('ano').value));
@@ -141,7 +151,10 @@
       ui('dashboard').hidden=false;ui('indicePainel').hidden=false;
       ui('nuvem').hidden=true;document.body.classList.remove('locked');
       window.portalTermometro?.reset();
-      void loadThermometer(signed.body.idToken,++thermSession);
+      window.portalNotificacoes?.reset();
+      const session=++thermSession;
+      void loadThermometer(signed.body.idToken,session);
+      void loadNotifications(signed.body.idToken,session);
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
       status('');
     }catch{
@@ -149,6 +162,7 @@
     }finally{password='';busy=false;button.disabled=false;syncButton();}
   });
   ui('sairTermometro').addEventListener('click',closeDashboard);
+  ui('sairNotificacoes').addEventListener('click',closeDashboard);
   ui('desconectar').addEventListener('click',closeDashboard);
   ui('ano').addEventListener('change',source);
   form.dataset.ready='true';
