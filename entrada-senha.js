@@ -120,12 +120,17 @@
   }
   async function loadMetas(token, session){
     try{
-      const endpoint=new URL('/auditoria/metas/2026.json',base);
-      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
-      const result=await request(endpoint,{method:'GET'});
+      const read=async leaf=>{
+        const endpoint=new URL('/auditoria/metas/'+leaf+'.json',base);
+        endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
+        return request(endpoint,{method:'GET'});
+      };
+      const [result,extra]=await Promise.all([read('2026'),read('setores2026').catch(()=>null)]);
       if(session!==thermSession)return;
-      if(result.response.ok)window.portalMetas?.show(result.body);
-      else window.portalMetas?.error();
+      if(!result.response.ok){window.portalMetas?.error();return;}
+      const original=result.body, rec=extra?.response.ok?extra.body:null;
+      const setores=rec&&rec.ano===original?.ano&&rec.unidade===original?.unidade?rec:null;
+      window.portalMetas?.show(original&&setores?{...original,setores}:original);
     }catch{if(session===thermSession)window.portalMetas?.error();}
   }
   function source(){

@@ -269,3 +269,18 @@
 .metas-chart .notifications-month{grid-template-rows:auto 5rem auto}
 .metas-risk .notifications-fill{background:#ad4d17}
 #metasResultados label select{width:min(100%,26rem)}
+
+/* Metas de Segurança: filtros, mapa de setor e referência de 80%. */
+.metas-filtros{position:sticky;top:.6rem;z-index:3;display:flex;flex-wrap:wrap;align-items:end;gap:.45rem .7rem;background:#fff;box-shadow:0 4px 16px #173e6818}
+.metas-filtros label{font-weight:650}.metas-filtros select{min-width:min(12rem,100%);max-width:100%}.metas-filtros .source-label{flex-basis:100%;margin:.2rem 0 0}.metas-filtros .notifications-annual{padding:.45rem .8rem}
+.metas-sector-kpis .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.metas-sector-kpis .kpi:first-child{border-left:3px solid #ab3023}.metas-sector-kpis .kpi:last-child{border-left:3px solid #64768a}
+.metas-heatmap table{width:100%;border-collapse:separate;border-spacing:.3rem;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}.metas-heatmap caption{text-align:left;color:#526778;margin:.45rem 0}
+.metas-heatmap th:first-child{position:sticky;left:0;text-align:left;background:#fff;z-index:1;padding:.25rem .4rem}.metas-heatmap th{font-size:.78rem}
+.metas-heatmap button{min-width:3.9rem;min-height:2rem;border:1px solid transparent;border-radius:.36rem;padding:.3rem .4rem;font-size:.76rem;cursor:pointer;width:100%}
+.metas-heatmap button:focus-visible,.metas-heatmap button[aria-pressed=true]{outline:2px solid #194d82;outline-offset:0}
+.metas-heatmap .heat-risk{background:#fae6e1;color:#792820}.metas-heatmap .heat-ok{background:#dcefeb;color:#164e48}.metas-heatmap .heat-gap{background:#edf2f7;color:#526778}
+.metas-comparison .notifications-track{position:relative}.metas-threshold{position:absolute;top:0;bottom:0;left:80%;border-left:2px solid #173353;opacity:.58}.metas-sector-trend .is-below .notifications-month-bar>span{background:#ab3023}
+@media(max-width:600px){.metas-filtros{top:0;align-items:center}.metas-filtros select{min-width:8rem;max-width:calc(100vw - 5rem)}.metas-filtros .source-label{font-size:.74rem}.metas-sector-kpis h3{font-size:.76rem}.metas-sector-kpis .kpi{padding:.5rem}.metas-sector-kpis strong{font-size:1.25rem}.metas-heatmap th:first-child{max-width:8rem;white-space:normal}}
+.metas-map-filters{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .65rem;margin:.65rem 0}.metas-gap-detail{margin-top:.65rem;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.55rem}.metas-gap-detail summary{cursor:pointer;font-weight:650}.metas-gap-detail ul{margin-bottom:.25rem}
+@media(max-width:600px){.metas-filtros{position:static}.metas-filtros label{min-width:3.1rem}.metas-filtros select{flex:1 1 12rem}.metas-heatmap button{min-height:2.75rem}.portal-menu:not([hidden]){padding:.55rem}.module-menu{grid-template-columns:repeat(2,minmax(0,1fr))}.module-menu a{display:flex;align-items:center;font-size:.86rem;line-height:1.2}.module-menu a small{display:none}}
