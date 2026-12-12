@@ -31,7 +31,7 @@
     <label id="loginEmailLabel" for="loginEmail" hidden>E-mail da conta <input id="loginEmail" type="email" autocomplete="username" placeholder="Seu e-mail" disabled></label>
     <label for="senhaPainel">Senha de acesso</label>
     <input id="senhaPainel" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
-    <button class="primary" id="entrarBotao" type="submit">Entrar</button>
+    <button class="primary" id="entrarBotao" type="submit" aria-describedby="acessoStatus">Entrar</button>
   </form>
   <p class="login-personal">Projeto pessoal de práticas assistenciais. Não é um canal oficial da Hapvida.</p>
   <button type="button" class="link-account" id="vincularNavegador" aria-controls="loginEmailLabel" aria-expanded="false" hidden>Vincular conta neste navegador</button>
@@ -609,6 +609,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=dominio2" defer></script>
+</script><script src="./entrada-senha.js?v=acesso11" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

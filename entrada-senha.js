@@ -13,7 +13,9 @@
     return;
   }
   const emailField=ui('loginEmail'), passwordField=ui('senhaPainel'), button=ui('entrarBotao'), form=ui('entrarSenha');
-  const status=message=>{ui('acessoStatus').textContent=message};
+  const loginStatus=ui('acessoStatus');
+  form.after(loginStatus);
+  const status=message=>{loginStatus.textContent=message};
   const validEmail=email=>typeof email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254;
   const storageKey='conta-painel-auditoria', sessionKey='painel-conta-em-configuracao';
   const apiKey='AIzaSyDYjcbvT5mhxg25KrPFb_rZS_mtX0Cbn5w', base='https://painel-de-indicadores-demo-default-rtdb.firebaseio.com';
@@ -44,17 +46,27 @@
     try{history.replaceState(null,'',location.pathname+(remaining?'?'+remaining:''));}catch{}
   }
   if(!email)try{const hint=sessionStorage.getItem(sessionKey);if(validEmail(hint))email=hint;}catch{}
+  const firstNote='Primeiro acesso neste endereço? Vincule sua conta uma vez. A senha do painel não mudou.';
+  function syncButton(){
+    button.textContent=email?'Entrar':emailLabel.hidden?'Vincular e entrar':'Entrar e vincular';
+  }
   function accountMode(open){
     emailLabel.hidden=!open;emailField.disabled=!open;
     linkAccount.setAttribute('aria-expanded',String(open));
-    linkAccount.textContent=open?'Cancelar vínculo':'Vincular conta neste navegador';
+    linkAccount.textContent='Cancelar vínculo';
+    linkAccount.hidden=!open;
+    syncButton();
   }
-  accountMode(false);linkAccount.hidden=!!email;
+  function beginLink(){
+    accountMode(true);
+    status('Informe o e-mail autorizado e a senha do painel.');
+    emailField.focus();
+  }
+  accountMode(false);
+  if(!email)status(firstNote);
   linkAccount.onclick=()=>{
-    const open=emailLabel.hidden;
-    accountMode(open);
-    if(open){status('Informe o e-mail da conta autorizada e a senha do painel para vincular este navegador.');emailField.focus();}
-    else {emailField.value='';status('');passwordField.focus();}
+    if(busy)return;
+    emailField.value='';passwordField.value='';accountMode(false);status(email?'':firstNote);button.focus();
   };
   ui('uploadLocal').hidden=true;
 
@@ -70,7 +82,7 @@
     thermSession++;window.portalTermometro?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
-    document.body.classList.add('locked');status('');passwordField.focus();
+    document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
   }
   async function loadThermometer(token, session){
     try{
@@ -90,14 +102,12 @@
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(busy)return;
-    if(!passwordField.value){status('Digite a senha de acesso.');passwordField.focus();return;}
     const editing=!emailLabel.hidden;
-    const account=editing?emailField.value.trim():(email||remembered());
-    if(!validEmail(account)){
-      if(editing){status('Informe um e-mail válido para vincular este navegador.');emailField.focus();}
-      else {linkAccount.hidden=false;status('Este navegador ainda não está vinculado. Toque em Vincular conta neste navegador.');linkAccount.focus();}
-      return;
-    }
+    if(!editing&&!email)email=remembered();
+    if(!editing&&!email){beginLink();return;}
+    const account=editing?emailField.value.trim():email;
+    if(!validEmail(account)){status('Informe um e-mail válido para vincular este navegador.');emailField.focus();return;}
+    if(!passwordField.value){status('Digite a senha de acesso.');passwordField.focus();return;}
     let password=passwordField.value;passwordField.value='';
     busy=true;button.disabled=true;button.textContent='Entrando…';status('Conferindo a senha…');
     let stage='login';
@@ -136,7 +146,7 @@
       status('');
     }catch{
       status(stage==='login'?'Não foi possível conectar ao serviço de login. Tente novamente.':'Senha aceita, mas o painel não conseguiu carregar os indicadores.');
-    }finally{password='';busy=false;button.disabled=false;button.textContent='Entrar';}
+    }finally{password='';busy=false;button.disabled=false;syncButton();}
   });
   ui('sairTermometro').addEventListener('click',closeDashboard);
   ui('desconectar').addEventListener('click',closeDashboard);
