@@ -37,7 +37,7 @@
   let email=remembered(),busy=false,dates=new Map(),thermSession=0;
   if(query.has('primeiro')){
     const hint=new URLSearchParams(location.hash.slice(1)).get('conta');
-    if(!email&&validEmail(hint)){
+    if(validEmail(hint)){
       email=hint;
       try{sessionStorage.setItem(sessionKey,hint)}catch{}
     }
@@ -46,15 +46,15 @@
     try{history.replaceState(null,'',location.pathname+(remaining?'?'+remaining:''));}catch{}
   }
   if(!email)try{const hint=sessionStorage.getItem(sessionKey);if(validEmail(hint))email=hint;}catch{}
-  const firstNote='Primeiro acesso neste endereço? Vincule sua conta uma vez. A senha do painel não mudou.';
+  const firstNote='Primeiro acesso neste navegador? Abra o seu link pessoal para entrar só com a senha.';
   function syncButton(){
-    button.textContent=email?'Entrar':emailLabel.hidden?'Vincular e entrar':'Entrar e vincular';
+    button.textContent='Entrar';
   }
   function accountMode(open){
     emailLabel.hidden=!open;emailField.disabled=!open;
     linkAccount.setAttribute('aria-expanded',String(open));
-    linkAccount.textContent='Cancelar vínculo';
-    linkAccount.hidden=!open;
+    linkAccount.textContent=open?'Cancelar vínculo':'Outras opções de acesso';
+    linkAccount.hidden=!open&&!!email;
     syncButton();
   }
   function beginLink(){
@@ -66,6 +66,7 @@
   if(!email)status(firstNote);
   linkAccount.onclick=()=>{
     if(busy)return;
+    if(emailLabel.hidden){beginLink();return;}
     emailField.value='';passwordField.value='';accountMode(false);status(email?'':firstNote);button.focus();
   };
   ui('uploadLocal').hidden=true;
@@ -137,7 +138,7 @@
     if(busy)return;
     const editing=!emailLabel.hidden;
     if(!editing&&!email)email=remembered();
-    if(!editing&&!email){beginLink();return;}
+    if(!editing&&!email){status('Este navegador ainda não está vinculado. Abra o seu link pessoal para entrar só com a senha.');return;}
     const account=editing?emailField.value.trim():email;
     if(!validEmail(account)){status('Informe um e-mail válido para vincular este navegador.');emailField.focus();return;}
     if(!passwordField.value){status('Digite a senha de acesso.');passwordField.focus();return;}
