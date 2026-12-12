@@ -80,7 +80,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();
+    thermSession++;window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -133,6 +133,50 @@
       window.portalMetas?.show(original&&setores?{...original,setores}:original);
     }catch{if(session===thermSession)window.portalMetas?.error();}
   }
+  async function loadMetasPlanos(credentials,session){
+    const validSession=()=>session===thermSession;
+    const endpoint=(leaf,t)=>{
+      const dest=new URL('/auditoria/metas/'+leaf+'.json',base);
+      dest.searchParams.set('auth',t);dest.searchParams.set('timeout','8s');return dest;
+    };
+    const keys=['analise','what','why','where','when','who','how','cost'];
+    let token=credentials.idToken, refresh=credentials.refreshToken;
+    let expires=Date.now()+Math.max(0,(Number(credentials.expiresIn)||3600)-90)*1000;
+    async function updateToken(){
+      if(Date.now()<expires||!refresh)return;
+      const dest='https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(apiKey);
+      const req=new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh});
+      const result=await request(dest,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:req.toString()});
+      if(!validSession()||!result.response.ok||!result.body?.id_token)throw Error('Sessão expirada');
+      token=result.body.id_token;refresh=result.body.refresh_token||refresh;
+      expires=Date.now()+Math.max(0,(Number(result.body.expires_in)||3600)-90)*1000;
+    }
+    try{
+      const [a,b]=await Promise.all([
+        request(endpoint('planos2026',token),{method:'GET'}),
+        request(endpoint('edicoesPlanos2026',token),{method:'GET'}).catch(()=>null)
+      ]);
+      if(!validSession())return;
+      const d=a.body;
+      if(!a.response.ok||d?.ano!==2026||d.unidade!=='Hospital Family'||!Array.isArray(d.modelos)){
+        window.portalMetasPlanos?.error();return;
+      }
+      const allowed=new Set(d.modelos.map(p=>p?.id).filter(x=>typeof x==='string'));
+      const save=async(id,fields)=>{
+        if(!validSession()||!allowed.has(id)||!/^m(?:0[1-9]|1[0-2])-[a-z0-9]+-meta0[1-7]$/.test(id))throw Error('Plano não disponível nesta sessão');
+        if(!fields||!keys.every(k=>typeof fields[k]==='string'&&fields[k].length<=3000))throw Error('Revise os campos do plano');
+        await updateToken();
+        if(!validSession())throw Error('Sessão encerrada');
+        const body=Object.fromEntries(keys.map(k=>[k,fields[k]]));
+        const result=await request(endpoint('edicoesPlanos2026/'+encodeURIComponent(id),token),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        if(!result.response.ok||!result.body||!keys.every(k=>result.body[k]===body[k]))throw Error('Não foi possível confirmar o salvamento do plano');
+        return result.body;
+      };
+      const ready=b?.response.ok===true;
+      window.portalMetasPlanos?.show({...d,edicoes:ready?b.body??{}:{}},ready?save:null);
+      if(query.has('planos')&&location.hash==='#metas')window.portalMetasPlanos?.open(0,'');
+    }catch{if(validSession())window.portalMetasPlanos?.error();}
+  }
   function source(){
     const date=dates.get(Number(ui('ano').value));
     ui('fonte').hidden=!date;
@@ -180,11 +224,12 @@
       ui('dashboard').hidden=false;ui('indicePainel').hidden=false;
       ui('nuvem').hidden=true;document.body.classList.remove('locked');
       window.portalTermometro?.reset();
-      window.portalNotificacoes?.reset();window.portalMetas?.reset();
+      window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
       const session=++thermSession;
       void loadThermometer(signed.body.idToken,session);
       void loadNotifications(signed.body.idToken,session);
       void loadMetas(signed.body.idToken,session);
+      void loadMetasPlanos(signed.body,session);
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
       status('');
     }catch{
