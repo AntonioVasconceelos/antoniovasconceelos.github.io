@@ -1,14 +1,614 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="refresh" content="0;url=https://antoniovasconcelos-painel.jocoselamp4096.chatgpt.site/">
-  <title>Abrir painel</title>
-</head>
-<body>
-  <p>Se a página não abrir automaticamente, <a href="https://antoniovasconcelos-painel.jocoselamp4096.chatgpt.site/" rel="noreferrer">abra o painel</a>.</p>
-</body>
-</html>
+<html lang="pt-BR"><head><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Painel de indicadores | Hospital Family</title>
+<meta name="color-scheme" content="light">
+<style>
+:root{--navy:#112c52;--ink:#132943;--muted:#4c6077;--blue:#145da5;--bg:#f0f5fb;--line:#d5e0ee;--red:#8a2b15;--bad:#fae6dc;--good:#dcefe7;--green:#16583d;--none:#edf1f6}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}header{background:var(--navy);color:#fff;padding:1.85rem max(5vw,1rem);border-bottom:.25rem solid #4796d3}.wrap{max-width:1250px;margin:auto}h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.08;margin:.42rem 0 .55rem}h2{margin:0;font-size:1.3rem}h3{margin:.5rem 0 0}.kicker{font-size:.85rem;text-transform:uppercase;letter-spacing:.14em;font-weight:800;color:#bfddf6}.intro{color:#deebfa;margin:0;max-width:55rem}main{width:min(94%,1250px);margin:1.1rem auto 3rem}.panel{background:#fff;border:1px solid var(--line);border-radius:.8rem;padding:clamp(.85rem,2vw,1.35rem);margin-bottom:1rem}.bar,.tools,.legend,.links{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:flex-end}.bar{justify-content:space-between}.tools{align-items:center}.sub,.hint{margin:.3rem 0 .75rem;color:var(--muted)}.hint{font-size:.9rem}label{display:grid;gap:.25rem;font-size:.9rem;font-weight:750}select,button,input{font:inherit;color:inherit}select,button,.upload{border:1px solid #9eb6ce;padding:.5rem .7rem;border-radius:.45rem;background:white;cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #236fbe;outline-offset:2px}.upload input{font-size:.87rem;width:min(100%,19rem)}.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}button:disabled,select:disabled{opacity:.55;cursor:not-allowed}.links{margin:.7rem 0 0}.links a,footer a{color:var(--blue);text-underline-offset:.2em}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);text-align:left;padding:.55rem .6rem;vertical-align:top}thead{background:#e8f0fa}.wide{min-width:51rem}.matrix{min-width:56rem}.matrix th:first-child{min-width:12rem}.matrix td,.matrix thead th:not(:first-child){text-align:center}.matrix button{font-size:.85rem;padding:.2rem .35rem;min-width:3.2rem;white-space:nowrap}.matrix .chosen{outline:2px solid var(--navy);outline-offset:-2px}.bad{color:var(--red);background:var(--bad);font-weight:760}.good{color:var(--green);background:var(--good)}.none{background:var(--none);color:var(--muted)}.tag{display:inline-block;border-radius:.3rem;padding:.1rem .45rem;font-weight:700;font-size:.83rem}.legend{font-size:.88rem;color:var(--muted);align-items:center;margin:.6rem 0}.key{display:inline-block;width:.9rem;height:.22rem;vertical-align:middle;margin-right:.35rem}.chart svg{display:block;width:100%;min-width:34rem;height:auto}.analysis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:.65rem}.month{border:1px solid var(--line);border-radius:.55rem;padding:.65rem .85rem;break-inside:avoid}.month h3{margin:0 0 .3rem;font-size:1rem}.month p{margin:.25rem 0}.items{padding-left:1.1rem;margin:.3rem 0}.detailsText{max-width:26rem}.num{white-space:nowrap}.empty{padding:1.15rem;background:#f3f7fc;border:1px dashed #aac1da;border-radius:.55rem;color:var(--muted)}[hidden]{display:none!important}footer{font-size:.9rem;color:var(--muted)}@media(max-width:630px){.tools button{flex:1}.bar{align-items:stretch}.bar>div{width:100%}.tools{gap:.55rem}.tools label:not(.upload){flex:1}.tools select{width:100%}}
+@page{size:A4 landscape;margin:12mm}@media print{body{font-size:11px;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}header{padding:9px 14px}h1{font-size:25px}main{width:100%;margin:6px auto}.noprint,footer{display:none!important}.panel{padding:7px 10px;margin-bottom:8px}.scroll{overflow:visible}.wide,.matrix,.chart svg{min-width:0}.matrix th:first-child{min-width:0}.matrix td,.matrix th,td,th{padding:3px}.matrix button{border:0;padding:0;min-width:0;font-size:10px}.month{padding:5px}.analysis{grid-template-columns:repeat(3,1fr)}tr{break-inside:avoid}thead{display:table-header-group}.chart{break-inside:avoid}}
+
+
+/* Resumo visual do recorte */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin-top:.8rem}.kpi{border:1px solid var(--line);border-radius:.65rem;padding:.75rem .9rem;background:#f7faff;min-width:0}.kpi h3{margin:0;font-size:.92rem}.kpi strong{display:block;font-size:clamp(1.65rem,3vw,2.35rem);line-height:1.25;white-space:nowrap}.gauge{position:relative;height:.63rem;margin:.45rem 0;background:#e2ebf6;border-radius:.3rem}.gauge-fill{height:100%;border-radius:.3rem;background:#1974ad}.gauge-fill.warn{background:#aa451d}.gauge-goal{position:absolute;left:80%;top:-2px;height:calc(100% + 4px);width:2px;background:#102747}.firebase-controls{margin-top:.5rem;align-items:center}.source-label{color:var(--muted);margin:.45rem 0 .25rem}
+@media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
+@media print{.kpi{break-inside:avoid}}
+[id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
+</style><link rel="stylesheet" href="./portal.css?v=grafico-meta3"></head><body class="locked">
+<a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
+<header class="brand-header"><div class="wrap brand-header-inner">
+  <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
+  <div class="brand-identity"><img class="brand-logo" src="./hapvida-oficial.png" alt="Hapvida" width="152" height="34"><span class="brand-badge">Projeto pessoal</span></div>
+</div></header>
+<div class="portal">
+<aside class="portal-menu noprint" id="indicePainel" hidden><p class="portal-label" id="portal-nav-label">Seções do painel</p>
+<nav class="module-menu" aria-labelledby="portal-nav-label" id="portal-menu"><a href="#dashboard" aria-current="page">Auditoria mensal dos setores<small>Conformidade e metas por setor</small></a></nav></aside>
+<main id="conteudo" data-module="auditoria-setores">
+<section id="nuvem" class="access-screen noprint" aria-label="Acesso ao painel">
+  <div id="loginCard" class="login-card">
+  <h1>Painel de indicadores</h1>
+  <p class="login-unit">Hospital Family</p>
+  <p class="login-restricted">Acesso restrito</p>
+  <form id="entrarSenha" class="access-form" novalidate>
+    <label id="loginEmailLabel" for="loginEmail" hidden>E-mail da conta <input id="loginEmail" type="email" autocomplete="username" placeholder="Seu e-mail" disabled></label>
+    <label for="senhaPainel">Senha de acesso</label>
+    <input id="senhaPainel" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+    <button class="primary" id="entrarBotao" type="submit">Entrar</button>
+  </form>
+  <p class="login-personal">Projeto pessoal de práticas assistenciais. Não é um canal oficial da Hapvida.</p>
+  <button type="button" class="link-account" id="vincularNavegador" aria-controls="loginEmailLabel" aria-expanded="false" hidden>Vincular conta neste navegador</button>
+  </div>
+  <div id="setupArea" class="login-card" hidden>
+    <h1>Configurar acesso</h1>
+    <p class="sub">Confirme sua conta do Google para criar ou trocar a senha do painel neste navegador.</p>
+    <button type="button" id="conectar" hidden>Continuar com Google</button>
+    <form id="criarSenha" class="access-form" hidden>
+      <label>Nova senha (12 caracteres ou mais) <input id="novaSenha" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Confirme a senha <input id="confirmarSenha" type="password" autocomplete="new-password" minlength="12" required></label>
+      <button class="primary" id="salvarSenha" type="submit">Salvar senha</button>
+    </form>
+    <p><button type="button" id="usarSenhaExistente" hidden>Já tenho uma senha</button></p>
+    <p><a href="./index.html">Voltar ao painel</a></p>
+  </div>
+  <p id="acessoStatus" class="hint" role="status" aria-live="polite"></p>
+</section>
+<div id="dashboard" hidden>
+<div id="auditoriaModulo">
+<h1>Auditoria mensal dos setores</h1><p class="section-intro">Acompanhe a conformidade, identifique desvios da meta e veja as não conformidades mais recorrentes.</p>
+<section class="panel audit-controls" aria-labelledby="recorte">
+  <div class="audit-toolbar">
+    <div class="audit-filter-block">
+      <h2 id="recorte">Filtros da auditoria</h2>
+      <div class="audit-fields noprint">
+        <label>Ano<select id="ano" disabled></select></label>
+        <label>Mês<select id="mes" disabled></select></label>
+        <label>Setor<select id="setor" disabled></select></label>
+        <label class="upload" id="uploadLocal">Abrir arquivos de auditoria (.json)<input type="file" multiple accept=".json,application/json" id="arquivos"></label>
+      </div>
+    </div>
+    <div class="audit-actions noprint" aria-label="Exportar ou sair">
+      <button id="pdf" type="button" disabled>Salvar PDF</button>
+      <button id="xlsx" type="button" class="primary" disabled>Baixar Excel</button>
+      <button type="button" id="tentarNovamente" hidden>Recarregar dados</button>
+      <button type="button" id="desconectar" class="quiet-action">Sair</button>
+    </div>
+  </div>
+  <div class="audit-meta"><p id="status" role="status">Nenhum resultado carregado.</p><p id="fonte" class="source-label" hidden></p></div>
+  <p id="saida" class="hint noprint" role="status"></p>
+  <nav class="links noprint audit-nav" id="links" hidden aria-label="Nesta auditoria"><a href="#mapa">Mapa e resultados</a><a href="#tendencia">Evolução</a><a href="#critica">Análise crítica</a><a href="#detratores">Detratores</a></nav>
+</section>
+<div id="vazio" class="empty">Abra o arquivo de auditoria para visualizar os resultados. Você pode carregar arquivos de anos diferentes e alternar entre eles.</div>
+<div id="painel" hidden>
+<section class="panel" id="resumo"><h2>Conformidade no recorte</h2><p id="notaKpi" class="sub"></p><div id="kpis" class="kpis"></div></section>
+<section class="panel" id="mapa" tabindex="-1">
+  <h2>Mapa mensal por setor</h2>
+  <p class="sub">Selecione uma célula para ver os três indicadores e as não conformidades daquele mês e setor. A cor usa o menor percentual disponível.</p>
+  <div class="legend"><span class="tag good">Na meta ou acima</span><span class="tag bad">Abaixo de 80%</span><span class="tag none">Sem dado</span></div>
+  <p id="coberturaMapa" class="map-coverage"></p>
+  <div id="marcaMapa" class="map-marker noprint" role="status" hidden></div>
+  <div id="grade" class="scroll"></div>
+  <div id="detalhes" class="audit-detail noprint" tabindex="-1" aria-labelledby="audit-detail-heading">
+    <h3 id="audit-detail-heading">Resultados e não conformidades por setor</h3>
+    <div id="resultados"></div>
+  </div>
+  <div id="detalhesImpressos" class="audit-print-only"><h3>Resultados e não conformidades no recorte</h3><div id="resultadosImpressos"></div></div>
+</section>
+<section class="panel trend-panel" id="tendencia" aria-labelledby="tituloTendencia">
+  <h2 id="tituloTendencia">Evolução mensal dos setores</h2>
+  <p id="notaGrafico" class="sub"></p>
+  <p class="sub noprint">Toque em um mês ou ponto do gráfico para abrir a auditoria daquele período.</p>
+  <div id="controlesGrafico" class="trend-controls noprint"></div>
+  <div id="legenda" class="legend trend-legend"></div>
+  <div id="grafico"></div>
+</section>
+<section class="panel" id="critica">
+  <h2>Análise crítica dos desvios</h2>
+  <p class="sub">Abaixo de 80%: resultado, variação e proposta de ação por mês e setor.</p>
+  <div id="analise" class="audit-analysis"></div>
+  <div id="analiseImpressa" class="audit-print-only"></div>
+</section>
+
+<section class="panel" id="detratores">
+  <h2>Não conformidades mais recorrentes</h2>
+  <p class="sub">O número ao lado da barra é quantas combinações mês × setor registraram o item. Frequência não é gravidade clínica. Selecione um item para localizar os registros no mapa.</p>
+  <div id="ranking"></div>
+</section>
+</div>
+</div>
+<section id="termometro" aria-labelledby="termometro-titulo" hidden>
+  <div class="thermo-heading">
+    <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p></div>
+    <button type="button" id="sairTermometro" class="quiet-action noprint">Sair</button>
+  </div>
+  <p id="termometroStatus" class="empty" role="status">Carregando a pesquisa…</p>
+  <div id="termometroConteudo" hidden>
+    <section class="panel" aria-labelledby="termometro-adesao">
+      <h2 id="termometro-adesao">Adesão à pesquisa</h2>
+      <div id="termometroIndicadores" class="kpis"></div>
+      <p id="termometroResumo" class="sub"></p>
+      <p id="termometroFonte" class="source-label"></p>
+    </section>
+    <section class="panel" aria-labelledby="termometro-funcoes">
+      <h2 id="termometro-funcoes">Respostas por área ou função</h2>
+      <p class="sub">Área principal declarada na pesquisa. As barras mostram o número de respostas, não a taxa de adesão de cada área.</p>
+      <div id="termometroGrafico"></div>
+    </section>
+  </div>
+</section>
+<footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
+</main></div>
+<script src="./portal.js?v=termometro1"></script>
+<script src="./termometro.js?v=grafico-meta3"></script>
+<script>
+function makeXlsx(sheets) {
+  const encoder = new TextEncoder();
+  const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/_x[0-9a-fA-F]{4}_/g,'_x005F_$&').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+  const types = 'http://schemas.openxmlformats.org/package/2006/content-types';
+  const rel = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const parts = new Map();
+  const names = new Set();
+  const prepared = sheets.map((sheet,i)=>{
+    let stem=String(sheet.name||'Planilha').replace(/[\\\/\[\]:*?]/g,' ').trim().replace(/^'+|'+$/g,'').slice(0,31)||'Planilha';
+    let name=stem, j=2;
+    while(names.has(name.toLowerCase())) { const suffix=' '+j++; name=stem.slice(0,31-suffix.length)+suffix; }
+    names.add(name.toLowerCase());return {...sheet,name,id:i+1};
+  });
+  const map = fn => prepared.map(fn).join('');
+  parts.set('[Content_Types].xml',xml+'<Types xmlns="'+types+'"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+map(s=>'<Override PartName="/xl/worksheets/sheet'+s.id+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>')+'</Types>');
+  parts.set('_rels/.rels',xml+'<Relationships xmlns="'+rel+'"><Relationship Id="rId1" Type="'+office+'/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  parts.set('xl/workbook.xml',xml+'<workbook xmlns="'+main+'" xmlns:r="'+office+'"><sheets>'+map(s=>'<sheet name="'+esc(s.name)+'" sheetId="'+s.id+'" r:id="rId'+s.id+'"/>')+'</sheets></workbook>');
+  parts.set('xl/_rels/workbook.xml.rels',xml+'<Relationships xmlns="'+rel+'">'+map(s=>'<Relationship Id="rId'+s.id+'" Type="'+office+'/worksheet" Target="worksheets/sheet'+s.id+'.xml"/>')+'</Relationships>');
+  function col(i) {let s=''; for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s;}
+  for(const s of prepared) {
+    const width=s.rows.reduce((m,r)=>Math.max(m,r.length),0);
+    const columns=Array.from({length:width},(_,i)=>{
+      const widest=s.rows.reduce((m,r)=>Math.max(m,String(r[i]??'').length),0);
+      return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.max(12,Math.min(widest+3,70))+'" customWidth="1"/>';
+    }).join('');
+    const rows=s.rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{
+      if(v==null)return '';
+      const ref=col(j)+(i+1);
+      return typeof v==='number'&&Number.isFinite(v)?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
+    }).join('')+'</row>').join('');
+    parts.set('xl/worksheets/sheet'+s.id+'.xml',xml+'<worksheet xmlns="'+main+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+(width?'<cols>'+columns+'</cols>':'')+'<sheetData>'+rows+'</sheetData>'+(width&&s.rows.length>1?'<autoFilter ref="A1:'+col(width-1)+s.rows.length+'"/>':'')+'</worksheet>');
+  }
+  const chunks = [], central = [];
+  let offset=0, centralSize=0;
+  const buf = n => {const a=new Uint8Array(n), v=new DataView(a.buffer);return {a,u16(i,x){v.setUint16(i,x,true)},u32(i,x){v.setUint32(i,x,true)}};};
+  const table=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+  function crc(a){let c=0xffffffff;for(const x of a)c=(c>>>8)^table[(c^x)&255];return (c^0xffffffff)>>>0;}
+  for(const [path,body] of parts) {
+    const n=encoder.encode(path),d=encoder.encode(body),c=crc(d),l=buf(30),r=buf(46);
+    l.u32(0,0x04034b50);l.u16(4,20);l.u16(12,33);l.u32(14,c);l.u32(18,d.length);l.u32(22,d.length);l.u16(26,n.length);
+    r.u32(0,0x02014b50);r.u16(4,20);r.u16(6,20);r.u16(14,33);r.u32(16,c);r.u32(20,d.length);r.u32(24,d.length);r.u16(28,n.length);r.u32(42,offset);
+    chunks.push(l.a,n,d);central.push(r.a,n);offset+=30+n.length+d.length;centralSize+=46+n.length;
+  }
+  const end=buf(22);
+  end.u32(0,0x06054b50);end.u16(8,parts.size);end.u16(10,parts.size);end.u32(12,centralSize);end.u32(16,offset);
+  const result=new Uint8Array(offset+centralSize+22);
+  let k=0;for(const b of [...chunks,...central,end.a]){result.set(b,k);k+=b.length;}
+  return result;
+}
+
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const MONTH=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const CAT=['Tópicos gerais','Carro de parada','Cultura de segurança'], COLORS=['#1a5dab','#b34a14','#08745b'];
+const TARGET=80, fmt=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const percent=v=>v===null?'Sem dado':fmt.format(v)+'%', pp=v=>(v>0?'+':v<0?'−':'')+fmt.format(Math.abs(v))+' p.p.';
+const datasets=new Map();
+function e(tag, value, css){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(css)n.className=css;return n}
+function option(el,values,selected){el.replaceChildren();for(const [v,name] of values){const x=e('option',name);x.value=String(v);el.append(x)}el.value=String(selected);el.disabled=!values.length}
+function table(head,list,klass=''){const t=e('table',undefined,klass),th=e('thead'),tr=e('tr'),tb=e('tbody');for(const name of head){const c=e('th',name);c.scope='col';tr.append(c)}th.append(tr);t.append(th,tb);for(const cells of list){const r=e('tr');for(const c of cells)r.append(typeof c==='object'&&c?.tagName?c:e('td',c==null?'—':String(c)));tb.append(r)}return t}
+const isPct=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100;
+const textOK=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
+function valid(j){return j&&j.versao===1&&Number.isInteger(j.ano)&&j.ano>=2000&&j.ano<=2100&&Array.isArray(j.rows)&&j.rows.length>0&&j.rows.length<=2000&&j.rows.every(r=>r&&Number.isInteger(r.mes)&&r.mes>=1&&r.mes<=12&&textOK(r.setor,120)&&Number.isInteger(r.auditorias)&&r.auditorias>=0&&Array.isArray(r.percentuais)&&r.percentuais.length===3&&r.percentuais.every(p=>p===null||isPct(p))&&Array.isArray(r.naoConformidades)&&r.naoConformidades.length<=250&&r.naoConformidades.every(n=>n&&CAT.includes(n.categoria)&&textOK(n.item,500)&&isPct(n.naoConforme)))&&new Set(j.rows.map(r=>JSON.stringify([r.mes,r.setor]))).size===j.rows.length}
+function model(){const j=datasets.get(+$('ano').value);if(!j)return null;
+ const sectors=[...new Set(j.rows.map(r=>r.setor))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const src=new Map(j.rows.map(r=>[JSON.stringify([r.mes,r.setor]),r]));
+ const today=(m,s)=>src.get(JSON.stringify([m,s]))??{mes:m,setor:s,auditorias:null,percentuais:[null,null,null],naoConformidades:[]};
+ const month=+$('mes').value, sector=$('setor').value, sel=sector?[sector]:sectors;
+ const annual=MONTH.flatMap((_,mi)=>sel.map(s=>today(mi+1,s)));
+ const scope=annual.filter(r=>!month||r.mes===month);
+ const changes=scope.flatMap(r=>r.percentuais.flatMap((value,i)=>value===null?[]:[{r,i,value,gap:Math.round((value-TARGET)*100)/100,delta:r.mes>1&&today(r.mes-1,r.setor).percentuais[i]!==null?Math.round((value-today(r.mes-1,r.setor).percentuais[i])*100)/100:null}]));
+ const numbered=scope.flatMap(r=>r.naoConformidades.map(n=>({r,n})));
+ const aggregated=new Map();for(const {r,n} of numbered){const key=JSON.stringify([n.categoria,n.item]);if(!aggregated.has(key))aggregated.set(key,{...n,pairs:new Set()});aggregated.get(key).pairs.add(JSON.stringify([r.mes,r.setor]))}
+ const rank=[...aggregated.values()].sort((a,b)=>b.pairs.size-a.pairs.size||a.item.localeCompare(b.item,'pt-BR'));
+ return {j,month,sector,sectors,sel,annual,scope,today,changes,numbered,rank};
+}
+let selectedCell=null, analysisMonth=0, analysisScope='', highlightedNc=null, mapScope='';
+const rowKey=r=>JSON.stringify([r.mes,r.setor]);
+const previousDelta=(m,r,i)=>{const prior=r.mes>1?m.today(r.mes-1,r.setor).percentuais[i]:null;return prior===null||r.percentuais[i]===null?null:Math.round((r.percentuais[i]-prior)*100)/100};
+const deltaText=x=>x===null?'Sem comparação com o mês anterior':x===0?'Sem variação ante o mês anterior':pp(x)+' ante o mês anterior';
+function updateMapCoverage(m,r){
+ const month=m.month||r?.mes;
+ const rows=month?m.sel.map(s=>m.today(month,s)):m.scope;
+ const count=rows.filter(r=>r.auditorias>0).length;
+ const unit=month?(rows.length===1?'setor':'setores'):'combinações mês × setor';
+ $('coberturaMapa').textContent=(month?MONTH[month-1]+': ':'No recorte: ')+count+' de '+rows.length+' '+unit+' com registro de auditoria.';
+}
+function renderMap(m){
+ const banner=$('marcaMapa');
+ banner.hidden=!highlightedNc;
+ banner.replaceChildren();
+ if(highlightedNc){
+   const item=highlightedNc, reset=e('button','Limpar destaque');
+   reset.type='button';reset.onclick=()=>{highlightedNc=null;renderMap(m);$('mapa').focus({preventScroll:true})};
+   banner.append(e('p',item.pairs.size+' '+(item.pairs.size===1?'célula marcada':'células marcadas')+': '+item.item),reset);
+ }
+ $('grade').replaceChildren(matrix(m));
+}
+function locateNc(m,item){highlightedNc=item;renderMap(m);$('mapa').scrollIntoView({block:'start'});$('mapa').focus({preventScroll:true})}
+
+function activeCell(m,r){return selectedCell?.year===m.j.ano&&selectedCell.sector===r.setor&&selectedCell.month===r.mes}
+function chooseCell(m,r){
+ selectedCell={year:m.j.ano,sector:r.setor,month:r.mes};
+ const grid=$('grade').querySelectorAll('button[aria-pressed]');
+ for(const btn of grid){
+   const active=btn.dataset.month===String(r.mes)&&btn.dataset.sector===r.setor;
+   btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('selected-cell',active);
+ }
+ updateMapCoverage(m,r);$('resultados').replaceChildren(detailCards(m,r));$('detalhes').scrollIntoView({block:'nearest'});$('detalhes').focus({preventScroll:true});
+}
+function matrix(m){const rows=m.sectors.filter(s=>!m.sector||s===m.sector).map(s=>[s,...MONTH.map((mo,i)=>{const r=m.today(i+1,s), p=r.percentuais.filter(v=>v!==null), value=p.length?Math.min(...p):null;
+ const td=e('td'),active=activeCell(m,r), marked=highlightedNc?.pairs.has(rowKey(r));const b=e('button',value===null?'—':percent(value), (value===null?'none':value<TARGET?'bad':'good')+(active?' selected-cell':'')+(marked?' nc-marked':''));
+ b.type='button';b.dataset.month=String(i+1);b.dataset.sector=s;b.setAttribute('aria-pressed',String(active));
+ if(marked)b.append(e('span','✦','nc-mark-symbol'));
+ b.setAttribute('aria-label',s+', '+mo+': '+(value===null?'sem dado':percent(value))+(marked?', ocorrência destacada':''));
+ b.onclick=()=>chooseCell(m,r);td.append(b);return td})]);return table(['Setor',...MONTH.map(s=>s.slice(0,3))],rows,'matrix')}
+function detailCards(m,r){
+ const out=e('div',undefined,'detail-cards-content');
+ if(!r){out.append(e('p','Selecione um mês na linha de um setor para abrir o detalhe. Os filtros e as exportações não mudam.','detail-placeholder'));return out}
+ const head=e('div',undefined,'detail-context');
+ head.append(e('h4',r.setor),e('p',MONTH[r.mes-1]+' de '+m.j.ano+' · '+(r.auditorias===null?'Sem registro de auditoria':r.auditorias+' '+(r.auditorias===1?'auditoria registrada':'auditorias registradas'))));
+ out.append(head);
+ const grid=e('div',undefined,'detail-card-grid');
+ for(const [i,name] of CAT.entries()){
+   const v=r.percentuais[i], items=r.naoConformidades.filter(n=>n.categoria===name).sort((a,b)=>b.naoConforme-a.naoConforme||a.item.localeCompare(b.item,'pt-BR'));
+   const card=e('article',undefined,'topic-card'),metrics=e('div',undefined,'topic-metrics'), classification=v===null?'Sem dado':v<TARGET?'Abaixo da meta':'Na meta ou acima';
+   card.append(e('h5',name));metrics.append(e('strong',v===null?'—':percent(v)),e('span',classification,'tag '+(v===null?'none':v<TARGET?'bad':'good')));card.append(metrics);
+   const gap=v===null?null:Math.round((v-TARGET)*100)/100;
+   if(gap!==null)card.append(e('p',(gap===0?'Na meta':pp(gap)+' da meta')+' · '+deltaText(previousDelta(m,r,i)), 'topic-note'));
+   if(items.length){const list=e('ul',undefined,'topic-items');for(const n of items){const item=e('li');item.append(e('span',n.item),e('strong',percent(n.naoConforme)));list.append(item)}card.append(e('p','Itens não conformes','topic-items-label'),list);}
+   else card.append(e('p',v===null&&!r.auditorias?'Sem registro neste tópico.':'Nenhum item não conforme registrado neste tópico.','topic-note'));
+   grid.append(card);
+ }
+ out.append(grid);return out;
+}
+const svgNS='http://www.w3.org/2000/svg';
+function sv(tag,atts={},value){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(atts))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n}
+let trendMode='sector', trendMetric=0, ncCategory='';
+function monthlyValue(m,month,index,sector){
+  if(sector)return {value:m.today(month,sector).percentuais[index],n:null};
+  const values=m.sel.map(s=>m.today(month,s).percentuais[index]).filter(v=>v!==null);
+  return {value:values.length?values.reduce((a,b)=>a+b,0)/values.length:null,n:values.length};
+}
+function chart(m,sector,indices,compact){
+ const W=compact?395:738,H=compact?188:265,left=compact?44:63,right=W-(compact?20:48),top=20,bottom=H-40;
+ const xs=i=>left+i*(right-left)/11, ys=v=>bottom-v*(bottom-top)/100;
+ const title=(sector||'Média do recorte')+' · '+indices.map(i=>CAT[i]).join(', ')+' · meta '+TARGET+'%';
+ const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':title});
+ if(m.month){const pad=(right-left)/24;svg.append(sv('rect',{x:xs(m.month-1)-pad,y:top-2,width:pad*2,height:bottom-top+5,fill:'#e7f2fe'}));}
+ for(const v of compact?[0,50,80,100]:[0,20,40,60,80,100]){
+   svg.append(sv('line',{x1:left-8,x2:right+7,y1:ys(v),y2:ys(v),stroke:v===TARGET?'#87556a':'#dbe5f0','stroke-width':v===TARGET?1.5:1,'stroke-dasharray':v===TARGET?'5 4':'none'}),sv('text',{x:left-12,y:ys(v)+4,'text-anchor':'end','font-size':compact?11:12,fill:'#31475e'},v+'%'));
+ }
+ MONTH.forEach((mo,i)=>svg.append(sv('text',{x:xs(i),y:bottom+21,'text-anchor':'middle','font-size':compact?10.5:12,fill:'#31475e'},mo.slice(0,3))));
+ for(const c of indices){
+   let prev=null;
+   MONTH.forEach((mo,i)=>{
+     const {value,n}=monthlyValue(m,i+1,c,sector);
+     if(value===null){prev=null;return}
+     const x=xs(i),y=ys(value),color=COLORS[c];
+     if(prev)svg.append(sv('line',{x1:prev[0],y1:prev[1],x2:x,y2:y,stroke:color,'stroke-width':compact?2.3:2.7,'stroke-dasharray':compact?'none':['none','6 3','2 3'][c],'data-series':String(c)}));
+     const attributes=compact||c===0?{cx:x,cy:y,r:compact?3.7:5.4}:c===1?{x:x-4.4,y:y-4.4,width:8.8,height:8.8}:{points:x+','+(y-4.2)+' '+(x+4.2)+','+y+' '+x+','+(y+4.2)+' '+(x-4.2)+','+y};
+     const point=sv(compact?'circle':['circle','rect','polygon'][c],{...attributes,fill:color,stroke:'white','data-point':String(c)});
+     point.append(sv('title',{},mo+' · '+CAT[c]+': '+percent(value)+(n===null?'':' ('+n+' setor(es) com dado)')));
+     svg.append(point);prev=[x,y];
+   });
+ }
+ return {svg,W,H,left,right,top,bottom};
+}
+function trendMonthScope(m,sector,month){
+ const scope=(sector?[sector]:m.sel).map(s=>m.today(month,s));
+ const changes=scope.flatMap(r=>r.percentuais.flatMap((value,i)=>value===null?[]:[{
+    r,i,value,gap:Math.round((value-TARGET)*100)/100,delta:previousDelta(m,r,i)
+ }]));
+ return {...m,month,scope,changes};
+}
+function interactiveChart(m,sector,indices,compact){
+ const {svg,W,H,left,right,top,bottom}=chart(m,sector,indices,compact);
+ const area=e('div',undefined,'trend-stage'), frame=e('div',undefined,'trend-frame'), actions=e('div',undefined,'trend-hotspots noprint');
+ const details=e('section',undefined,'trend-month-detail noprint');
+ const buttons=[];let currentMonth=0;
+ details.hidden=true;details.tabIndex=-1;details.setAttribute('aria-label','Detalhe do mês'+(sector?' · '+sector:''));
+ details.id='tendencia-mes-'+encodeURIComponent(sector||'todos');
+ const step=(right-left)/11;
+ Object.assign(actions.style,{left:((left-step/2)/W*100)+'%',width:(step*12/W*100)+'%',top:((top-9)/H*100)+'%',height:((bottom-top+38)/H*100)+'%'});
+ actions.setAttribute('role','group');actions.setAttribute('aria-label','Meses do gráfico'+(sector?' · '+sector:''));
+ function showMonth(month){
+   const local=trendMonthScope(m,sector,month), report=monthlyReading(local,month);
+   currentMonth=month;
+   for(const [i,b] of buttons.entries())b.setAttribute('aria-expanded',String(month===i+1));
+   const head=e('div',undefined,'trend-month-heading'), close=e('button','Fechar detalhes','detail-link');
+   head.append(e('h3',MONTH[month-1]+' de '+m.j.ano+(sector?' · '+sector:'')),close);
+   close.type='button';close.onclick=()=>{details.hidden=true;buttons[currentMonth-1].setAttribute('aria-expanded','false');buttons[currentMonth-1].focus({preventScroll:true});currentMonth=0;};
+   const rows=local.scope.map(r=>{
+      const name=e('td');
+      if(!sector){const b=e('button',r.setor,'detail-link');b.type='button';b.onclick=()=>chooseCell(m,r);name.append(b);}
+      else name.textContent=r.setor;
+      return [name,...r.percentuais.map(percent)];
+   });
+   const metrics=e('div',undefined,'scroll');metrics.append(table(['Setor',...CAT],rows,'trend-table'));
+   const prev=Array.from({length:month-1},(_,i)=>month-1-i).find(mi=>trendMonthScope(m,sector,mi).changes.some(x=>x.gap<0));
+   const past=e('div',undefined,'trend-month-actions');
+   if(prev){const b=e('button','Ver 5W2H de '+MONTH[prev-1],'detail-link');b.type='button';b.onclick=()=>showMonth(prev);past.append(b);}
+   if(sector){const b=e('button','Ver itens da auditoria no mapa','detail-link');b.type='button';b.onclick=()=>chooseCell(m,local.scope[0]);past.append(b);}
+   const content=readingDetails(local,report);
+   content.querySelector('h3')?.remove();
+   details.replaceChildren(head,metrics,content,past);details.hidden=false;
+   details.focus({preventScroll:true});details.scrollIntoView({block:'nearest'});
+ }
+ for(const [i,name] of MONTH.entries()){
+    const b=e('button',undefined,'trend-hit');
+    b.type='button';b.setAttribute('aria-label','Abrir '+name+' de '+m.j.ano+(sector?' · '+sector:' · todos os setores'));
+    b.title=name;b.setAttribute('aria-controls',details.id);b.setAttribute('aria-expanded','false');b.onclick=()=>showMonth(i+1);
+    buttons.push(b);actions.append(b);
+ }
+ frame.append(svg,actions);area.append(frame);return {area,details};
+}
+function valueTable(m,sector,indices){
+ const d=e('details',undefined,'trend-values'), wrap=e('div',undefined,'scroll');
+ d.append(e('summary','Ver valores mensais'));
+ const head=['Mês',...indices.map(i=>CAT[i])];
+ const rows=MONTH.map((name,i)=>[name,...indices.map(c=>percent(monthlyValue(m,i+1,c,sector).value))]);
+ wrap.append(table(head,rows,'trend-table'));d.append(wrap);return d;
+}
+function trendLegend(indices){
+ const goal=e('span'),dash=e('i',undefined,'goal-key');dash.setAttribute('aria-hidden','true');goal.append(dash,document.createTextNode('Meta: '+TARGET+'%'));
+ const items=indices.map(i=>{const item=e('span'),key=e('i',undefined,'key curve-'+i);key.style.background=COLORS[i];key.setAttribute('aria-hidden','true');item.append(key,document.createTextNode(CAT[i]));return item});
+ return [...items,goal];
+}
+function trendPanel(m){
+ const ctr=$('controlesGrafico'), visual=$('grafico'), note=$('notaGrafico'), legend=$('legenda');
+ const mode=m.sector?'individual':trendMode, indices=mode==='sector'?[trendMetric]:[0,1,2];
+ const monthNote=m.month?' O mês filtrado fica destacado, sem ocultar os demais.':'';
+ ctr.replaceChildren();
+ if(!m.sector){
+   const label=e('label','Visualização'),select=e('select');
+   option(select,[['sector','Comparar setores'],['mean','Média do recorte']],trendMode);
+   select.onchange=()=>{trendMode=select.value;trendPanel(m);const current=$('controlesGrafico').querySelector('select');current?.focus()};
+   label.append(select);ctr.append(label);
+   if(mode==='sector'){
+     const indicator=e('label','Indicador para comparar'),pick=e('select');
+     option(pick,CAT.map((name,i)=>[i,name]),trendMetric);
+     pick.onchange=()=>{trendMetric=+pick.value;trendPanel(m);const current=$('controlesGrafico').querySelectorAll('select')[1];current?.focus()};
+     indicator.append(pick);ctr.append(indicator);
+   }
+ }
+ legend.replaceChildren(...trendLegend(indices));
+ if(mode==='sector'){
+   note.textContent='Um gráfico por setor, na mesma escala de 0% a 100%. Meses sem dado aparecem como lacunas, não como zero.'+monthNote;
+   const grid=e('div',undefined,'sector-trends');
+   for(const sector of m.sel){
+     const card=e('article',undefined,'sector-mini'),top=e('div',undefined,'sector-mini-heading'),link=e('button','Ver setor','sector-open noprint');
+     link.type='button';link.setAttribute('aria-label','Filtrar evolução: '+sector);link.onclick=()=>{$('setor').value=sector;selectedCell=null;render();$('tendencia').scrollIntoView({block:'start'});$('tituloTendencia').setAttribute('tabindex','-1');$('tituloTendencia').focus({preventScroll:true})};
+     top.append(e('h3',sector),link);const {area,details}=interactiveChart(m,sector,indices,true);card.append(top,area,details,valueTable(m,sector,indices));grid.append(card);
+   }
+   visual.replaceChildren(grid);return;
+ }
+ const sector=m.sector||'';
+ note.textContent=(sector?'Série anual de '+sector+' nos três indicadores. Lacunas indicam meses sem dado.':'Média simples dos setores com dado em cada mês. O número de setores pode variar; não é uma taxa consolidada do hospital.')+monthNote;
+ const {area,details}=interactiveChart(m,sector,indices,false);area.classList.add('scroll','chart','trend-full');
+ visual.replaceChildren(area,details,valueTable(m,sector,indices));
+}
+function ncLink(m,item){
+ const wrap=e('span',undefined,'nc-link-wrap'), b=e('button',item.item,'nc-link noprint');
+ b.type='button';b.title='Destacar no mapa';b.setAttribute('aria-label',item.item+': destacar no mapa');b.onclick=()=>locateNc(m,item);
+ wrap.append(b,e('strong',item.item,'audit-print-only'));return wrap;
+}
+function nonconformityRanking(m){
+ const root=e('div',undefined,'nc-ranking');if(!m.rank.length){root.append(e('p','Nenhum item não conforme registrado neste recorte.','muted'));return root;}
+ const label=e('label','Categoria', 'nc-label noprint'),select=e('select'),content=e('div');
+ option(select,[['','Todas as categorias'],...CAT.map(x=>[x,x])],ncCategory);
+ label.append(select);root.append(label,content);
+ function update(){
+   const rank=m.rank.filter(n=>!ncCategory||n.categoria===ncCategory), top=rank.slice(0,8);
+   if(!rank.length){content.replaceChildren(e('p','Nenhum item registrado nesta categoria para os filtros escolhidos.','muted'));return}
+   const bars=e('ol',undefined,'nc-bars'),max=m.rank[0].pairs.size;
+   bars.setAttribute('aria-label','Itens ordenados da maior para a menor frequência');
+   for(const item of top){
+     const li=e('li',undefined,'nc-item'),line=e('div',undefined,'nc-name'),track=e('div',undefined,'nc-track'),fill=e('div',undefined,'nc-fill');
+     const count=item.pairs.size;
+     line.append(ncLink(m,item),e('span',item.categoria,'nc-category'));
+     track.setAttribute('aria-hidden','true');
+     fill.style.width=(100*count/max)+'%';track.append(fill);
+     const n=e('strong',String(count),'nc-count');n.setAttribute('aria-label',count+' '+(count===1?'combinação afetada':'combinações afetadas'));
+     const bar=e('div',undefined,'nc-bar');bar.append(track,n);li.append(line,bar);bars.append(li);
+   }
+   content.replaceChildren(bars);
+   if(rank.length!==top.length)content.append(e('p','Mostrando os '+top.length+' primeiros de '+rank.length+' itens neste recorte.','hint'));
+   const all=e('details',undefined,'nc-full'),wrap=e('div',undefined,'scroll');
+   wrap.append(table(['Item','Categoria','Combinações afetadas'],rank.map(n=>{const cell=e('td');cell.append(ncLink(m,n));return [cell,n.categoria,n.pairs.size]})));
+   all.append(e('summary','Ver lista completa ('+rank.length+')'),wrap);
+   content.append(all);
+ }
+ select.onchange=()=>{ncCategory=select.value;update()};update();return root;
+}
+function monthlyReading(m,mi){
+ const rows=m.scope.filter(r=>r.mes===mi), values=m.changes.filter(x=>x.r.mes===mi);
+ const bad=values.filter(x=>x.gap<0).sort((a,b)=>a.gap-b.gap||a.r.setor.localeCompare(b.r.setor,'pt-BR')||a.i-b.i);
+ const audited=rows.filter(r=>r.auditorias>0).length;
+ return {mi,rows,values,bad,audited};
+}
+function monthText(m,mi){
+ const z=monthlyReading(m,mi);
+ return [z.audited+' de '+z.rows.length+' setores com registro.',!z.values.length?'Sem resultados para avaliar a meta.':z.bad.length?z.bad.length+' '+(z.bad.length===1?'resultado abaixo da meta.':'resultados abaixo da meta.'):'Nenhum resultado disponível abaixo da meta.',...z.bad.map(x=>x.r.setor+' · '+CAT[x.i]+': '+percent(x.value)+' ('+pp(x.gap)+' da meta). '+deltaText(x.delta)+'.')];
+}
+const auditSubjects=[
+ ['Revisar os controles gerais apontados no checklist.','Conferir os registros e a rotina com a equipe; corrigir os pontos confirmados e checar novamente com o mesmo checklist.'],
+ ['Revisar as pendências do carro de parada e das maletas identificadas no checklist.','Conferir as evidências com a equipe conforme o protocolo institucional, registrar as correções e repetir a checagem.'],
+ ['Verificar os pontos de cultura de segurança apontados no checklist.','Validar as lacunas com a equipe, orientar sobre os fluxos institucionais envolvidos e verificar o entendimento na próxima avaliação.']
+];
+function planItems(x){return [...new Set(x.r.naoConformidades.filter(n=>n.categoria===CAT[x.i]).sort((a,b)=>b.naoConforme-a.naoConforme||a.item.localeCompare(b.item,'pt-BR')).map(n=>n.item))]}
+function checkEvidence(items){
+ const keys=items.join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const prompts=[
+  [/validade|vencimento|rotul|etiquet|fragmentad/, 'Verificar a identificação e os registros de validade previstos no checklist.'],
+  [/temperatura|umidade|geladeira|limpeza/, 'Conferir se os controles e registros exigidos estão completos.'],
+  [/lacre|lacrad|desfibrilador|laringoscopio|conferencia/, 'Comparar os registros de conferência e checagem com a rotina institucional.'],
+  [/protocol|notific|interact/, 'Verificar se a equipe consegue localizar o protocolo ou descrever o fluxo apontado.'],
+  [/armario|gaveta|esterilizad/, 'Verificar acesso, armazenamento e organização conforme o checklist.']
+ ];
+ return prompts.filter(([re])=>re.test(keys)).map(([,text])=>text);
+}
+function actionPlan(x){
+ const items=planItems(x), [what,how]=auditSubjects[x.i];
+ return [
+ ['O quê',items.length?what:'Conferir o checklist de origem para identificar os itens que compõem o desvio.'],
+ ['Por quê',percent(x.value)+' para a meta de '+TARGET+'% ('+pp(x.gap)+'). O resultado não identifica a causa.'],
+ ['Onde',x.r.setor+' · '+CAT[x.i]],
+ ['Quando','Sugestão: revisar antes da próxima auditoria; confirmar a data com o setor.'],
+ ['Quem',x.i===2?'Sugestão: liderança do setor com apoio do Núcleo de Segurança do Paciente.':'Sugestão: liderança de enfermagem do setor; confirmar o responsável.'],
+ ['Como',items.length?[...checkEvidence(items),how].join(' '):'Conferir os itens e o cálculo na fonte; se o desvio se confirmar, registrar a ação e definir como verificar o resultado.'],
+ ['Quanto custa','A estimar após validar as pendências e os recursos necessários.']
+ ];
+}
+let planSequence=0;
+function actionDetails(x,printing=false){
+ const box=e('div',undefined,'action-plan'), body=e('div',undefined,'action-body'), fields=e('dl',undefined,'action-fields');
+ if(printing)box.append(e('strong','5W2H proposto'));
+ else{
+   const button=e('button','Abrir 5W2H proposto','action-toggle');
+   body.id='plano-5w2h-'+(++planSequence);
+   button.type='button';button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',body.id);
+   body.hidden=true;
+   button.onclick=()=>{
+     const open=body.hidden;
+     body.hidden=!open;
+     button.setAttribute('aria-expanded',String(open));
+     button.textContent=open?'Fechar 5W2H proposto':'Abrir 5W2H proposto';
+   };
+   box.append(button);
+ }
+ for(const [name,value] of actionPlan(x))fields.append(e('dt',name),e('dd',value));
+ const items=planItems(x);
+ if(items.length){
+   const ul=e('ul',undefined,'action-items');for(const name of items)ul.append(e('li',name));
+   body.append(e('p','Itens registrados para verificar','action-label'),ul);
+ }else body.append(e('p','Sem itens detalhados na fonte para este indicador.','hint'));
+ body.append(fields);box.append(body);return box;
+}
+function deviationCard(m,x,printing){
+ const card=e('article',undefined,'deviation-card'), head=e('div',undefined,'deviation-head');
+ const title=e('h4',x.r.setor+' · '+CAT[x.i]);
+ head.append(title,e('strong',percent(x.value)+' · '+pp(x.gap)+' da meta','deviation-value'));
+ card.append(head,e('p',deltaText(x.delta)+(x.r.auditorias===1?' · 1 auditoria':''),'deviation-compare'),actionDetails(x,printing));
+ if(!printing){
+   const link=e('button','Ver detalhe no mapa','detail-link noprint');link.type='button';link.onclick=()=>chooseCell(m,x.r);card.append(link);
+ }
+ return card;
+}
+function readingDetails(m,z,printing=false){
+ const {mi,values,bad}=z;
+ const out=e('div',undefined,'reading-body'), header=e('div',undefined,'reading-header');
+ header.append(e('h3',MONTH[mi-1]+' de '+m.j.ano));
+ const [coverage,summary]=monthText(m,mi);header.append(e('p',coverage+' '+summary));out.append(header);
+ if(!values.length)return out;
+ const comparable=values.filter(x=>x.delta!==null).sort((a,b)=>a.delta-b.delta);
+ if(comparable.length){
+   const details=e('details',undefined,'monthly-changes'), body=e('ul');
+   details.open=printing;
+   details.append(e('summary','Variações do mês'));
+   const appendChange=(label,x)=>body.append(e('li',label+': '+x.r.setor+' · '+CAT[x.i]+' ('+pp(x.delta)+').'));
+   const drop=comparable[0], rise=comparable.at(-1);
+   if(drop.delta<0)appendChange('Maior queda',drop);
+   if(rise.delta>0)appendChange('Maior alta',rise);
+   if(!body.children.length)body.append(e('li','Nenhuma mudança nos resultados comparáveis.'));
+   details.append(body);out.append(details);
+ }
+ if(bad.length){
+   const group=e('div',undefined,'deviation-cards');
+   for(const x of bad)group.append(deviationCard(m,x,printing));
+   out.append(group);
+ }
+ return out;
+}
+function criticalPrint(m){
+ return (m.month?[m.month]:MONTH.map((_,i)=>i+1)).map(i=>readingDetails(m,monthlyReading(m,i),true));
+}
+function critical(m){
+ const scopeKey=m.j.ano+'|'+m.sector+'|'+m.month;
+ const months=(m.month?[m.month]:MONTH.map((_,i)=>i+1)).map(i=>monthlyReading(m,i));
+ if(scopeKey!==analysisScope){
+   analysisScope=scopeKey;
+   analysisMonth=(months.filter(x=>x.bad.length).sort((a,b)=>a.bad[0].gap-b.bad[0].gap)[0]??months.filter(x=>x.values.length).at(-1)??months[0]).mi;
+ }
+ const root=e('div'), tabs=e('div',undefined,'audit-month-list'), content=e('div');
+ tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Mês para análise');
+ const update=()=>{
+   for(const b of tabs.children)b.setAttribute('aria-pressed',String(+b.dataset.month===analysisMonth));
+   content.replaceChildren(readingDetails(m,months.find(x=>x.mi===analysisMonth)??months[0]));
+ };
+ for(const x of months){
+   const b=e('button',undefined,'audit-month '+(!x.values.length?'none':x.bad.length?'bad':'good'));
+   b.type='button';b.dataset.month=String(x.mi);b.setAttribute('aria-label',MONTH[x.mi-1]+': '+(!x.values.length?'sem dados':x.bad.length?x.bad.length+' abaixo da meta':'nenhum abaixo da meta'));
+   b.append(e('strong',MONTH[x.mi-1].slice(0,3)),e('small',!x.values.length?'Sem dados':x.bad.length?x.bad.length+' abaixo':'Na meta'));
+   b.onclick=()=>{analysisMonth=x.mi;update()};tabs.append(b);
+ }
+ if(!m.month)root.append(tabs);
+ root.append(content,e('p','O 5W2H é uma proposta, não um plano aprovado. A comparação usa meses consecutivos do mesmo setor e indicador.','hint'));
+ update();return root;
+}
+function detail(m){return table(['Mês','Setor','Auditorias',...CAT,'Itens não conformes'],m.scope.map(r=>{const td=e('td',undefined,'detailsText');if(!r.auditorias&&!r.naoConformidades.length)td.textContent=r.auditorias===null?'Sem combinação no arquivo':'Sem auditoria';else if(!r.naoConformidades.length)td.textContent='Nenhum registrado';else{const d=e('details'), u=e('ul',undefined,'items');d.append(e('summary',r.naoConformidades.length+(r.naoConformidades.length===1?' item':' itens')));for(const n of r.naoConformidades)u.append(e('li',n.categoria+' · '+n.item+' ('+percent(n.naoConforme)+')'));d.append(u);td.append(d)}return [MONTH[r.mes-1],r.setor,r.auditorias,...r.percentuais.map(v=>e('td',v===null?'—':percent(v),'num'+(v!==null&&v<TARGET?' bad':''))),td]}),'wide')}
+function summaryCards(m){return CAT.map((name,i)=>{
+ const values=m.scope.map(r=>r.percentuais[i]).filter(v=>v!==null), below=values.filter(v=>v<TARGET).length, v=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+ const card=e('article',undefined,'kpi'), val=e('strong',v===null?'Sem dado':percent(v)), bar=e('div',undefined,'gauge'), fill=e('div',undefined,'gauge-fill'+(v!==null&&v<TARGET?' warn':''));
+ bar.setAttribute('aria-hidden','true');fill.style.width=(v??0)+'%';bar.append(fill,e('span',undefined,'gauge-goal'));
+ card.append(e('h3',name),val,bar,e('p',values.length?below+' de '+values.length+' resultados abaixo da meta':'Nenhum resultado disponível','hint'));return card;
+})}
+function render(){const m=model();if(!m)return;
+ $('notaKpi').textContent=m.scope.length===1?'Percentuais do mês e setor selecionados. Linha de referência: 80%.':'Média simples dos resultados disponíveis no recorte; não é uma taxa consolidada. Linha de referência: 80%.';
+ $('kpis').replaceChildren(...summaryCards(m));
+ $('vazio').hidden=true;$('painel').hidden=false;$('links').hidden=false;$('pdf').disabled=false;$('xlsx').disabled=false;
+ const coverage=m.scope.filter(r=>r.auditorias>0).length;
+ $('status').textContent=coverage+' de '+m.scope.length+' combinações mês × setor com auditoria no recorte.';
+ if(selectedCell?.year!==m.j.ano || (m.sector&&selectedCell?.sector!==m.sector))selectedCell=null;
+ if(m.month&&m.sector)selectedCell={year:m.j.ano,month:m.month,sector:m.sector};
+ const key=JSON.stringify([m.j.ano,m.month,m.sector]);
+ if(key!==mapScope){highlightedNc=null;mapScope=key;}
+ const current=selectedCell?m.today(selectedCell.month,selectedCell.sector):null;
+ updateMapCoverage(m,current);renderMap(m);trendPanel(m);
+ $('analise').replaceChildren(critical(m));$('ranking').replaceChildren(nonconformityRanking(m));
+ $('resultados').replaceChildren(detailCards(m,selectedCell?m.today(selectedCell.month,selectedCell.sector):null));
+}
+function refreshYears(){const years=[...datasets.keys()].sort((a,b)=>b-a);option($('ano'),years.map(y=>[y,y]),years[0]);option($('mes'),[[0,'Todos os meses'],...MONTH.map((mo,i)=>[i+1,mo])],0);refreshSectors()}
+function refreshSectors(){const m=model();if(!m)return;option($('setor'),[['','Todos os setores'],...m.sectors.map(s=>[s,s])],'');render()}
+async function importFiles(files){const wrong=[];let count=0;for(const f of files){try{if(f.size>4_000_000)throw Error();const j=JSON.parse(await f.text());if(!valid(j))throw Error();datasets.set(j.ano,j);count++}catch{wrong.push(f.name)}}if(count)refreshYears();$('saida').textContent=(count?count+' arquivo(s) lido(s) neste navegador. ':'')+(wrong.length?'Arquivo(s) inválido(s): '+wrong.join(', ')+'.':'Selecione ano, mês e setor para gerar o relatório.')}
+$('arquivos').onchange=async()=>{await importFiles(Array.from($('arquivos').files));$('arquivos').value=''};
+$('ano').onchange=()=>{$('mes').value='0';refreshSectors()};$('mes').onchange=()=>{selectedCell=null;render()};$('setor').onchange=()=>{selectedCell=null;render()};
+function filename(m){return 'Auditoria_'+m.j.ano+(m.month?'_'+String(m.month).padStart(2,'0'):'')+(m.sector?'_'+m.sector.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_'):'')}
+function excelRows(m){const rowPct=v=>v===null?null:v;return [
+ {name:'Resultados',rows:[['Ano','Mês','Setor','Auditorias','Gerais (%)','Carro de parada (%)','Cultura de segurança (%)'],...m.scope.map(r=>[m.j.ano,MONTH[r.mes-1],r.setor,r.auditorias,...r.percentuais.map(rowPct)])]},
+ {name:'Desvios e variações',rows:[['Mês','Setor','Indicador','Valor (%)','Meta (%)','Desvio da meta (p.p.)','Variação mensal (p.p.)'],...m.changes.map(x=>[MONTH[x.r.mes-1],x.r.setor,CAT[x.i],x.value,TARGET,x.gap,x.delta])]},
+ {name:'Não conformidades',rows:[['Mês','Setor','Categoria','Item','Não conforme (%)'],...m.numbered.map(({r,n})=>[MONTH[r.mes-1],r.setor,n.categoria,n.item,n.naoConforme])]},
+ {name:'Detratores',rows:[['Categoria','Item','Combinações afetadas'],...m.rank.map(n=>[n.categoria,n.item,n.pairs.size])]},
+ {name:'5W2H proposto',rows:[['Ano','Mês','Setor','Indicador','Resultado (%)','Desvio da meta (p.p.)','Variação mensal (p.p.)','Itens registrados','O quê','Por quê','Onde','Quando','Quem','Como','Quanto custa'],...m.changes.filter(x=>x.gap<0).map(x=>[m.j.ano,MONTH[x.r.mes-1],x.r.setor,CAT[x.i],x.value,x.gap,x.delta,planItems(x).join(' | '),...actionPlan(x).map(([,value])=>value)])]},
+ {name:'Análise mensal',rows:[['Mês','Análise'],...(m.month?[m.month]:MONTH.map((_,i)=>i+1)).flatMap(i=>monthText(m,i).map(line=>[MONTH[i-1],line]))]}
+]}
+$('xlsx').onclick=()=>{const m=model();if(!m)return;try{const bytes=makeXlsx(excelRows(m));const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=e('a');a.href=url;a.download=filename(m)+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$('saida').textContent='Excel gerado com os filtros da tela.'}catch{$('saida').textContent='Não foi possível gerar o Excel.'}};
+let printOpened=[],oldTitle='';
+window.addEventListener('beforeprint',()=>{const m=model();if(!m)return;$('resultadosImpressos').replaceChildren(detail(m));$('analiseImpressa').replaceChildren(...criticalPrint(m));printOpened=[...document.querySelectorAll('#resultadosImpressos details:not([open]), #detratores .nc-full:not([open])')];for(const item of printOpened)item.open=true});
+window.addEventListener('afterprint',()=>{for(const item of printOpened)item.open=false;printOpened=[];$('resultadosImpressos').replaceChildren();$('analiseImpressa').replaceChildren();if(oldTitle){document.title=oldTitle;oldTitle=''}});
+$('pdf').onclick=()=>{const m=model();if(!m)return;$('saida').textContent='Na janela de impressão, escolha Salvar como PDF.';oldTitle=document.title;document.title=filename(m);window.print()};
+</script><script>
+document.getElementById('entrarSenha').addEventListener('submit',function(ev){
+  if(this.dataset.ready==='true')return;
+  ev.preventDefault();
+  document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
+});
+</script><script src="./entrada-senha.js?v=dominio2" defer></script>
+<noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
+

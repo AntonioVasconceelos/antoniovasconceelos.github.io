@@ -1,0 +1,25 @@
+/* Registro de seções. A navegação por fragmento mantém a sessão do portal. */
+const PORTAL_SECTIONS = Object.freeze([
+ {id:'auditoriaModulo', href:'#dashboard', title:'Auditoria mensal dos setores', description:'Conformidade e metas por setor'},
+ {id:'termometro', href:'#termometro', title:'Termômetro de Segurança do Paciente', description:'Adesão à pesquisa 2026'}
+]);
+function mountPortalMenu(){
+ const menu=document.getElementById('portal-menu');
+ if(!menu)return;
+ const links=PORTAL_SECTIONS.map(section=>{
+   const a=document.createElement('a'), d=document.createElement('small');
+   a.href=section.href;a.textContent=section.title;d.textContent=section.description;a.append(d);
+   return {a,section};
+ });
+ function route(){
+   const active=location.hash==='#termometro'?'termometro':'auditoriaModulo';
+   for(const {a,section} of links){
+     const on=section.id===active, pane=document.getElementById(section.id);
+     if(pane)pane.hidden=!on;
+     if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+   }
+ }
+ menu.replaceChildren(...links.map(({a})=>a));route();
+ window.addEventListener('hashchange',route);
+}
+mountPortalMenu();
