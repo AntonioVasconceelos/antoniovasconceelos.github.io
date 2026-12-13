@@ -57,3 +57,6 @@ body.ux-drawer-open{overflow:hidden}
 .audit-action-list{border:1px solid #d5c7e4;background:#faf7fe;border-radius:.6rem;padding:.6rem .75rem;margin-bottom:.65rem;color:#493261}
 .audit-action-list h4,.audit-action-list ul{margin:.15rem 0 .35rem}
 .audit-action-list ul{padding-left:1.15rem}
+.audit-start-form{margin-top:.75rem;padding:.7rem;border:1px solid #d4e2ee;border-radius:.5rem;background:#f7fbff}
+.audit-start-form label{margin-bottom:.45rem}.audit-start-form input{min-height:44px;width:min(100%,16rem);padding:.42rem .5rem;border:1px solid #9eb6ce;border-radius:.35rem;background:white}
+.audit-start-form button{min-height:44px;font-weight:700}.audit-start-form small{display:block;margin:.4rem 0 0}.audit-start-form [role=status]:empty{display:none}

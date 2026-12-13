@@ -80,10 +80,38 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
+  }
+  async function loadAuditStarts(credentials,session){
+    const validSession=()=>session===thermSession;
+    let token=credentials.idToken,refresh=credentials.refreshToken;
+    let expires=Date.now()+Math.max(0,(Number(credentials.expiresIn)||3600)-90)*1000;
+    const data=datasets.get(2026);
+    const branch='/auditoria/iniciosAuditoria2026';
+    const endpoint=(leaf,t)=>{const url=new URL(branch+(leaf?'/'+encodeURIComponent(leaf):'')+'.json',base);url.searchParams.set('auth',t);url.searchParams.set('timeout','8s');return url;};
+    async function validToken(){
+      if(Date.now()<expires)return token;
+      if(!refresh)throw Error('Sessão expirada');
+      const answer=await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh}).toString()});
+      if(!validSession()||!answer.response.ok||typeof answer.body?.id_token!=='string')throw Error('Sessão expirada');
+      token=answer.body.id_token;refresh=answer.body.refresh_token||refresh;
+      expires=Date.now()+Math.max(0,(Number(answer.body.expires_in)||3600)-90)*1000;return token;
+    }
+    try{
+      const read=await request(endpoint('',token),{method:'GET'});
+      if(!validSession())return;
+      if(!read.response.ok){window.portalInicioAuditoria?.begin(data,null,null);return;}
+      const save=async(key,value)=>{
+        if(!validSession()||!window.portalInicioAuditoria?.canWrite(key,value))throw Error('Recorte indisponível');
+        const t=await validToken();if(!validSession())throw Error('Sessão encerrada');
+        const r=await request(endpoint(key,t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
+        if(!validSession()||!r.response.ok||r.body!==value)throw Error('Gravação não confirmada');
+      };
+      window.portalInicioAuditoria?.begin(data,read.body,save);
+    }catch{if(validSession())window.portalInicioAuditoria?.begin(data,null,null);}
   }
   async function loadProtocolos(credentials,session){
     let token=credentials.idToken,refresh=credentials.refreshToken;
@@ -281,6 +309,7 @@
       window.portalComissoes?.reset();window.portalTermometro?.reset();
       window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
       const session=++thermSession;
+      void loadAuditStarts(signed.body,session);
       void loadThermometer(signed.body.idToken,session);
       void loadNotifications(signed.body.idToken,session);
       void loadMetas(signed.body.idToken,session);

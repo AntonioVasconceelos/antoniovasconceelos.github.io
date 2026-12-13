@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=19"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -222,6 +222,7 @@
 <script src="./prioridades.js?v=2"></script>
 <script src="./fontes.js?v=19"></script>
 <script src="./reuniao.js?v=20"></script>
+<script src="./audit-inicio.js?v=21"></script>
 <script src="./dados-acessiveis.js?v=1"></script>
 <script src="./protocolos-acoes.js?v=2"></script>
 <script src="./protocolos.js?v=3"></script>
@@ -394,7 +395,7 @@ function detailCards(m,r){
    if(gap!==null)card.append(e('p',(gap===0?'Na meta':pp(gap)+' da meta')+' · '+deltaText(previousDelta(m,r,i)), 'topic-note'));
    if(items.length){const list=e('ul',undefined,'topic-items');for(const n of items){const item=e('li');item.append(e('span',n.item),e('strong',percent(n.naoConforme)));list.append(item)}card.append(e('p','Itens não conformes','topic-items-label'),list);}
    else card.append(e('p',v===null&&!r.auditorias?'Sem registro neste tópico.':'Nenhum item não conforme registrado neste tópico.','topic-note'));
-   if(gap!==null&&gap<0)card.append(actionDetails({r,i,value:v,gap,delta:previousDelta(m,r,i)}));
+   if(gap!==null&&gap<0)card.append(actionDetails({r,i,value:v,gap,delta:previousDelta(m,r,i)},false,m.j.ano));
    grid.append(card);
  }
  out.append(grid);return out;
@@ -462,7 +463,7 @@ function interactiveChart(m,sector,indices,compact){
    window.portalRecorte?.set('auditoriaModulo',m.j.ano,month,sector||undefined);
    const chron=actionList(dates.filter(a=>Number(a.data.slice(5,7))===month));
    const exact=sector&&drawer?detailCards(m,local.scope[0]):null;if(exact&&chron)exact.prepend(chron);
-   if(exact&&window.portalUX?.detail(exact,{title:'Evolução da auditoria',section:'auditoriaModulo',y:m.j.ano,m:month,s:sector,returnTo:()=>buttons[month-1]}))return;
+   if(exact&&window.portalUX?.detail(exact,{title:'Evolução da auditoria',section:'auditoriaModulo',y:m.j.ano,m:month,s:sector,returnTo:()=>[...$('grafico').querySelectorAll('[data-chart-month]')].find(k=>k.dataset.chartMonth===String(month)&&k.dataset.chartSector===sector)}))return;
    for(const [i,b] of buttons.entries())b.setAttribute('aria-expanded',String(month===i+1));
    const head=e('div',undefined,'trend-month-heading'), close=e('button','Fechar detalhes','detail-link');
    head.append(e('h3',MONTH[month-1]+' de '+m.j.ano+(sector?' · '+sector:'')),close);
@@ -487,7 +488,7 @@ function interactiveChart(m,sector,indices,compact){
     const b=e('button',undefined,'trend-hit');
     const n=dates.filter(a=>Number(a.data.slice(5,7))===i+1).length;
     b.type='button';b.setAttribute('aria-label','Abrir '+name+' de '+m.j.ano+(sector?' · '+sector:' · todos os setores')+(n?' · início de '+n+(n===1?' ação':' ações')+' registrado':''));
-    b.title=name;b.setAttribute('aria-controls',details.id);b.setAttribute('aria-expanded','false');b.onclick=()=>showMonth(i+1,true);
+    b.title=name;b.dataset.chartSector=sector||'';b.dataset.chartMonth=String(i+1);b.setAttribute('aria-controls',details.id);b.setAttribute('aria-expanded','false');b.onclick=()=>showMonth(i+1,true);
     buttons.push(b);actions.append(b);
  }
  frame.append(svg,actions);area.append(frame);return {area,details};
@@ -499,7 +500,7 @@ function valueTable(m,sector,indices){
 }
 const actionClock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
 function registeredActions(m,sector){
- const base=Array.isArray(m.j.acoesRegistradas)?m.j.acoesRegistradas:[];
+ const base=[...(Array.isArray(m.j.acoesRegistradas)?m.j.acoesRegistradas:[]),...(window.portalInicioAuditoria?.actions(m.j.ano,CAT)??[])];
  const parts=actionClock.formatToParts(new Date()),today=['year','month','day'].map(k=>parts.find(x=>x.type===k)?.value).join('-');
  const seen=new Set();
  return base.filter(v=>{
@@ -633,7 +634,7 @@ function actionPlan(x){
  ];
 }
 let planSequence=0;
-function actionDetails(x,printing=false){
+function actionDetails(x,printing=false,year){
  const box=e('div',undefined,'action-plan'), body=e('div',undefined,'action-body'), fields=e('dl',undefined,'action-fields');
  if(printing)box.append(e('strong','5W2H proposto'));
  else{
@@ -655,13 +656,15 @@ function actionDetails(x,printing=false){
    const ul=e('ul',undefined,'action-items');for(const name of items)ul.append(e('li',name));
    body.append(e('p','Itens registrados para verificar','action-label'),ul);
  }else body.append(e('p','Sem itens detalhados na fonte para este indicador.','hint'));
- body.append(fields);box.append(body);return box;
+ body.append(fields);
+ if(!printing){const start=window.portalInicioAuditoria?.form(year,x);if(start)body.append(start);}
+ box.append(body);return box;
 }
 function deviationCard(m,x,printing){
  const card=e('article',undefined,'deviation-card'), head=e('div',undefined,'deviation-head');
  const title=e('h4',x.r.setor+' · '+CAT[x.i]);
  head.append(title,e('strong',percent(x.value)+' · '+pp(x.gap)+' da meta','deviation-value'));
- card.append(head,e('p',deltaText(x.delta)+(x.r.auditorias===1?' · 1 auditoria':''),'deviation-compare'),actionDetails(x,printing));
+ card.append(head,e('p',deltaText(x.delta)+(x.r.auditorias===1?' · 1 auditoria':''),'deviation-compare'),actionDetails(x,printing,m.j.ano));
  if(!printing){
    const link=e('button','Ver detalhe no mapa','detail-link noprint');link.type='button';link.onclick=()=>chooseCell(m,x.r);card.append(link);
  }
@@ -741,6 +744,14 @@ function render(){const m=model();if(!m)return;
  $('resultados').replaceChildren(detailCards(m,selectedCell?m.today(selectedCell.month,selectedCell.sector):null));
 }
 function refreshYears(){const years=[...datasets.keys()].sort((a,b)=>b-a);option($('ano'),years.map(y=>[y,y]),years[0]);option($('mes'),[[0,'Todos os meses'],...MONTH.map((mo,i)=>[i+1,mo])],0);refreshSectors();window.portalRecorte?.ready('auditoriaModulo')}
+window.addEventListener('audit-inicios-changed',()=>{if(model())render();});
+window.addEventListener('audit-inicios-saved',()=>{
+  const refresh=()=>{const m=model();if(!m)return;const a=document.activeElement,b=a?.dataset?.chartMonth,s=a?.dataset?.chartSector;trendPanel(m);
+    if(b)[...$('grafico').querySelectorAll('[data-chart-month]')].find(k=>k.dataset.chartMonth===b&&k.dataset.chartSector===s)?.focus({preventScroll:true});
+  };
+  const modal=document.querySelector('dialog.ux-drawer[open]');
+  if(modal)modal.addEventListener('close',()=>queueMicrotask(refresh),{once:true});else refresh();
+});
 function refreshSectors(){const m=model();if(!m)return;option($('setor'),[['','Todos os setores'],...m.sectors.map(s=>[s,s])],'');render()}
 async function importFiles(files){const wrong=[];let count=0;for(const f of files){try{if(f.size>4_000_000)throw Error();const j=JSON.parse(await f.text());if(!valid(j))throw Error();datasets.set(j.ano,j);count++}catch{wrong.push(f.name)}}if(count)refreshYears();$('saida').textContent=(count?count+' arquivo(s) lido(s) neste navegador. ':'')+(wrong.length?'Arquivo(s) inválido(s): '+wrong.join(', ')+'.':'Selecione ano, mês e setor para gerar o relatório.')}
 $('arquivos').onchange=async()=>{await importFiles(Array.from($('arquivos').files));$('arquivos').value=''};
@@ -765,6 +776,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=20" defer></script>
+</script><script src="./entrada-senha.js?v=21" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 
