@@ -19,21 +19,35 @@
      const n=safe(c?.atendimento,16);if(!/^\d{4,16}$/.test(n)||seen.has(n))continue;seen.add(n);
      const initial=safe(c.iniciais,20);
      rows.push({n,data:textDate(safe(c.data,10)),situacao:getStatus(c.situacao),iniciais:/^(?:[\p{L}][. ]?){1,8}$/u.test(initial)?initial:'',
-       caso:safe(c.caso,1800),investigacao:safe(c.investigacao,1200),entrevistas:safe(c.entrevistas,1200),plano:safe(c.plano,1400)});
+       caso:safe(c.caso,1800),acoes:actionRows(c.acoes),plano:safe(c.plano,1400)});
    }
    return {rows,asOf:textDate(safe(p.consulta,10)),limit:safe(p.cobertura,150)};
  }
  function fold(title,value){
    const d=el('details',null,'g1-case-sub');d.append(el('summary',title),el('p',value||'Não verificado nesta extração.'));return d;
  }
+ function actionRows(raw){
+   const a=Array.isArray(raw)?raw:raw&&typeof raw==='object'?Object.values(raw):[];
+   return a.slice(0,50).map(x=>({tipo:safe(x?.tipo,90),medida:safe(x?.medida,1800),setor:safe(x?.setor,180),fragilidade:safe(x?.fragilidade,600),prazo:safe(x?.prazo,24),envolvido:safe(x?.envolvido,200),responsavel:safe(x?.responsavel,200)})).filter(x=>x.tipo&&x.medida);
+ }
  function item(c){
    const card=el('details',null,'g1-case panel'),sum=el('summary');
-   sum.append(el('strong','Atendimento '+c.n),el('span',(c.data?dateFor(c.data):'Data não informada')+' · '+(c.iniciais?c.iniciais+' · ':'')+c.situacao));
+   sum.append(el('strong','Atendimento '+c.n),el('span',[c.iniciais?'Iniciais: '+c.iniciais:null,'Hospital Family',c.data?'Solicitado em '+dateFor(c.data):'Data da solicitação não informada',c.situacao].filter(Boolean).join(' · ')));
    const body=el('div',null,'g1-case-detail');
-   const relato=fold('Caso',c.caso);relato.open=!!c.caso;body.append(relato);
-   body.append(fold('Solicitação', 'Hospital Family · '+(c.data?'Data exibida na origem: '+dateFor(c.data):'Data não informada')+(c.iniciais?' · Iniciais: '+c.iniciais:'')+' · Situação: '+c.situacao+'.'),
-     fold('Investigação 1',c.investigacao),fold('Colaboradores e entrevistas',c.entrevistas),fold('Plano de ação',c.plano||'Plano formal não disponível nos documentos conferidos.'),
-     el('p','Os PDFs e outros anexos não foram copiados para este painel.','hint'));
+   const relato=fold('Caso',c.caso);relato.open=true;body.append(relato);
+   if(c.acoes.length){
+     const d=el('details',null,'g1-case-sub'),summary=el('summary','Plano de ação · '+c.acoes.length+' '+(c.acoes.length===1?'medida':'medidas'));
+     const list=el('ol',null,'g1-action-list');
+     for(const a of c.acoes){
+       const li=el('li',null,'g1-action');li.append(el('h4',a.tipo),el('p',a.medida));
+       const fields=el('dl');
+       for(const [label,value] of [['Setor',a.setor],['Fragilidade registrada',a.fragilidade],['Prazo no documento',a.prazo],['Colaborador indicado na medida',a.envolvido],['Responsável pela execução',a.responsavel]]){
+         const pair=el('div');pair.append(el('dt',label),el('dd',value||'Não informado no documento'));fields.append(pair);
+       }
+       li.append(fields);list.append(li);
+     }
+     d.append(summary,el('p','Medidas registradas no formulário. A execução não foi verificada.','hint'),list);body.append(d);
+   }else body.append(fold('Plano de ação',c.plano||'Plano formal não localizado nos documentos conferidos.'));
    card.append(sum,body);return card;
  }
  function render(){

@@ -5,3 +5,5 @@
 .g1-case-detail{padding:.4rem 0 0}
 .g1-case-sub{border-top:1px solid #c9dced;padding:.2rem 0}
 .g1-case-sub p{margin:.2rem 0 .6rem;white-space:pre-line;overflow-wrap:anywhere}
+
+.g1-action-list{list-style:none;padding:0;display:grid;gap:.7rem}.g1-action{border:1px solid #c9dced;border-radius:.55rem;padding:.75rem}.g1-action h4{margin:0;color:#154169}.g1-action dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem .9rem;margin:.55rem 0 0}.g1-action dt{font-weight:700}.g1-action dd{margin:0;overflow-wrap:anywhere}
