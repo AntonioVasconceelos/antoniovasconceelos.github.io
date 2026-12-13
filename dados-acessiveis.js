@@ -14,7 +14,27 @@
    for(const col of columns){const th=make('th',col);th.scope='col';hrow.append(th);}
    head.append(hrow);t.append(head);
    const body=make('tbody');for(const row of rows){const tr=make('tr');row.forEach((v,i)=>{const cell=make(i?'td':'th',v==null?'Sem dado':v);if(!i)cell.scope='row';tr.append(cell);});body.append(tr);}
-   t.append(body);wrap.append(t);return block;
+   t.append(body);wrap.append(t);
+   const csv=make('button','Baixar CSV deste gráfico','data-export-csv noprint');csv.type='button';
+   csv.onclick=()=>{
+     if(document.body.classList.contains('locked'))return;
+     const section=block.closest('#auditoriaModulo,#metas,#notificacoes,#comissoes,#idoso,#termometro,#protocolos');
+     const ctx=window.portalRecorte?.context?.();
+     const source=section?.querySelector('.module-source')?.textContent?.trim()||section?.querySelector('h1')?.textContent?.trim()||'Não informado';
+     const meta=[['Gráfico',title],['Unidade','Hospital Family'],['Fonte',source]];
+     if(ctx&&section?.id===ctx.section)meta.push(['Filtro da tela',String(ctx.y)+' · '+(ctx.m?String(ctx.m).padStart(2,'0'):'Ano inteiro')+(ctx.s?' · '+ctx.s:'')]);
+     const safe=v=>{
+       let raw=v instanceof Node?v.textContent:String(v??'');
+       if(/^[\s\uFEFF]*[=+\-@]/.test(raw)&&!/^[-+]?\d+(?:[.,]\d+)?%?$/.test(raw))raw="'"+raw;
+       if(/^[\t\r\n]/.test(raw))raw="'"+raw;
+       return '"'+raw.replace(/"/g,'""')+'"';
+     };
+     const out=[...meta,[],columns,...rows].map(r=>r.map(safe).join(';')).join('\r\n');
+     const url=URL.createObjectURL(new Blob(['\uFEFF'+out],{type:'text/csv;charset=utf-8'}));
+     const a=make('a');a.href=url;a.download=(title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,75)||'grafico')+'.csv';
+     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+   };
+   block.append(csv);return block;
  }
  function method(rows,title='Como ler e acompanhar'){
    const details=make('details',null,'data-method'),list=make('dl');

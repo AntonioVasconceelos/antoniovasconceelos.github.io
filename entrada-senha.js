@@ -71,6 +71,8 @@
   };
   ui('uploadLocal').hidden=true;
 
+  function responseProblem(r){return [401,403].includes(r?.response?.status)?'session':'source';}
+  function transportProblem(e){return e instanceof TypeError||navigator.onLine===false?'network':'source';}
   async function request(url, options) {
     const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),15000);
     try{
@@ -80,7 +82,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -108,9 +110,9 @@
         if(!validSession()||!window.portalInicioAuditoria?.canWrite(key,value))throw Error('Recorte indisponível');
         const t=await validToken();if(!validSession())throw Error('Sessão encerrada');
         const r=await request(endpoint(key,t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
-        if(!validSession()||!r.response.ok||r.body!==value)throw Error('Gravação não confirmada');
+        if(!validSession()||!r.response.ok||r.body!==value)throw Error('Gravação não confirmada');window.portalAcoesHub?.realSaved(key,value);
       };
-      window.portalInicioAuditoria?.begin(data,read.body,save);
+      window.portalInicioAuditoria?.begin(data,read.body,save);window.portalAcoesHub?.realStarts(read.body);
     }catch{if(validSession())window.portalInicioAuditoria?.begin(data,null,null);}
   }
   async function loadProtocolos(credentials,session){
@@ -130,7 +132,7 @@
     try{
       const [report,follow]=await Promise.all([request(endpoint('2026',token),{method:'GET'}),request(endpoint('seguimento2026',token),{method:'GET'}).catch(()=>null)]);
       if(!current())return;
-      if(!report.response.ok){window.portalProtocolos?.error();window.portalFontes?.error("proto");return;}
+      if(!report.response.ok){window.portalProtocolos?.error();window.portalFontes?.error("proto",responseProblem(report));return;}
       const authorized=follow?.response.ok===true;
       const save=async(key,value)=>{
         if(!current()||!window.portalAcoesProtocolos?.allows(key))throw Error('Recorte indisponível');
@@ -140,10 +142,10 @@
         const p=Object.fromEntries(Object.keys(max).map(k=>[k,value[k]]));
         const r=await request(endpoint('seguimento2026/'+encodeURIComponent(key),signed),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
         if(!current()||!r.response.ok||!Object.keys(max).every(k=>r.body?.[k]===p[k]))throw Error('Não confirmado');
-        window.portalReuniao?.follow(key,p);
+        window.portalReuniao?.follow(key,p);window.portalAcoesHub?.protocolSaved(key,p);window.portalInsights?.actionSaved(key,p);
       };
-      window.portalReuniao?.protocols(authorized?(follow.body??{}):null);window.portalFontes?.show("proto",report.body);window.portalProtocolos?.show(report.body,authorized?(follow.body??{}):null,authorized?save:null);
-    }catch{if(current()){window.portalProtocolos?.error();window.portalFontes?.error("proto");}}
+      window.portalReuniao?.protocols(authorized?(follow.body??{}):null);window.portalAcoesHub?.protocols(authorized?(follow.body??{}):null);window.portalInsights?.actions(authorized?(follow.body??{}):null);window.portalFontes?.show("proto",report.body);window.portalProtocolos?.show(report.body,authorized?(follow.body??{}):null,authorized?save:null);
+    }catch(e){if(current()){window.portalProtocolos?.error();window.portalFontes?.error("proto",transportProblem(e));}}
   }
   async function loadComissoes(token,session){
     try{
@@ -152,8 +154,8 @@
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
       if(result.response.ok){window.portalComissoes?.show(result.body);window.portalPrioridades?.com(result.body);window.portalFontes?.show("com",result.body);}
-      else {window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');window.portalFontes?.error('com');}
-    }catch{if(session===thermSession){window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');window.portalFontes?.error('com');}}
+      else {window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');window.portalFontes?.error('com',responseProblem(result));}
+    }catch(e){if(session===thermSession){window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');window.portalFontes?.error('com',transportProblem(e));}}
   }
   async function loadIdoso(token,session){
     try{
@@ -162,8 +164,8 @@
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
       if(result.response.ok){window.portalIdoso?.show(result.body);window.portalFontes?.show("idoso",result.body);}
-      else {window.portalIdoso?.error();window.portalFontes?.error("idoso");}
-    }catch{if(session===thermSession){window.portalIdoso?.error();window.portalFontes?.error("idoso");}}
+      else {window.portalIdoso?.error();window.portalFontes?.error("idoso",responseProblem(result));}
+    }catch(e){if(session===thermSession){window.portalIdoso?.error();window.portalFontes?.error("idoso",transportProblem(e));}}
   }
   async function loadThermometer(token, session){
     try{
@@ -171,9 +173,9 @@
       endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
-      if(result.response.ok){window.portalTermometro?.show(result.body);window.portalFontes?.show("termo",result.body);}
-      else {window.portalTermometro?.error();window.portalFontes?.error("termo");}
-    }catch{if(session===thermSession){window.portalTermometro?.error();window.portalFontes?.error("termo");}}
+      if(result.response.ok){window.portalTermometro?.show(result.body);window.portalFontes?.show("termo",result.body);window.portalInsights?.termometro(result.body);}
+      else {window.portalTermometro?.error();window.portalFontes?.error("termo",responseProblem(result));}
+    }catch(e){if(session===thermSession){window.portalTermometro?.error();window.portalFontes?.error("termo",transportProblem(e));}}
   }
   async function loadNotifications(token, session){
     try{
@@ -184,7 +186,7 @@
       };
       const [result,extra]=await Promise.all([read('2026'),read('complemento2026').catch(()=>null)]);
       if(session!==thermSession)return;
-      if(!result.response.ok){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');window.portalFontes?.error('notif');return;}
+      if(!result.response.ok){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');window.portalFontes?.error('notif',responseProblem(result));return;}
       const baseData=result.body, add=extra?.response.ok?extra.body:null;
       if(Array.isArray(baseData?.periodos)&&add?.ano===baseData.ano&&add.unidade===baseData.unidade&&Array.isArray(add.periodos)){
         const additions=new Map(add.periodos.map(p=>[p?.mes,p]));
@@ -194,9 +196,9 @@
           return {...p, ...(Array.isArray(naoClinica)?{naoClinica}:{}), ...(Array.isArray(tecnicaOcupacional)?{tecnicaOcupacional}:{}),
             prazosAnalise,semCategorias:[...(p.semCategorias||[]),...(Array.isArray(v.semCategorias)?v.semCategorias:[])]};
         });
-        const merged={...baseData,periodos:periods};window.portalNotificacoes?.show(merged);window.portalPrioridades?.notif(merged);window.portalFontes?.show("notif",merged);
-      }else{window.portalNotificacoes?.show(baseData);window.portalPrioridades?.notif(baseData);window.portalFontes?.show("notif",baseData);}
-    }catch{if(session===thermSession){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');window.portalFontes?.error('notif');}}
+        const merged={...baseData,periodos:periods};window.portalNotificacoes?.show(merged);window.portalPrioridades?.notif(merged);window.portalFontes?.show("notif",merged);window.portalInsights?.notificacoes(merged);
+      }else{window.portalNotificacoes?.show(baseData);window.portalPrioridades?.notif(baseData);window.portalFontes?.show("notif",baseData);window.portalInsights?.notificacoes(baseData);}
+    }catch(e){if(session===thermSession){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');window.portalFontes?.error('notif',transportProblem(e));}}
   }
   async function loadMetas(token, session){
     try{
@@ -207,11 +209,11 @@
       };
       const [result,extra]=await Promise.all([read('2026'),read('setores2026').catch(()=>null)]);
       if(session!==thermSession)return;
-      if(!result.response.ok){window.portalMetas?.error();window.portalFontes?.error("metas");return;}
+      if(!result.response.ok){window.portalMetas?.error();window.portalFontes?.error("metas",responseProblem(result));return;}
       const original=result.body, rec=extra?.response.ok?extra.body:null;
       const setores=rec&&rec.ano===original?.ano&&rec.unidade===original?.unidade?rec:null;
       window.portalMetas?.show(original&&setores?{...original,setores}:original);window.portalFontes?.show("metas",original);window.portalReuniao?.metas(original&&setores?{...original,setores}:original);
-    }catch{if(session===thermSession){window.portalMetas?.error();window.portalFontes?.error("metas");}}
+    }catch(e){if(session===thermSession){window.portalMetas?.error();window.portalFontes?.error("metas",transportProblem(e));}}
   }
   async function loadMetasPlanos(credentials,session){
     const validSession=()=>session===thermSession;
@@ -249,11 +251,11 @@
         if(!validSession())throw Error('Sessão encerrada');
         const body=Object.fromEntries(keys.map(k=>[k,fields[k]]));
         const result=await request(endpoint('edicoesPlanos2026/'+encodeURIComponent(id),token),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-        if(!result.response.ok||!result.body||!keys.every(k=>result.body[k]===body[k]))throw Error('Não foi possível confirmar o salvamento do plano');
-        return result.body;
+        if(!validSession()||!result.response.ok||!result.body||!keys.every(k=>result.body[k]===body[k]))throw Error('Não foi possível confirmar o salvamento do plano');
+        window.portalAcoesHub?.metaSaved(id,result.body);return result.body;
       };
       const ready=b?.response.ok===true;
-      window.portalMetasPlanos?.show({...d,edicoes:ready?b.body??{}:{}},ready?save:null);
+      window.portalMetasPlanos?.show({...d,edicoes:ready?b.body??{}:{}},ready?save:null);window.portalAcoesHub?.metas({...d,ano:2026,unidade:"Hospital Family",edicoes:ready?(b.body??{}):null});
       if(query.has('planos')&&location.hash==='#metas')window.portalMetasPlanos?.open(0,'');
     }catch{if(validSession())window.portalMetasPlanos?.error();}
   }
@@ -290,7 +292,7 @@
       endpointData.searchParams.set('auth',signed.body.idToken);endpointData.searchParams.set('timeout','8s');
       const result=await request(endpointData,{method:'GET'});
       if(result.response.status===401||result.response.status===403){status('Senha aceita, mas o Firebase bloqueou a leitura dos indicadores.');return;}
-      if(!result.response.ok){status('Senha aceita, mas o banco não respondeu. Tente novamente.');return;}
+      if(!result.response.ok){status('Fonte indisponível. A senha foi aceita, mas o banco não respondeu. Tente novamente.');return;}
       const received=new Map(), nextDates=new Map();
       for(const [key,record] of Object.entries(result.body??{})){
         let parsed;try{parsed=JSON.parse(record.dados)}catch{continue}
@@ -301,7 +303,7 @@
       dates=nextDates;refreshYears();source();
       window.portalPrioridades?.reset();const priorityYear=Math.max(...received.keys());window.portalPrioridades?.audit(received.get(priorityYear),dates.get(priorityYear));
       window.portalFontes?.reset();window.portalFontes?.show("audit",received.get(priorityYear),dates.get(priorityYear));
-      window.portalReuniao?.audit(received,dates);
+      window.portalReuniao?.audit(received,dates);window.portalInsights?.audit(received,dates);window.portalAcoesHub?.audit(received.get(2026));
       email=validEmail(signed.body.email)?signed.body.email:account;
       rememberVerified(email);emailField.value='';accountMode(false);linkAccount.hidden=true;
       ui('dashboard').hidden=false;ui('indicePainel').hidden=false;
@@ -309,6 +311,21 @@
       window.portalComissoes?.reset();window.portalTermometro?.reset();
       window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
       const session=++thermSession;
+      const startedAt=Date.now();let retryCredentials={idToken:signed.body.idToken,refreshToken:signed.body.refreshToken,expiresIn:signed.body.expiresIn};
+      window.portalTools?.connect(async keys=>{
+        if(session!==thermSession)return;
+        if(Date.now()-startedAt>Math.max(0,(Number(signed.body.expiresIn)||3600)-90)*1000){
+          if(!retryCredentials.refreshToken){const e=Error('Sessão expirada');e.code='SESSION';throw e;}
+          const temp=await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:retryCredentials.refreshToken}).toString()});
+          if(session!==thermSession)return;
+          if(!temp.response.ok||!temp.body?.id_token){const e=Error('Sessão expirada');e.code='SESSION';throw e;}
+          retryCredentials={idToken:temp.body.id_token,refreshToken:temp.body.refresh_token||retryCredentials.refreshToken,expiresIn:temp.body.expires_in};
+        }
+        if(session!==thermSession)return;
+        const c=retryCredentials,t=c.idToken;
+        const jobs={com:()=>loadComissoes(t,session),idoso:()=>loadIdoso(t,session),termo:()=>loadThermometer(t,session),notif:()=>loadNotifications(t,session),metas:()=>loadMetas(t,session),proto:()=>loadProtocolos(c,session)};
+        await Promise.all(keys.filter(k=>Object.hasOwn(jobs,k)).map(k=>jobs[k]()));
+      });
       void loadAuditStarts(signed.body,session);
       void loadThermometer(signed.body.idToken,session);
       void loadNotifications(signed.body.idToken,session);

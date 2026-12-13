@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=22"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -51,14 +51,15 @@
   <p id="acessoStatus" class="hint" role="status" aria-live="polite"></p>
 </section>
 <div id="dashboard" hidden>
-<div id="atalhosPainel" class="ux-toolbar noprint" hidden></div>
+<div id="atalhosPainel" class="ux-toolbar noprint" hidden></div><div id="gestaoRapida" class="noprint"></div>
 <p id="recorteCompartilhado" class="recorte-compartilhado noprint" role="status" hidden></p>
 <section id="visaoGeral" aria-labelledby="prioridades-titulo" hidden>
   <div class="thermo-heading priority-heading">
     <div><h1 id="prioridades-titulo">Visão geral</h1><p class="section-intro">Hospital Family · Prioridades do último mês fechado disponível por fonte</p></div>
     <button id="sairVisao" type="button" class="quiet-action noprint">Sair</button>
   </div>
-  <div id="reuniaoAtalho" class="noprint"></div>
+  <div class="visao-ferramentas noprint"><div id="reuniaoAtalho"></div><div id="acoesHubAtalho"></div></div><div id="insightsHome"></div>
+  <div id="estadoFontesPainel" class="noprint" aria-live="polite" hidden></div>
   <div id="prioridadesCards" aria-label="Prioridades do painel"></div>
   <p class="hint priority-note">Cada fonte tem uma cobertura diferente. O mês exibido pode variar entre os cartões.</p>
   <section class="panel fontes-panel" aria-labelledby="fontesTitulo">
@@ -143,6 +144,7 @@
   <p class="sub">O número ao lado da barra é quantas combinações mês × setor registraram o item. Frequência não é gravidade clínica. Selecione um item para localizar os registros no mapa.</p>
   <div id="ranking"></div>
 </section>
+<div id="insightsAuditoria"></div>
 </div>
 </div>
 <section id="notificacoes" aria-labelledby="notificacoes-titulo" hidden>
@@ -158,6 +160,7 @@
    <nav id="notificacoesSecoes" aria-label="Recortes das notificações"></nav>
 
   </section>
+  <div id="insightsNotificacoes"></div>
   <div id="notificacoesResultados"></div>
  </div>
 </section>
@@ -216,14 +219,17 @@
 </section>
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
-<script src="./recorte.js?v=18"></script>
-<script src="./portal.js?v=18"></script>
+<script src="./recorte.js?v=22"></script>
+<script src="./portal.js?v=22"></script>
 <script src="./portal-ux.js?v=18"></script>
 <script src="./prioridades.js?v=2"></script>
-<script src="./fontes.js?v=19"></script>
+<script src="./fontes.js?v=22"></script>
 <script src="./reuniao.js?v=20"></script>
 <script src="./audit-inicio.js?v=21"></script>
-<script src="./dados-acessiveis.js?v=1"></script>
+<script src="./dados-acessiveis.js?v=22"></script>
+<script src="./insights.js?v=22"></script>
+<script src="./acoes-hub.js?v=22"></script>
+<script src="./tools-panel.js?v=22"></script>
 <script src="./protocolos-acoes.js?v=2"></script>
 <script src="./protocolos.js?v=3"></script>
 <script src="./notificacoes.js?v=recorte1"></script>
@@ -776,6 +782,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=21" defer></script>
+</script><script src="./entrada-senha.js?v=22" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

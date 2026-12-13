@@ -1,0 +1,9 @@
+#gestaoRapida,.visao-ferramentas{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:.4rem 0 .65rem}
+#gestaoRapida button,.tools-panel button,#estadoFontesPainel button{min-height:44px;border:1px solid #cbdbea;color:#153c63;background:#f6fbff;font-weight:650}
+.tools-panel{width:min(42rem,96vw);max-height:85dvh;overflow:auto;border:1px solid #d2e0ec;border-radius:14px;color:#153452;padding:1rem;overscroll-behavior:contain}
+.tools-panel::backdrop{background:#102c4c70}.tools-panel-head,.tools-row{display:flex;align-items:center;gap:.5rem;justify-content:space-between;flex-wrap:wrap}
+.tools-panel input{width:100%;padding:.7rem;border:1px solid #92acc6;border-radius:.4rem}
+.tools-results{display:grid;gap:.4rem;margin:.5rem 0}.tools-results>button{text-align:left}.tools-row{border-bottom:1px solid #e0eaf2;padding:.3rem 0}
+#estadoFontesPainel{background:#fffaee;border:1px solid #e0cca0;color:#674608;border-radius:10px;padding:.7rem;margin:.6rem 0}
+#estadoFontesPainel ul{margin:.45rem 0;padding-left:1.3rem}.data-export-csv{display:inline-block;margin:.45rem 0;color:#1c4d79}
+@media print{#gestaoRapida,.tools-panel,#estadoFontesPainel{display:none!important}}

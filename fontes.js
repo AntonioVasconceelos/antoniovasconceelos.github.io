@@ -93,8 +93,8 @@
    host.replaceChildren(grid);
  }
  window.portalFontes=Object.freeze({
-   show(key,...args){if(!Object.hasOwn(methods,key))return;try{states[key]=methods[key](...args);}catch{states[key]=null;}render();},
-   error(key){if(Object.hasOwn(methods,key)){states[key]=null;render();}},
+   show(key,...args){if(!Object.hasOwn(methods,key))return;try{states[key]=methods[key](...args);}catch{states[key]=null;}if(states[key])window.portalTools?.ok(key);else window.portalTools?.issue(key,'source');render();},
+   error(key,reason){if(Object.hasOwn(methods,key)){states[key]=null;window.portalTools?.issue(key,reason||'source');render();}},
    reset(){for(const k of Object.keys(states))delete states[k];render();}
  });
  render();

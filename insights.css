@@ -1,0 +1,29 @@
+.insights-panel{min-width:0;color:#163752}
+.insights-panel summary{font-weight:780;color:#173e64;cursor:pointer;min-height:2.65rem;line-height:2.1rem;scroll-margin-top:var(--ux-sticky,5rem)}
+.insights-panel h2{font-size:1.13rem;color:#153e68}
+.insights-panel h4{margin:.55rem 0 .28rem}
+.insights-panel p{margin:.27rem 0 .48rem}
+.insights-panel a{color:#194a7a;text-decoration-thickness:.09em;text-underline-offset:.16em;overflow-wrap:anywhere}
+.insights-fav,.insights-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.4rem .7rem;margin:.45rem 0 .65rem}
+.insights-fav label,.insights-controls label{min-width:min(100%,8rem);max-width:100%}
+.insights-fav a{align-self:center}
+.insights-panel select,.insights-panel input{min-height:42px;max-width:100%;min-width:0}
+.insights-panel input{width:min(100%,31rem);border:1px solid #94aac0;border-radius:.5rem;padding:.35rem .6rem}
+.insights-found,.insights-due-group ul{margin:.26rem 0 .55rem;padding-left:1.15rem}
+.insights-found li,.insights-due-group li{margin:.26rem 0}
+.insights-due-group{margin:.35rem 0 .55rem;padding:.4rem .65rem;border:1px solid #cddded;border-radius:.52rem}
+.insights-compare-chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem}
+.insights-compare-topic{border:1px solid #cbddec;padding:.5rem .62rem;border-radius:.55rem;min-width:0}
+.insights-compare-topic h4{margin:.15rem 0 .4rem}
+.insights-compare-line{display:grid;gap:.15rem;margin:.46rem 0;font-size:.87rem;overflow-wrap:anywhere}
+.insights-track{height:.5rem;background:#e8eef6;border-radius:.4rem;overflow:hidden}
+.insights-track i{height:100%;display:block;border-radius:.4rem}
+.insights-bar-0{background:#216297}.insights-bar-1{background:#167062}
+.insights-warn{color:#6b4711;background:#fff3d7;border-left:3px solid #ad7624;padding:.35rem .55rem}
+.insights-pareto svg{display:block;width:100%;min-width:28rem;height:auto;font:12px system-ui,sans-serif}
+.insights-table-scroll caption{text-align:left;padding:.45rem 0 .2rem;font-weight:700}
+.insights-table-scroll th,.insights-table-scroll td{padding:.36rem .42rem;font-size:.86rem}
+.insights-table-scroll th{font-weight:700}
+.insights-rate{font-weight:750;color:#153e68}
+@media(max-width:500px){.insights-controls label{flex:1 1 45%}.insights-fav a,.insights-found a{display:inline-block;min-height:35px}.insights-table-scroll table{min-width:30rem}}
+@media print{#insightsHome,#insightsAuditoria,#insightsNotificacoes{display:none!important}}

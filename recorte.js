@@ -86,13 +86,21 @@
    },
    share(hash,c){
      if(!c||!allowedHashes.has(hash)||!valid(c.y,c.m))return null;
-     const u=new URL(location.pathname,location.origin);u.searchParams.set('v','18');u.searchParams.set('r_ano',c.y);u.searchParams.set('r_mes',c.m);
+     const u=new URL(location.pathname,location.origin);u.searchParams.set('v','22');u.searchParams.set('r_ano',c.y);u.searchParams.set('r_mes',c.m);
      if(c.s&&hash!=='#notificacoes')u.searchParams.set('r_setor',code(c.s));
      u.hash=hash;return u.href;
    },
+   openShared(href){
+     try{
+       const u=new URL(href,location.href),y=Number(u.searchParams.get('r_ano')),m=Number(u.searchParams.get('r_mes')),value=u.searchParams.get('r_setor')||'';
+       if(u.origin!==location.origin||u.pathname!==location.pathname||!allowedHashes.has(u.hash)||!u.searchParams.has('r_ano')||!u.searchParams.has('r_mes')||!valid(y,m))return false;
+       state={y,m,s:'',code:/^[0-9a-f]{8}$/.test(value)?value:''};
+       if(u.hash===location.hash)restore(active);else location.hash=u.hash;return true;
+     }catch{return false;}
+   },
    move(hash,c){
      if(!c||!allowedHashes.has(hash)||!valid(c.y,c.m))return false;
-     state={y:c.y,m:c.m,s:c.s||''};location.hash=hash;return true;
+     state={y:c.y,m:c.m,s:c.s||''};if(hash===location.hash)restore(active);else location.hash=hash;return true;
    },
    ready:restore,capture,set,reset(){state=initial?{...initial}:null;caption();}
  });
