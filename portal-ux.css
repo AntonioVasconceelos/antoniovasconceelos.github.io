@@ -1,0 +1,47 @@
+/* Quiet institutional palette, consistent interaction states, and a responsive drawer. */
+:root{--ux-ink:#153552;--ux-blue:#153e68;--ux-pale:#edf5fd;--ux-line:#cfdeec;--ux-amber:#78500a;--ux-sticky:8.5rem}
+body.ux-ready #dashboard{min-width:0}
+.ux-toolbar{position:sticky;top:0;z-index:8;background:#fff;border:1px solid var(--ux-line);border-radius:12px;margin:0 0 .75rem;padding:.42rem .55rem;color:var(--ux-ink);box-shadow:0 4px 12px #153e6812}
+.ux-toolbar.ux-section-only,.ux-sections{display:none}
+.ux-topline,.ux-jumps,.ux-related{display:flex;align-items:center;gap:.3rem .45rem;flex-wrap:wrap;min-width:0}
+.ux-topline{justify-content:space-between}
+.ux-context{font-size:.89rem;font-weight:750;overflow-wrap:anywhere;min-width:0;flex:1}
+.ux-jumps button,.ux-filter,.ux-drawer button.ux-share{font-size:.83rem;font-weight:700;color:var(--ux-blue);border-color:var(--ux-line);background:var(--ux-pale);padding:.35rem .62rem;min-height:36px}
+.ux-jumps{margin-top:.3rem}.ux-jumps .ux-share{margin-left:auto;background:#fff}
+.ux-sections{min-width:0;max-width:100%;min-height:40px;padding:.3rem .5rem;font-size:.9rem;color:var(--ux-blue);font-weight:750;border:1px solid var(--ux-line)}
+.ux-feedback{font-size:.82rem;color:var(--ux-blue)}
+.ux-copy-slot input{display:block;width:100%;max-width:100%;font-size:.9rem;margin-top:.2rem}
+.ux-copy-slot:has(> span:empty):not(:has(input)){display:none}
+.ux-ready .ux-replaced,.ux-ready #links a:is([href="#tendencia"],[href="#critica"]){display:none!important}
+.ux-ready .metas-filtros,.ux-ready .notifications-controls{position:static;box-shadow:none}
+.ux-ready #dashboard :is(.panel,[tabindex],button,select,a){scroll-margin-top:var(--ux-sticky)}
+.ux-ready .priority-partial,.ux-ready .proto-warning{background:#fff6de;color:#68450e;border-color:#dcc591}
+.ux-ready :is(.tag.none,.heat-gap){background:#eef1f4;color:#43536a}
+.ux-ready :is(.tag.bad,.heat-risk){background:#fcebec;color:#8f262c}
+.ux-drawer{margin:0 0 0 auto;inset:0 0 0 auto;width:min(38rem,100vw);max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;border:1px solid var(--ux-line);background:#fff;padding:0;color:var(--ux-ink);overflow:auto;overscroll-behavior:contain;box-shadow:-12px 0 35px #0c2d5050}
+.ux-drawer::backdrop{background:#0c24476b}
+body.ux-drawer-open{overflow:hidden}
+.ux-drawer-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:.65rem;padding:.68rem 1rem;background:#fff;border-bottom:1px solid var(--ux-line)}
+.ux-drawer-head h2{font-size:1.15rem;line-height:1.2}
+.ux-drawer-head button,.ux-drawer-links button{min-height:44px;font-weight:700;color:var(--ux-blue);background:#f5faff}
+.ux-drawer-body,.ux-drawer-links{padding:1rem;padding-bottom:max(1rem,env(safe-area-inset-bottom));min-width:0}
+.ux-drawer-body .detail-card-grid{grid-template-columns:1fr}
+.ux-drawer-body .detail-card-grid>*{min-width:0;overflow-wrap:anywhere}
+.ux-drawer-body .action-body{scroll-margin-top:4.7rem}
+.ux-drawer-links{border-top:1px solid var(--ux-line);background:#f6faff}
+.ux-drawer-links p{margin:.62rem 0 .3rem;font-size:.92rem;font-weight:700}
+.ux-drawer-links small{display:block;margin-top:.4rem}
+.ux-related a{color:var(--ux-blue);font-weight:700;display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--ux-line);background:white;border-radius:.45rem;padding:.3rem .55rem;text-underline-offset:.15rem}
+.ux-drawer :is(button,a,summary,input){scroll-margin-top:4.9rem}
+@media (max-width:720px){
+ :root{--ux-sticky:10.8rem}
+ .ux-ready #indicePainel{display:none}
+ .ux-toolbar.ux-section-only{display:block}
+ .ux-sections{display:block;flex:1 0 100%;width:100%;min-height:42px}
+ .ux-toolbar{padding:.33rem .4rem;border-radius:0 0 9px 9px}
+ .ux-jumps{flex-wrap:nowrap;overflow-x:auto;align-items:stretch;margin-top:.22rem;padding:2px 3px 3px}
+ .ux-jumps button,.ux-filter{white-space:nowrap;min-height:42px;font-size:.78rem;padding:.31rem .45rem}
+ .ux-context{font-size:.77rem;line-height:1.28}
+ .ux-drawer{inset:auto 0 0 0;margin:auto 0 0;width:100%;height:auto;max-height:85vh;max-height:85dvh;border-radius:16px 16px 0 0}
+}
+@media print{.ux-toolbar,.ux-drawer{display:none!important}}

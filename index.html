@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=recorte1"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=18"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -51,6 +51,7 @@
   <p id="acessoStatus" class="hint" role="status" aria-live="polite"></p>
 </section>
 <div id="dashboard" hidden>
+<div id="atalhosPainel" class="ux-toolbar noprint" hidden></div>
 <p id="recorteCompartilhado" class="recorte-compartilhado noprint" role="status" hidden></p>
 <section id="visaoGeral" aria-labelledby="prioridades-titulo" hidden>
   <div class="thermo-heading priority-heading">
@@ -208,15 +209,16 @@
 </section>
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
-<script src="./recorte.js?v=1"></script>
-<script src="./portal.js?v=recorte1"></script>
+<script src="./recorte.js?v=18"></script>
+<script src="./portal.js?v=18"></script>
+<script src="./portal-ux.js?v=18"></script>
 <script src="./prioridades.js?v=2"></script>
 <script src="./dados-acessiveis.js?v=1"></script>
 <script src="./protocolos-acoes.js?v=2"></script>
 <script src="./protocolos.js?v=3"></script>
 <script src="./notificacoes.js?v=recorte1"></script>
 <script src="./metas-planos.js?v=2"></script>
-<script src="./metas.js?v=recorte1"></script>
+<script src="./metas.js?v=18"></script>
 <script src="./comissoes.js?v=leitura1"></script>
 <script src="./idoso.js?v=leitura1"></script>
 <script src="./termometro.js?v=leitura1"></script>
@@ -326,7 +328,7 @@ function renderMobile(m){
    b.setAttribute('aria-pressed',String(activeCell(m,r)));b.append(e('strong',sector),e('span',label,'tag '+(label==='Sem dado'?'none':below?'bad':'good')));
    const vals=e('span',undefined,'mobile-sector-values');
    for(const [i,name] of CAT.entries())vals.append(e('span',name+': '+percent(r.percentuais[i])));
-   b.append(vals);b.onclick=()=>chooseCell(m,r);return b;
+   b.append(vals);b.onclick=()=>chooseCell(m,r,true);return b;
  }));
 }
 $('auditToggleMap').onclick=()=>{
@@ -348,7 +350,7 @@ function renderMap(m){
 function locateNc(m,item){highlightedNc=item;renderMap(m);$('mapa').scrollIntoView({block:'start'});$('mapa').focus({preventScroll:true})}
 
 function activeCell(m,r){return selectedCell?.year===m.j.ano&&selectedCell.sector===r.setor&&selectedCell.month===r.mes}
-function chooseCell(m,r){
+function chooseCell(m,r,drawer=false){
  selectedCell={year:m.j.ano,sector:r.setor,month:r.mes};
  window.portalRecorte?.set('auditoriaModulo',m.j.ano,r.mes,r.setor);
  if(r.mes!==mobileMonth){mobileMonth=r.mes;renderMobile(m);}
@@ -357,14 +359,16 @@ function chooseCell(m,r){
    const active=btn.dataset.month===String(r.mes)&&btn.dataset.sector===r.setor;
    btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('selected-cell',active);
  }
- updateMapCoverage(m,r);$('resultados').replaceChildren(detailCards(m,r));$('detalhes').scrollIntoView({block:'nearest'});$('detalhes').focus({preventScroll:true});
+ updateMapCoverage(m,r);$('resultados').replaceChildren(detailCards(m,r));
+ if(drawer&&window.portalUX?.detail(detailCards(m,r),{title:'Resultado da auditoria',section:'auditoriaModulo',y:m.j.ano,m:r.mes,s:r.setor,returnTo:()=>[...$('mapa').querySelectorAll('button[data-month]')].find(b=>b.dataset.month===String(r.mes)&&b.dataset.sector===r.setor&&b.getClientRects().length)}))return;
+ $('detalhes').scrollIntoView({block:'nearest'});$('detalhes').focus({preventScroll:true});
 }
 function matrix(m){const rows=m.sectors.filter(s=>!m.sector||s===m.sector).map(s=>[s,...MONTH.map((mo,i)=>{const r=m.today(i+1,s), p=r.percentuais.filter(v=>v!==null), value=p.length?Math.min(...p):null;
  const td=e('td'),active=activeCell(m,r), marked=highlightedNc?.pairs.has(rowKey(r));const b=e('button',value===null?'—':(value<TARGET?'↓ ':'')+percent(value), (value===null?'none':value<TARGET?'bad':'good')+(active?' selected-cell':'')+(marked?' nc-marked':''));
  b.type='button';b.dataset.month=String(i+1);b.dataset.sector=s;b.setAttribute('aria-pressed',String(active));
  if(marked)b.append(e('span','✦','nc-mark-symbol'));
  b.setAttribute('aria-label',s+', '+mo+': '+(value===null?'sem dado':percent(value)+(value<TARGET?', abaixo da meta':', na meta ou acima'))+(marked?', ocorrência destacada':''));
- b.onclick=()=>chooseCell(m,r);td.append(b);return td})]);return table(['Setor',...MONTH.map(s=>s.slice(0,3))],rows,'matrix')}
+ b.onclick=()=>chooseCell(m,r,true);td.append(b);return td})]);return table(['Setor',...MONTH.map(s=>s.slice(0,3))],rows,'matrix')}
 function detailCards(m,r){
  const out=e('div',undefined,'detail-cards-content');
  if(!r){out.append(e('p','Selecione um mês na linha de um setor. O detalhe abre aqui e o período segue para as outras abas; os filtros desta tela e das exportações só mudam se você os ajustar.','detail-placeholder'));return out}
@@ -441,17 +445,18 @@ function interactiveChart(m,sector,indices,compact){
  const step=(right-left)/11;
  Object.assign(actions.style,{left:((left-step/2)/W*100)+'%',width:(step*12/W*100)+'%',top:((top-9)/H*100)+'%',height:((bottom-top+38)/H*100)+'%'});
  actions.setAttribute('role','group');actions.setAttribute('aria-label','Meses do gráfico'+(sector?' · '+sector:''));
- function showMonth(month){
+ function showMonth(month,drawer=false){
    const local=trendMonthScope(m,sector,month), report=monthlyReading(local,month);
    currentMonth=month;
    window.portalRecorte?.set('auditoriaModulo',m.j.ano,month,sector||undefined);
+   if(sector&&drawer&&window.portalUX?.detail(detailCards(m,local.scope[0]),{title:'Evolução da auditoria',section:'auditoriaModulo',y:m.j.ano,m:month,s:sector,returnTo:()=>buttons[month-1]}))return;
    for(const [i,b] of buttons.entries())b.setAttribute('aria-expanded',String(month===i+1));
    const head=e('div',undefined,'trend-month-heading'), close=e('button','Fechar detalhes','detail-link');
    head.append(e('h3',MONTH[month-1]+' de '+m.j.ano+(sector?' · '+sector:'')),close);
    close.type='button';close.onclick=()=>{details.hidden=true;buttons[currentMonth-1].setAttribute('aria-expanded','false');buttons[currentMonth-1].focus({preventScroll:true});currentMonth=0;};
    const rows=local.scope.map(r=>{
       const name=e('td');
-      if(!sector){const b=e('button',r.setor,'detail-link');b.type='button';b.onclick=()=>chooseCell(m,r);name.append(b);}
+      if(!sector){const b=e('button',r.setor,'detail-link');b.type='button';b.onclick=()=>chooseCell(m,r,true);name.append(b);}
       else name.textContent=r.setor;
       return [name,r.auditorias??'Sem dado',...r.percentuais.map(percent)];
    });
@@ -468,7 +473,7 @@ function interactiveChart(m,sector,indices,compact){
  for(const [i,name] of MONTH.entries()){
     const b=e('button',undefined,'trend-hit');
     b.type='button';b.setAttribute('aria-label','Abrir '+name+' de '+m.j.ano+(sector?' · '+sector:' · todos os setores'));
-    b.title=name;b.setAttribute('aria-controls',details.id);b.setAttribute('aria-expanded','false');b.onclick=()=>showMonth(i+1);
+    b.title=name;b.setAttribute('aria-controls',details.id);b.setAttribute('aria-expanded','false');b.onclick=()=>showMonth(i+1,true);
     buttons.push(b);actions.append(b);
  }
  frame.append(svg,actions);area.append(frame);return {area,details};
