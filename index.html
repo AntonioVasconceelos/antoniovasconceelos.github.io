@@ -176,6 +176,16 @@
   <section id="metasPlanos" class="panel"></section>
  </div>
 </section>
+<section id="metasNotificacoes" aria-labelledby="metasNotifTitulo" hidden>
+  <header class="thermo-heading"><div><h1 id="metasNotifTitulo">Metas de Segurança, Notificações</h1><p class="section-intro">Hospital Family · Preparação de notificações</p></div></header>
+  <section class="panel" aria-labelledby="metasNotifRascunho">
+    <h2 id="metasNotifRascunho">Rascunho</h2>
+    <p class="hint" id="metasNotifAviso">Anotações temporárias, não salvas nem enviadas. Não inclua dados de pacientes. Os campos do formulário serão adicionados após a revisão do passo a passo.</p>
+    <label for="metasNotifData">Data de referência</label><input type="date" id="metasNotifData" autocomplete="off" />
+    <label for="metasNotifNotas">Observações de preparação</label><textarea id="metasNotifNotas" rows="4" maxlength="1500" autocomplete="off" style="width:100%;max-width:46rem" aria-describedby="metasNotifAviso" placeholder="Anote o que falta conferir"></textarea>
+    <p class="hint">Campos em branco ficam pendentes. Esta tela não registra conformidade nem envia notificações ao Interact.</p>
+  </section>
+</section>
 <section id="idoso" aria-labelledby="idoso-titulo" hidden>
   <div class="thermo-heading">
     <div><h1 id="idoso-titulo">Selo Amigo do Idoso</h1><p class="section-intro">Hospital Family · Avaliação da experiência e do cuidado</p><p id="idosoFonteCab" class="source-label module-source"></p></div>
@@ -236,7 +246,7 @@
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
 <script src="./recorte.js?v=22"></script>
-<script src="./portal.js?v=28"></script>
+<script src="./portal.js?v=37"></script>
 <script src="./gestao-casos.js?v=36"></script>
 <script src="./portal-ux.js?v=36"></script>
 <script src="./prioridades.js?v=2"></script>
