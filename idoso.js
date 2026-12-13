@@ -30,7 +30,7 @@
     }
     return list;
   }
-  const isDetractor=item=>['nao','naoSei'].some(k=>valid(item?.[k],100)&&item[k]>0);
+  const isDetractor=item=>[item?.sinalInvertido?'sim':'nao','naoSei'].some(k=>valid(item?.[k],100)&&item[k]>0);
   function plans(item){
     const x=item.plano;
     if(!x||!Object.keys(fields).every(k=>typeof x[k]==='string'&&x[k].trim()))return el('p','sub','Plano específico pendente de validação.');
@@ -68,7 +68,7 @@
       }else row.append(el('strong','',String(x.resultado??'Não informado')));
       evaluation.append(row);
     }
-    const breakdown=section('Resultados por item','“Não” e “Não sei” são detratores do formulário. “Não sei” indica incerteza, não uma falha confirmada. Um traço indica valor não informado pelo BI.');
+    const breakdown=section('Resultados por item','Normalmente, “Não” e “Não sei” são sinais de atenção. Nas perguntas sobre discriminação, o alerta é “Sim” ou “Não sei”. A avaliação acima mantém a distribuição original do BI.');
     const controls=el('div','tools noprint'); const profileLabel=el('label','','Formulário');
     const profile=el('select');for(const [k,v] of [['todos','Todos'],...Object.entries(profiles)]){const option=el('option','',v);option.value=k;profile.append(option);}
     profile.id='idosoFormulario';profileLabel.htmlFor=profile.id;
@@ -82,13 +82,14 @@
     const draw=()=>{
       const selected=rows.filter(x=>profile.value==='todos'||x.formulario===profile.value);
       const picks=selected.filter(x=>priority.value==='todos'||isDetractor(x));
-      const impact=x=>['nao','naoSei'].reduce((n,k)=>n+(valid(x[k],100)?x[k]:0),0);
-      picks.sort((a,b)=>impact(b)-impact(a)||a.item.localeCompare(b.item,'pt-BR'));
+      const impact=x=>[x.sinalInvertido?'sim':'nao','naoSei'].reduce((n,k)=>n+(valid(x[k],100)?x[k]:0),0);
+      picks.sort((a,b)=>impact(b)-impact(a)||a.item.localeCompare(b.item,'pt-BR',{numeric:true}));
       report.textContent=selected.length?selected.filter(isDetractor).length+' de '+selected.length+' itens com detratores neste recorte.':'Sem dados por item neste recorte.';
       list.replaceChildren();
       if(!picks.length&&selected.length)list.append(el('p','empty','Nenhum detrator nos percentuais disponíveis neste recorte.'));
       for(const item of picks){
         const row=el('article','idoso-item');row.append(el('p','idoso-eyebrow',profiles[item.formulario]),el('h3','',item.item));
+        if(item.sinalInvertido)row.append(el('p','tag bad','Alerta neste item: Sim ou Não sei'));
         if(Number.isSafeInteger(item.aplicados)&&item.aplicados>=0)row.append(el('p','sub','Respostas consideradas: '+count(item.aplicados)));
         if(Object.keys(answers).some(k=>valid(item[k],100)))row.append(bars(item));
         row.append(legend(item));
@@ -102,7 +103,7 @@
     breakdown.append(controls,report,list);draw();
     output.replaceChildren(overview,evaluation,breakdown,
       summary('Sugestões de melhoria',data.melhorias,'Sugestões a consolidar após a conferência dos itens avaliados.'),
-      summary('O que sugeriram os pacientes',data.comentariosPacientes,'Nenhum resumo de comentários disponível neste recorte. Não são exibidas falas individuais nem informações que identifiquem pacientes.'));
+      summary('Comentários e sugestões do formulário',data.comentariosPacientes,'Nenhum resumo de comentários disponível neste recorte. Não são exibidas falas individuais nem informações que identifiquem pacientes.'));
     status.hidden=true;output.hidden=false;
   }
   window.portalIdoso=Object.freeze({

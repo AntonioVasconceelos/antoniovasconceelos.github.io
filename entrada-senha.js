@@ -87,7 +87,7 @@
   }
   async function loadIdoso(token,session){
     try{
-      const endpoint=new URL('/auditoria/idoso/hospitalFamily.json',base);
+      const endpoint=new URL('/auditoria/idoso/hospitalFamilyV2.json',base);
       endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
