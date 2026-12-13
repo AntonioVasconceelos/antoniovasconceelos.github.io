@@ -152,7 +152,11 @@
      else details.append(make('p','Sem detratores disponíveis.','empty'));
    }
    selectSector.value=pick;annual.setAttribute('aria-pressed',String(m===0));
-   if(setores)output.replaceChildren(sectorCards(m),heatmap(m),sectorDetail(m),trend(m),indicator,details);
+   if(setores){
+     const was=output.querySelector('.metas-map-disclosure');const fold=make('details',undefined,'module-disclosure module-map-disclosure metas-map-disclosure');
+     fold.open=was?.open??!matchMedia('(max-width:650px)').matches;fold.append(make('summary','Ver mapa anual por setor'),heatmap(m));
+     output.replaceChildren(trend(m),sectorCards(m),sectorDetail(m),fold,indicator,details);
+   }
    else output.replaceChildren(make('p','O recorte por setor ainda não está disponível nesta carga. Os indicadores abaixo são gerais.','empty'),trend(m),indicator,details);
 
  }

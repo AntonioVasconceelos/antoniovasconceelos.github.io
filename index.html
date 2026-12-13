@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=com1"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=visao1"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -51,8 +51,16 @@
   <p id="acessoStatus" class="hint" role="status" aria-live="polite"></p>
 </section>
 <div id="dashboard" hidden>
+<section id="visaoGeral" aria-labelledby="prioridades-titulo" hidden>
+  <div class="thermo-heading priority-heading">
+    <div><h1 id="prioridades-titulo">Visão geral</h1><p class="section-intro">Hospital Family · Prioridades do último mês fechado disponível por fonte</p></div>
+    <button id="sairVisao" type="button" class="quiet-action noprint">Sair</button>
+  </div>
+  <div id="prioridadesCards" class="priority-grid" aria-label="Prioridades do painel"></div>
+  <p class="hint priority-note">Cada fonte tem uma cobertura diferente. O mês exibido pode variar entre os cartões.</p>
+</section>
 <div id="auditoriaModulo">
-<h1>Auditoria mensal dos setores</h1><p class="section-intro">Acompanhe a conformidade, identifique desvios da meta e veja as não conformidades mais recorrentes.</p>
+<div class="thermo-heading audit-heading"><div><h1>Auditoria mensal dos setores</h1><p class="section-intro">Hospital Family · Conformidade e não conformidades por setor</p><p id="fonte" class="source-label module-source" hidden></p></div></div>
 <section class="panel audit-controls" aria-labelledby="recorte">
   <div class="audit-toolbar">
     <div class="audit-filter-block">
@@ -71,26 +79,12 @@
       <button type="button" id="desconectar" class="quiet-action">Sair</button>
     </div>
   </div>
-  <div class="audit-meta"><p id="status" role="status">Nenhum resultado carregado.</p><p id="fonte" class="source-label" hidden></p></div>
+  <div class="audit-meta"><p id="status" role="status">Nenhum resultado carregado.</p></div>
   <p id="saida" class="hint noprint" role="status"></p>
   <nav class="links noprint audit-nav" id="links" hidden aria-label="Nesta auditoria"><a href="#mapa">Mapa e resultados</a><a href="#tendencia">Evolução</a><a href="#critica">Análise crítica</a><a href="#detratores">Detratores</a></nav>
 </section>
 <div id="vazio" class="empty">Abra o arquivo de auditoria para visualizar os resultados. Você pode carregar arquivos de anos diferentes e alternar entre eles.</div>
 <div id="painel" hidden>
-<section class="panel" id="resumo"><h2>Conformidade no recorte</h2><p id="notaKpi" class="sub"></p><div id="kpis" class="kpis"></div></section>
-<section class="panel" id="mapa" tabindex="-1">
-  <h2>Mapa mensal por setor</h2>
-  <p class="sub">Selecione uma célula para ver os três indicadores e as não conformidades daquele mês e setor. A cor usa o menor percentual disponível.</p>
-  <div class="legend"><span class="tag good">Na meta ou acima</span><span class="tag bad">Abaixo de 80%</span><span class="tag none">Sem dado</span></div>
-  <p id="coberturaMapa" class="map-coverage"></p>
-  <div id="marcaMapa" class="map-marker noprint" role="status" hidden></div>
-  <div id="grade" class="scroll"></div>
-  <div id="detalhes" class="audit-detail noprint" tabindex="-1" aria-labelledby="audit-detail-heading">
-    <h3 id="audit-detail-heading">Resultados e não conformidades por setor</h3>
-    <div id="resultados"></div>
-  </div>
-  <div id="detalhesImpressos" class="audit-print-only"><h3>Resultados e não conformidades no recorte</h3><div id="resultadosImpressos"></div></div>
-</section>
 <section class="panel trend-panel" id="tendencia" aria-labelledby="tituloTendencia">
   <h2 id="tituloTendencia">Evolução mensal dos setores</h2>
   <p id="notaGrafico" class="sub"></p>
@@ -98,6 +92,26 @@
   <div id="controlesGrafico" class="trend-controls noprint"></div>
   <div id="legenda" class="legend trend-legend"></div>
   <div id="grafico"></div>
+</section>
+
+<section class="panel" id="resumo"><h2>Conformidade no recorte</h2><p id="notaKpi" class="sub"></p><div id="kpis" class="kpis"></div></section>
+<section class="panel" id="mapa" tabindex="-1">
+  <h2>Mapa mensal por setor</h2>
+  <p class="sub">Selecione uma célula para ver os três indicadores e as não conformidades daquele mês e setor. A cor usa o menor percentual disponível.</p>
+  <div class="legend"><span class="tag good">Na meta ou acima</span><span class="tag bad">Abaixo de 80%</span><span class="tag none">Sem dado</span></div>
+  <p id="coberturaMapa" class="map-coverage"></p>
+  <div id="marcaMapa" class="map-marker noprint" role="status" hidden></div>
+  <div class="audit-mobile-controls noprint">
+    <button id="auditToggleMap" type="button" aria-controls="grade" aria-expanded="false">Ver mapa anual</button>
+    <label for="auditMobileMonth">Mês dos cartões <select id="auditMobileMonth"></select></label>
+  </div>
+  <div id="auditMobileCards" class="audit-mobile-cards noprint"></div>
+  <div id="grade" class="scroll"></div>
+  <div id="detalhes" class="audit-detail noprint" tabindex="-1" aria-labelledby="audit-detail-heading">
+    <h3 id="audit-detail-heading">Resultados e não conformidades por setor</h3>
+    <div id="resultados"></div>
+  </div>
+  <div id="detalhesImpressos" class="audit-print-only"><h3>Resultados e não conformidades no recorte</h3><div id="resultadosImpressos"></div></div>
 </section>
 <section class="panel" id="critica">
   <h2>Análise crítica dos desvios</h2>
@@ -115,7 +129,7 @@
 </div>
 <section id="notificacoes" aria-labelledby="notificacoes-titulo" hidden>
  <div class="thermo-heading">
-  <div><h1 id="notificacoes-titulo">Resumo de notificações</h1><p class="section-intro">Hospital Family · 2026</p></div>
+  <div><h1 id="notificacoes-titulo">Resumo de notificações</h1><p class="section-intro">Hospital Family · 2026</p><p id="notificacoesFonte" class="source-label module-source"></p></div>
   <button id="sairNotificacoes" type="button" class="quiet-action noprint">Sair</button>
  </div>
  <p id="notificacoesStatus" class="empty" role="status">Carregando as notificações…</p>
@@ -124,16 +138,16 @@
    <h2 id="notificacoes-filtros-titulo">Filtros das notificações</h2>
    <label for="notificacoesPeriodo">Período <select id="notificacoesPeriodo"></select></label>
    <nav id="notificacoesSecoes" aria-label="Recortes das notificações"></nav>
-   <p id="notificacoesFonte" class="source-label"></p>
+
   </section>
   <div id="notificacoesResultados"></div>
  </div>
 </section>
 <section id="metas" aria-labelledby="metas-titulo" hidden>
- <div class="thermo-heading"><div><h1 id="metas-titulo">Metas de Segurança</h1><p class="section-intro">Resumo Novo · Hospital Family · 2026</p></div><button id="sairMetas" type="button" class="quiet-action noprint">Sair</button></div>
+ <div class="thermo-heading"><div><h1 id="metas-titulo">Metas de Segurança</h1><p class="section-intro">Resumo Novo · Hospital Family · 2026</p><p id="metasFonte" class="source-label module-source"></p></div><button id="sairMetas" type="button" class="quiet-action noprint">Sair</button></div>
  <p id="metasStatus" class="empty" role="status">Carregando as metas…</p>
  <div id="metasConteudo" hidden>
-  <section class="panel metas-filtros"><label for="metasPeriodo">Período</label><select id="metasPeriodo"></select><label id="metasSetorLabel" for="metasSetor" hidden>Setor</label><select id="metasSetor" hidden></select><button type="button" class="notifications-annual" id="metasAnoInteiro">Ano inteiro</button><p id="metasFonte" class="source-label"></p></section>
+  <section class="panel metas-filtros"><label for="metasPeriodo">Período</label><select id="metasPeriodo"></select><label id="metasSetorLabel" for="metasSetor" hidden>Setor</label><select id="metasSetor" hidden></select><button type="button" class="notifications-annual" id="metasAnoInteiro">Ano inteiro</button></section>
   <div class="metas-planos-go"><button id="metasPlanosIr" class="notifications-annual" type="button">Ver planos 5W2H deste recorte</button></div>
   <div id="metasResultados"></div>
   <section id="metasPlanos" class="panel"></section>
@@ -141,7 +155,7 @@
 </section>
 <section id="idoso" aria-labelledby="idoso-titulo" hidden>
   <div class="thermo-heading">
-    <div><h1 id="idoso-titulo">Seu Amigo do Idoso</h1><p class="section-intro">Hospital Family · Avaliação da experiência e do cuidado</p></div>
+    <div><h1 id="idoso-titulo">Seu Amigo do Idoso</h1><p class="section-intro">Hospital Family · Avaliação da experiência e do cuidado</p><p id="idosoFonteCab" class="source-label module-source"></p></div>
     <button type="button" id="sairIdoso" class="quiet-action noprint">Sair</button>
   </div>
   <p id="idosoStatus" class="empty" role="status">Carregando o programa…</p>
@@ -149,7 +163,7 @@
 </section>
 <section id="comissoes" aria-labelledby="comissoes-titulo" hidden>
   <div class="thermo-heading">
-    <div><h1 id="comissoes-titulo">Comissões obrigatórias</h1><p class="section-intro">Hospital Family · Atas de 2026</p></div>
+    <div><h1 id="comissoes-titulo">Comissões obrigatórias</h1><p class="section-intro">Hospital Family · Atas de 2026</p><p id="comFonteCab" class="source-label module-source"></p></div>
     <button type="button" id="sairComissoes" class="quiet-action noprint">Sair</button>
   </div>
   <p id="comStatus" class="empty" role="status">Carregando as comissões…</p>
@@ -157,7 +171,7 @@
 </section>
 <section id="termometro" aria-labelledby="termometro-titulo" hidden>
   <div class="thermo-heading">
-    <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p></div>
+    <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p><p id="termometroFonte" class="source-label module-source"></p></div>
     <button type="button" id="sairTermometro" class="quiet-action noprint">Sair</button>
   </div>
   <p id="termometroStatus" class="empty" role="status">Carregando a pesquisa…</p>
@@ -166,7 +180,7 @@
       <h2 id="termometro-adesao">Adesão à pesquisa</h2>
       <div id="termometroIndicadores" class="kpis"></div>
       <p id="termometroResumo" class="sub"></p>
-      <p id="termometroFonte" class="source-label"></p>
+
     </section>
     <section class="panel" aria-labelledby="termometro-funcoes">
       <h2 id="termometro-funcoes">Distribuição das respostas</h2>
@@ -176,12 +190,13 @@
 </section>
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
-<script src="./portal.js?v=com1"></script>
-<script src="./notificacoes.js?v=notificacoes-jan-dez2"></script>
+<script src="./portal.js?v=visao1"></script>
+<script src="./prioridades.js?v=1"></script>
+<script src="./notificacoes.js?v=visao1"></script>
 <script src="./metas-planos.js?v=1"></script>
-<script src="./metas.js?v=planos1"></script>
-<script src="./comissoes.js?v=1"></script>
-<script src="./idoso.js?v=2"></script>
+<script src="./metas.js?v=visao1"></script>
+<script src="./comissoes.js?v=2"></script>
+<script src="./idoso.js?v=3"></script>
 <script src="./termometro.js?v=areas4"></script>
 <script>
 function makeXlsx(sheets) {
@@ -276,6 +291,27 @@ function updateMapCoverage(m,r){
  const unit=month?(rows.length===1?'setor':'setores'):'combinações mês × setor';
  $('coberturaMapa').textContent=(month?MONTH[month-1]+': ':'No recorte: ')+count+' de '+rows.length+' '+unit+' com registro de auditoria.';
 }
+let mobileMonth=0,mobileScope='';
+function renderMobile(m){
+ const select=$('auditMobileMonth'),root=$('auditMobileCards'),key=m.j.ano+'|'+m.sector+'|'+m.month;
+ if(key!==mobileScope){mobileScope=key;mobileMonth=m.month||Math.max(1,...m.annual.filter(r=>r.percentuais.some(isPct)).map(r=>r.mes));}
+ option(select,MONTH.map((v,i)=>[i+1,v]),mobileMonth);
+ select.onchange=()=>{mobileMonth=Number(select.value);if(!m.month){$('mes').value=String(mobileMonth);selectedCell=null;render();$('auditMobileMonth').focus({preventScroll:true});}else if(m.month!==mobileMonth){$('mes').value=String(mobileMonth);selectedCell=null;render();$('auditMobileMonth').focus({preventScroll:true});}};
+ root.replaceChildren(...m.sel.map(sector=>{
+   const r=m.today(mobileMonth,sector),below=r.percentuais.filter(v=>isPct(v)&&v<TARGET).length;
+   const b=e('button',undefined,'mobile-sector');b.type='button';b.dataset.sector=sector;b.dataset.month=String(mobileMonth);
+   const label=r.percentuais.every(v=>v===null)?'Sem dado':below?below+' abaixo de 80%':'Na meta';
+   b.setAttribute('aria-pressed',String(activeCell(m,r)));b.append(e('strong',sector),e('span',label,'tag '+(label==='Sem dado'?'none':below?'bad':'good')));
+   const vals=e('span',undefined,'mobile-sector-values');
+   for(const [i,name] of CAT.entries())vals.append(e('span',name+': '+percent(r.percentuais[i])));
+   b.append(vals);b.onclick=()=>chooseCell(m,r);return b;
+ }));
+}
+$('auditToggleMap').onclick=()=>{
+ const btn=$('auditToggleMap'),expanded=btn.getAttribute('aria-expanded')==='true';
+ btn.setAttribute('aria-expanded',String(!expanded));btn.textContent=expanded?'Ver mapa anual':'Recolher mapa anual';
+ $('mapa').classList.toggle('audit-map-expanded',!expanded);
+};
 function renderMap(m){
  const banner=$('marcaMapa');
  banner.hidden=!highlightedNc;
@@ -285,14 +321,15 @@ function renderMap(m){
    reset.type='button';reset.onclick=()=>{highlightedNc=null;renderMap(m);$('mapa').focus({preventScroll:true})};
    banner.append(e('p',item.pairs.size+' '+(item.pairs.size===1?'célula marcada':'células marcadas')+': '+item.item),reset);
  }
- $('grade').replaceChildren(matrix(m));
+ $('grade').replaceChildren(matrix(m));renderMobile(m);
 }
 function locateNc(m,item){highlightedNc=item;renderMap(m);$('mapa').scrollIntoView({block:'start'});$('mapa').focus({preventScroll:true})}
 
 function activeCell(m,r){return selectedCell?.year===m.j.ano&&selectedCell.sector===r.setor&&selectedCell.month===r.mes}
 function chooseCell(m,r){
  selectedCell={year:m.j.ano,sector:r.setor,month:r.mes};
- const grid=$('grade').querySelectorAll('button[aria-pressed]');
+ if(r.mes!==mobileMonth){mobileMonth=r.mes;renderMobile(m);}
+ const grid=$('mapa').querySelectorAll('button[data-month][aria-pressed]');
  for(const btn of grid){
    const active=btn.dataset.month===String(r.mes)&&btn.dataset.sector===r.setor;
    btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('selected-cell',active);
@@ -311,6 +348,11 @@ function detailCards(m,r){
  const head=e('div',undefined,'detail-context');
  head.append(e('h4',r.setor),e('p',MONTH[r.mes-1]+' de '+m.j.ano+' · '+(r.auditorias===null?'Sem registro de auditoria':r.auditorias+' '+(r.auditorias===1?'auditoria registrada':'auditorias registradas'))));
  out.append(head);
+ if(r.percentuais.some(v=>isPct(v)&&v<TARGET)){
+   const plan=e('button','Ver plano 5W2H','notifications-annual noprint');plan.type='button';
+   plan.onclick=()=>{const target=$('critica');$('mes').value=String(r.mes);$('setor').value=r.setor;analysisScope='';render();target.scrollIntoView({block:'start'});target.tabIndex=-1;target.focus({preventScroll:true});};
+   out.append(plan);
+ }
  const grid=e('div',undefined,'detail-card-grid');
  for(const [i,name] of CAT.entries()){
    const v=r.percentuais[i], items=r.naoConformidades.filter(n=>n.categoria===name).sort((a,b)=>b.naoConforme-a.naoConforme||a.item.localeCompare(b.item,'pt-BR'));
@@ -655,6 +697,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=com1" defer></script>
+</script><script src="./entrada-senha.js?v=visao1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

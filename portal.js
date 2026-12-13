@@ -1,5 +1,6 @@
 /* Registro de seções. A navegação por fragmento mantém a sessão do portal. */
 const PORTAL_SECTIONS = Object.freeze([
+ {id:'visaoGeral', href:'#visao', title:'Visão geral', description:'Prioridades do mês fechado'},
  {id:'auditoriaModulo', href:'#dashboard', title:'Auditoria mensal dos setores', description:'Conformidade e metas por setor'},
  {id:'notificacoes', href:'#notificacoes', title:'Resumo de notificações', description:'Indicadores de segurança do paciente'},
  {id:'metas', href:'#metas', title:'Metas de Segurança', description:'Resumo Novo · Auditorias do paciente'},
@@ -16,7 +17,9 @@ function mountPortalMenu(){
    return {a,section};
  });
  function route(){
-   const active=PORTAL_SECTIONS.find(section=>section.href===location.hash)?.id||'auditoriaModulo';
+   const anchorRoutes=new Set(['#critica','#tendencia','#mapa','#detratores','#resumo','#detalhes']);
+   if(location.hash==='#conteudo')return;
+   const active=PORTAL_SECTIONS.find(section=>section.href===location.hash)?.id||(anchorRoutes.has(location.hash)?'auditoriaModulo':'visaoGeral');
    for(const {a,section} of links){
      const on=section.id===active, pane=document.getElementById(section.id);
      if(pane)pane.hidden=!on;

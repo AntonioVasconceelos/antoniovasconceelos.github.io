@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const by=id=>document.getElementById(id);
-  const root=by('idoso'), status=by('idosoStatus'), output=by('idosoResultados');
+  const root=by('idoso'), status=by('idosoStatus'), output=by('idosoResultados'), source=by('idosoFonteCab');
   if(!root||!status||!output)return;
   const profiles={acompanhante:'Acompanhante',idoso:'Pessoa idosa',profissional:'Profissional'};
   const answers={sim:'Sim',nao:'Não',naoSei:'Não sei'};
@@ -13,7 +13,7 @@
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
   const section=(title,description)=>{const box=el('section','panel');box.append(el('h2','',title));if(description)box.append(el('p','sub',description));return box;};
   let data=null;
-  const setStatus=message=>{output.replaceChildren();output.hidden=true;status.textContent=message;status.hidden=false;};
+  const setStatus=message=>{if(source)source.textContent='';output.replaceChildren();output.hidden=true;status.textContent=message;status.hidden=false;};
   function bars(distribution, labels=answers){
     const track=el('div','idoso-dist');track.setAttribute('role','img');
     track.setAttribute('aria-label',Object.entries(labels).map(([k,label])=>label+': '+pct(distribution[k])).join(' · '));
@@ -55,7 +55,7 @@
       const box=el('div','kpi');box.append(el('h3','',label),el('strong','',count(data.formularios?.[k])));kpis.append(box);
     }
     overview.append(kpis);
-    if(data.referencia)overview.append(el('p','source-label','Fonte: Power BI · '+data.referencia));
+    if(source)source.textContent=data.referencia?'Fonte: Power BI · '+data.referencia:'';
     const evaluation=section('Resultado da avaliação');
     const results=Array.isArray(data.avaliacao)?data.avaliacao.filter(x=>x&&typeof x.rotulo==='string'):[];
     if(!results.length)evaluation.append(el('p','empty','Resultado consolidado não disponível para este recorte.'));

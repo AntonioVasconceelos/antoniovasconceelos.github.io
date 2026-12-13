@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const get=id=>document.getElementById(id);
-  const status=get('comStatus'),output=get('comResultados');
+  const status=get('comStatus'),output=get('comResultados'),source=get('comFonteCab');let goMonth=null;
   if(!status||!output)return;
   const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const labels={S:'Ata registrada',N:'Sem ata registrada', '-':'Sem informação'};
@@ -9,7 +9,7 @@
   const cls={S:'com-sim',N:'com-nao','-':'com-none'};
   const el=(tag,style,txt)=>{const x=document.createElement(tag);if(style)x.className=style;if(txt!=null)x.textContent=txt;return x;};
   const box=(title,desc)=>{const x=el('section','panel');x.append(el('h2','',title));if(desc)x.append(el('p','sub',desc));return x;};
-  function empty(msg){status.textContent=msg;status.hidden=false;output.hidden=true;output.replaceChildren();}
+  function empty(msg){goMonth=null;if(source)source.textContent='';status.textContent=msg;status.hidden=false;output.hidden=true;output.replaceChildren();}
   function render(data){
     const entries=data.comissoes.filter(x=>typeof x?.nome==='string'&&Array.isArray(x.status)&&x.status.length===12);
     if(!entries.length){empty('Não há comissões neste recorte.');return;}
@@ -18,7 +18,8 @@
     const legend=el('div','legend');
     for(const k of Object.keys(labels))legend.append(el('span','tag '+cls[k],symbols[k]+' '+labels[k]));
     const readme=box('Como ler este painel','Janeiro a agosto: atas por mês da reunião. Setembro a dezembro: farol por mês de referência. Os dois critérios não são diretamente comparáveis.');
-    readme.append(legend,el('p','source-label','Fonte: Power BI · Atualizado em '+data.atualizado+'. Dezembro é parcial. “Sem ata registrada” descreve o BI, não comprova que havia obrigação de reunião ou que ela não aconteceu.'));
+    if(source)source.textContent='Fonte: Power BI · Atualizado em '+data.atualizado;
+    readme.append(legend,el('p','hint','Dezembro é parcial. “Sem ata registrada” descreve o BI, não comprova que havia obrigação de reunião ou que ela não aconteceu.'));
     const chart=box('Entregas por mês','Toque em um mês no gráfico para abrir a lista. Cada barra representa '+entries.length+' comissões e comitês.');
     const scroll=el('div','scroll com-chart-scroll'),bars=el('div','com-bars');
     const matrix=box('Mapa anual por comissão','Deslize para os lados para ver o ano inteiro ou use o filtro de trimestre. Toque numa célula para abrir o mês.');
@@ -27,7 +28,7 @@
     for(const [v,l] of [['0','Ano inteiro'],['1','1º trimestre'],['2','2º trimestre'],['3','3º trimestre'],['4','4º trimestre']]){const o=el('option','',l);o.value=v;select.append(o);}
     group.append(label,select);toolbar.append(group);
     const matrixBody=el('div','scroll');matrix.append(toolbar,matrixBody);
-    const detail=box('Detalhes do mês');detail.setAttribute('aria-label','Detalhes do mês');
+    const detail=box('Detalhes do mês');detail.id='comDetalhes';detail.setAttribute('aria-label','Detalhes do mês');
     const choice=el('div','idoso-select noprint'), ml=el('label','','Mês'), ms=el('select');ms.id='comMes';ml.htmlFor=ms.id;
     months.forEach((m,i)=>{const o=el('option','',m);o.value=String(i);ms.append(o);});choice.append(ml,ms);
     const caption=el('p','sub'), columns=el('div','com-details');caption.setAttribute('aria-live','polite');
@@ -74,9 +75,14 @@
     });
     scroll.append(bars);chart.append(scroll,el('p','hint','Jan–Ago: mês da reunião · Set–Dez: mês de referência · * parcial.'));
     ms.onchange=()=>choose(Number(ms.value));select.onchange=drawMap;
-    output.replaceChildren(readme,chart,detail,matrix);status.hidden=true;output.hidden=false;drawMap();choose(chosen);
+    const mapDisclosure=el('details','module-disclosure module-map-disclosure');mapDisclosure.open=!matchMedia('(max-width:650px)').matches;
+    mapDisclosure.append(el('summary','','Mapa anual por comissão'),matrix);
+    const notes=el('details','module-disclosure com-context');notes.append(el('summary','','Critérios e legenda'),readme);
+    goMonth=i=>{if(Number.isInteger(i)&&i>=0&&i<12)choose(i);};
+    output.replaceChildren(chart,detail,notes,mapDisclosure);status.hidden=true;output.hidden=false;drawMap();choose(chosen);
   }
   window.portalComissoes=Object.freeze({
+    openMonth:i=>goMonth?.(i),
     show(d){if(d?.ano===2026&&d.unidade==='Hospital Family'&&Array.isArray(d.comissoes))render(d);else empty('Não há dados confirmados para 2026.');},
     error(){empty('Não foi possível carregar as comissões nesta sessão.');},
     reset(){empty('Carregando as comissões…');}

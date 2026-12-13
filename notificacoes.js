@@ -55,7 +55,8 @@
    for(const [type,days] of [['Circunstância de risco',30],['Não conformidade',30],['Near miss',10],['Evento sem dano',10],['Evento com óbito',3],['Evento adverso moderado',5],['Evento adverso leve',7],['Evento adverso grave',3]]){
      const line=make('div');line.append(make('dt',type),make('dd',days+' dias'));ref.append(line);
    }
-   root.append(make('p','Escala de 0 a 100%. Valores em branco no BI aparecem como “Sem dado”.','hint'),make('h3','Prazos de referência por tipo'),ref);
+   const rules=make('details',undefined,'module-disclosure');rules.append(make('summary','Ver prazos de referência por tipo'),ref);
+   root.append(make('p','Escala de 0 a 100%. Valores em branco no BI aparecem como “Sem dado”.','hint'),rules);
    return root;
  }
  function seriesCard(month,title){
@@ -137,8 +138,9 @@
      }
      panel.append(metricRows(values,title,true));
    }
-   output.replaceChildren(seriesCard(month,title),panel);
+   output.replaceChildren(seriesCard(month,title));
    if(active==='resumo')output.append(deadlineCard(rec,month));
+   output.append(panel);
  }
  function show(incoming){
    if(incoming===null){clear('Os dados de notificações de 2026 ainda não foram disponibilizados nesta seção.');return;}
@@ -154,5 +156,5 @@
    b.addEventListener('click',()=>{active=key;render();});nav.append(b);
  }
  filter.addEventListener('change',render);
- window.portalNotificacoes=Object.freeze({show,error:()=>clear('Não foi possível carregar as notificações agora. Saia e entre novamente para tentar de novo.'),reset:()=>clear('Carregando as notificações…')});
+ window.portalNotificacoes=Object.freeze({show,open(m){if(data&&data.periodos.some(x=>x.mes===m)){active='resumo';filter.value=String(m);render();}},error:()=>clear('Não foi possível carregar as notificações agora. Saia e entre novamente para tentar de novo.'),reset:()=>clear('Carregando as notificações…')});
 })();

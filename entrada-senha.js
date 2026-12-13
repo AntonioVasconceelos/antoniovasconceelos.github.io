@@ -80,9 +80,9 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
-    ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
+    ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
   }
   async function loadComissoes(token,session){
@@ -91,9 +91,9 @@
       endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
-      if(result.response.ok)window.portalComissoes?.show(result.body);
-      else window.portalComissoes?.error();
-    }catch{if(session===thermSession)window.portalComissoes?.error();}
+      if(result.response.ok){window.portalComissoes?.show(result.body);window.portalPrioridades?.com(result.body);}
+      else {window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');}
+    }catch{if(session===thermSession){window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');}}
   }
   async function loadIdoso(token,session){
     try{
@@ -124,7 +124,7 @@
       };
       const [result,extra]=await Promise.all([read('2026'),read('complemento2026').catch(()=>null)]);
       if(session!==thermSession)return;
-      if(!result.response.ok){window.portalNotificacoes?.error();return;}
+      if(!result.response.ok){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');return;}
       const baseData=result.body, add=extra?.response.ok?extra.body:null;
       if(Array.isArray(baseData?.periodos)&&add?.ano===baseData.ano&&add.unidade===baseData.unidade&&Array.isArray(add.periodos)){
         const additions=new Map(add.periodos.map(p=>[p?.mes,p]));
@@ -134,9 +134,9 @@
           return {...p, ...(Array.isArray(naoClinica)?{naoClinica}:{}), ...(Array.isArray(tecnicaOcupacional)?{tecnicaOcupacional}:{}),
             prazosAnalise,semCategorias:[...(p.semCategorias||[]),...(Array.isArray(v.semCategorias)?v.semCategorias:[])]};
         });
-        window.portalNotificacoes?.show({...baseData,periodos:periods});
-      }else window.portalNotificacoes?.show(baseData);
-    }catch{if(session===thermSession)window.portalNotificacoes?.error();}
+        const merged={...baseData,periodos:periods};window.portalNotificacoes?.show(merged);window.portalPrioridades?.notif(merged);
+      }else{window.portalNotificacoes?.show(baseData);window.portalPrioridades?.notif(baseData);}
+    }catch{if(session===thermSession){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');}}
   }
   async function loadMetas(token, session){
     try{
@@ -239,11 +239,12 @@
       if(!received.size){status('Senha aceita, mas nenhuma extração válida foi encontrada.');return;}
       datasets.clear();for(const [year,data] of received)datasets.set(year,data);
       dates=nextDates;refreshYears();source();
+      window.portalPrioridades?.reset();const priorityYear=Math.max(...received.keys());window.portalPrioridades?.audit(received.get(priorityYear),dates.get(priorityYear));
       email=validEmail(signed.body.email)?signed.body.email:account;
       rememberVerified(email);emailField.value='';accountMode(false);linkAccount.hidden=true;
       ui('dashboard').hidden=false;ui('indicePainel').hidden=false;
       ui('nuvem').hidden=true;document.body.classList.remove('locked');
-      window.portalTermometro?.reset();
+      window.portalComissoes?.reset();window.portalTermometro?.reset();
       window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
       const session=++thermSession;
       void loadThermometer(signed.body.idToken,session);
@@ -263,6 +264,7 @@
   ui('sairMetas').addEventListener('click',closeDashboard);
   ui('sairIdoso').addEventListener('click',closeDashboard);
   ui('sairComissoes').addEventListener('click',closeDashboard);
+  ui('sairVisao').addEventListener('click',closeDashboard);
   ui('desconectar').addEventListener('click',closeDashboard);
   ui('ano').addEventListener('change',source);
   form.dataset.ready='true';
