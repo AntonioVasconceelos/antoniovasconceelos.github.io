@@ -15,7 +15,7 @@
      const n=safe(c?.atendimento,16);if(!/^\d{4,16}$/.test(n)||seen.has(n))return null;seen.add(n);
      const initial=safe(c.iniciais,20);
      rows.push({n,data:textDate(safe(c.data,10)),situacao:getStatus(c.situacao),iniciais:/^(?:[\p{L}][. ]?){1,8}$/u.test(initial)?initial:'',
-       investigacao:safe(c.investigacao,1200),entrevistas:safe(c.entrevistas,1200),plano:safe(c.plano,1400)});
+       caso:safe(c.caso,1800),investigacao:safe(c.investigacao,1200),entrevistas:safe(c.entrevistas,1200),plano:safe(c.plano,1400)});
    }
    return {rows,asOf:textDate(safe(p.consulta,10)),limit:safe(p.cobertura,150)};
  }
@@ -24,10 +24,10 @@
  }
  function item(c){
    const card=el('details',null,'g1-case panel'),sum=el('summary');
-   sum.append(el('strong','Atendimento '+c.n),el('span',(c.data?dateFor(c.data):'Data não informada')+' · '+c.situacao));
+   sum.append(el('strong','Atendimento '+c.n),el('span',(c.data?dateFor(c.data):'Data não informada')+' · '+(c.iniciais?c.iniciais+' · ':'')+c.situacao));
    const body=el('div',null,'g1-case-detail');
    body.append(fold('Solicitação', 'Hospital Family · '+(c.data?'Data exibida na origem: '+dateFor(c.data):'Data não informada')+(c.iniciais?' · Iniciais: '+c.iniciais:'')+' · Situação: '+c.situacao+'.'),
-     fold('Investigação 1',c.investigacao),fold('Colaboradores e entrevistas',c.entrevistas),fold('Plano de ação',c.plano),
+     fold('Caso',c.caso),fold('Investigação 1',c.investigacao),fold('Colaboradores e entrevistas',c.entrevistas),fold('Plano de ação',c.plano||'Plano formal não disponível nos documentos conferidos.'),
      el('p','Os PDFs e outros anexos não foram copiados para este painel.','hint'));
    card.append(sum,body);return card;
  }
