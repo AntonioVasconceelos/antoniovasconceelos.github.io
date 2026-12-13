@@ -1,0 +1,113 @@
+(() => {
+  'use strict';
+  const by=id=>document.getElementById(id);
+  const root=by('idoso'), status=by('idosoStatus'), output=by('idosoResultados');
+  if(!root||!status||!output)return;
+  const profiles={acompanhante:'Acompanhante',idoso:'Pessoa idosa',profissional:'Profissional'};
+  const answers={sim:'Sim',nao:'Não',naoSei:'Não sei'};
+  const fields={what:'O quê?',why:'Por quê?',where:'Onde?',when:'Quando?',who:'Quem?',how:'Como?',cost:'Quanto custa?'};
+  const number=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
+  const valid=(x,max=Infinity)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max;
+  const pct=x=>valid(x,100)?number.format(x)+'%':'—';
+  const count=x=>Number.isSafeInteger(x)&&x>=0?number.format(x):'—';
+  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
+  const section=(title,description)=>{const box=el('section','panel');box.append(el('h2','',title));if(description)box.append(el('p','sub',description));return box;};
+  let data=null;
+  const setStatus=message=>{output.replaceChildren();output.hidden=true;status.textContent=message;status.hidden=false;};
+  function bars(distribution, labels=answers){
+    const track=el('div','idoso-dist');track.setAttribute('role','img');
+    track.setAttribute('aria-label',Object.entries(labels).map(([k,label])=>label+': '+pct(distribution[k])).join(' · '));
+    for(const k of Object.keys(labels)){
+      if(!valid(distribution[k],100)||distribution[k]===0)continue;
+      const seg=el('span','idoso-'+k);seg.style.flexBasis=distribution[k]+'%';seg.setAttribute('aria-hidden','true');track.append(seg);
+    }
+    return track;
+  }
+  function legend(distribution){
+    const list=el('ul','idoso-legend');
+    for(const [k,label] of Object.entries(answers)){
+      const li=el('li');li.append(el('i','idoso-'+k),el('span','',label+' '+pct(distribution[k])));list.append(li);
+    }
+    return list;
+  }
+  const isDetractor=item=>['nao','naoSei'].some(k=>valid(item?.[k],100)&&item[k]>0);
+  function plans(item){
+    const x=item.plano;
+    if(!x||!Object.keys(fields).every(k=>typeof x[k]==='string'&&x[k].trim()))return el('p','sub','Plano específico pendente de validação.');
+    const grid=el('dl','metas-plano-fields');
+    for(const [k,label] of Object.entries(fields)){
+      const info=el('div');info.append(el('dt','',label),el('dd','',x[k]));grid.append(info);
+    }
+    const block=el('div','idoso-plan');block.append(el('h3','','Plano 5W2H · proposta'),grid);
+    if(typeof item.analise==='string'&&item.analise.trim())block.prepend(el('p','sub',item.analise));
+    return block;
+  }
+  function summary(title,items,empty){
+    const box=section(title);
+    const themes=Array.isArray(items)?items.filter(x=>typeof x==='string'&&x.trim()):[];
+    if(!themes.length){box.append(el('p','empty',empty));return box;}
+    const ul=el('ul','items');for(const text of themes)ul.append(el('li','',text));box.append(ul);return box;
+  }
+  function render(){
+    const overview=section('Formulários aplicados');
+    const kpis=el('div','kpis idoso-kpis');
+    for(const [k,label] of [['total','Total'],...Object.entries(profiles)]){
+      const box=el('div','kpi');box.append(el('h3','',label),el('strong','',count(data.formularios?.[k])));kpis.append(box);
+    }
+    overview.append(kpis);
+    if(data.referencia)overview.append(el('p','source-label','Fonte: Power BI · '+data.referencia));
+    const evaluation=section('Resultado da avaliação');
+    const results=Array.isArray(data.avaliacao)?data.avaliacao.filter(x=>x&&typeof x.rotulo==='string'):[];
+    if(!results.length)evaluation.append(el('p','empty','Resultado consolidado não disponível para este recorte.'));
+    for(const x of results){
+      const row=el('div','idoso-evaluation');
+      row.append(el('b','',x.rotulo));
+      if(Object.keys(answers).some(k=>valid(x[k],100)))row.append(bars(x),legend(x));
+      else if(valid(x.percentual,100)){
+        const strip=el('div','idoso-dist');const fill=el('span','idoso-sim');fill.style.flexBasis=x.percentual+'%';strip.setAttribute('aria-hidden','true');strip.append(fill);row.append(el('strong','',pct(x.percentual)),strip);
+      }else row.append(el('strong','',String(x.resultado??'Não informado')));
+      evaluation.append(row);
+    }
+    const breakdown=section('Resultados por item','“Não” e “Não sei” são detratores do formulário. “Não sei” indica incerteza, não uma falha confirmada. Um traço indica valor não informado pelo BI.');
+    const controls=el('div','tools noprint'); const profileLabel=el('label','','Formulário');
+    const profile=el('select');for(const [k,v] of [['todos','Todos'],...Object.entries(profiles)]){const option=el('option','',v);option.value=k;profile.append(option);}
+    profile.id='idosoFormulario';profileLabel.htmlFor=profile.id;
+    const priorityLabel=el('label','','Exibir');const priority=el('select');
+    for(const [k,v] of [['detratores','Apenas detratores'],['todos','Todos os itens']]){const option=el('option','',v);option.value=k;priority.append(option);}
+    priority.id='idosoTipoItem';priorityLabel.htmlFor=priority.id;
+    const group=(label,select)=>{const a=el('div','idoso-select');a.append(label,select);return a;};
+    controls.append(group(profileLabel,profile),group(priorityLabel,priority));
+    const list=el('div','idoso-items'), report=el('p','sub');report.setAttribute('aria-live','polite');
+    const rows=Array.isArray(data.itens)?data.itens.filter(x=>x&&Object.hasOwn(profiles,x.formulario)&&typeof x.item==='string'):[];
+    const draw=()=>{
+      const selected=rows.filter(x=>profile.value==='todos'||x.formulario===profile.value);
+      const picks=selected.filter(x=>priority.value==='todos'||isDetractor(x));
+      const impact=x=>['nao','naoSei'].reduce((n,k)=>n+(valid(x[k],100)?x[k]:0),0);
+      picks.sort((a,b)=>impact(b)-impact(a)||a.item.localeCompare(b.item,'pt-BR'));
+      report.textContent=selected.length?selected.filter(isDetractor).length+' de '+selected.length+' itens com detratores neste recorte.':'Sem dados por item neste recorte.';
+      list.replaceChildren();
+      if(!picks.length&&selected.length)list.append(el('p','empty','Nenhum detrator nos percentuais disponíveis neste recorte.'));
+      for(const item of picks){
+        const row=el('article','idoso-item');row.append(el('p','idoso-eyebrow',profiles[item.formulario]),el('h3','',item.item));
+        if(Number.isSafeInteger(item.aplicados)&&item.aplicados>=0)row.append(el('p','sub','Respostas consideradas: '+count(item.aplicados)));
+        if(Object.keys(answers).some(k=>valid(item[k],100)))row.append(bars(item));
+        row.append(legend(item));
+        if(isDetractor(item)){
+          const disclosure=el('details');disclosure.append(el('summary','','Ver análise e plano 5W2H'),plans(item));row.append(disclosure);
+        }
+        list.append(row);
+      }
+    };
+    profile.onchange=priority.onchange=draw;
+    breakdown.append(controls,report,list);draw();
+    output.replaceChildren(overview,evaluation,breakdown,
+      summary('Sugestões de melhoria',data.melhorias,'Sugestões a consolidar após a conferência dos itens avaliados.'),
+      summary('O que sugeriram os pacientes',data.comentariosPacientes,'Nenhum resumo de comentários disponível neste recorte. Não são exibidas falas individuais nem informações que identifiquem pacientes.'));
+    status.hidden=true;output.hidden=false;
+  }
+  window.portalIdoso=Object.freeze({
+    show(value){data=value?.unidade==='Hospital Family'&&value.formularios?value:null;if(data)render();else setStatus('Dados ainda não conferidos no BI do Hospital Family. Nenhum resultado foi estimado.');},
+    error(){data=null;setStatus('Não foi possível carregar os dados do programa nesta sessão.');},
+    reset(){data=null;setStatus('Carregando o programa…');}
+  });
+})();

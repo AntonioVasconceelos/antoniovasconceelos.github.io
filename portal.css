@@ -296,3 +296,22 @@
 #metasPlanos{scroll-margin-top:8rem}
 @media(max-width:600px){#metasPlanos{scroll-margin-top:.65rem}}
 .metas-gap-open{padding:.25rem .45rem;min-height:34px;margin:.2rem .35rem}.metas-gap-detail li{margin:.25rem 0}
+
+/* Seu Amigo do Idoso */
+.idoso-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.idoso-evaluation,.idoso-item{padding:.75rem 0;border-bottom:1px solid var(--line)}
+.idoso-evaluation:last-child,.idoso-item:last-child{border-bottom:0}
+.idoso-evaluation>b{display:block;margin-bottom:.3rem}
+.idoso-dist{display:flex;width:100%;height:.8rem;background:#e5edf5;border-radius:1rem;overflow:hidden;margin:.4rem 0}
+.idoso-dist>span{min-width:0;flex:0 1 auto}
+.idoso-sim{background:#196c56}.idoso-nao{background:#b7373d}.idoso-naoSei{background:#b05b10}
+.idoso-legend{display:flex;gap:.25rem 1rem;flex-wrap:wrap;padding:0;margin:.35rem 0 .65rem;list-style:none}
+.idoso-legend li{display:inline-flex;align-items:center;gap:.35rem;font-size:.9rem}
+.idoso-legend i{width:.65rem;height:.65rem;border-radius:.15rem}
+.idoso-items h3{margin:.1rem 0 .45rem;font-size:1rem}
+.idoso-eyebrow{font-size:.85rem;font-weight:700;color:var(--muted);margin:0}
+.idoso-items summary{padding:.45rem 0;color:var(--blue);cursor:pointer;font-weight:700;min-height:44px;align-content:center}
+.idoso-plan{padding:.65rem .8rem .25rem;border-radius:.55rem;background:#f1f6fc}
+@media print{.idoso-item,.idoso-evaluation{break-inside:avoid}}
+
+.idoso-select{display:grid;gap:.2rem}

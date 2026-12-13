@@ -80,10 +80,20 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
+  }
+  async function loadIdoso(token,session){
+    try{
+      const endpoint=new URL('/auditoria/idoso/hospitalFamily.json',base);
+      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
+      const result=await request(endpoint,{method:'GET'});
+      if(session!==thermSession)return;
+      if(result.response.ok)window.portalIdoso?.show(result.body);
+      else window.portalIdoso?.error();
+    }catch{if(session===thermSession)window.portalIdoso?.error();}
   }
   async function loadThermometer(token, session){
     try{
@@ -229,6 +239,7 @@
       void loadThermometer(signed.body.idToken,session);
       void loadNotifications(signed.body.idToken,session);
       void loadMetas(signed.body.idToken,session);
+      void loadIdoso(signed.body.idToken,session);
       void loadMetasPlanos(signed.body,session);
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
       status('');
@@ -239,6 +250,7 @@
   ui('sairTermometro').addEventListener('click',closeDashboard);
   ui('sairNotificacoes').addEventListener('click',closeDashboard);
   ui('sairMetas').addEventListener('click',closeDashboard);
+  ui('sairIdoso').addEventListener('click',closeDashboard);
   ui('desconectar').addEventListener('click',closeDashboard);
   ui('ano').addEventListener('change',source);
   form.dataset.ready='true';
