@@ -1,0 +1,15 @@
+#gestao1{color:#173653;overflow-wrap:anywhere}
+#gestao1 .g1-header{padding:clamp(.9rem,2vw,1.35rem);background:#e9f3ff;color:#143859;border:1px solid #c9dcef;border-radius:12px;margin-bottom:.8rem}
+#gestao1 .g1-header p{margin:.35rem 0}#gestao1 .g1-kicker{font-size:.8rem;font-weight:750;color:#295878}
+#gestao1 .g1-start p,#gestao1 article p{margin:.4rem 0}
+#gestao1 .g1-path{padding-left:1.25rem}
+#gestao1 .g1-link{color:#174a74;display:inline-flex;align-items:center;border:1px solid #aec8e0;background:#f4f9ff;border-radius:.55rem;min-height:44px;padding:.39rem .65rem;font-weight:650;text-underline-offset:.17em}
+#gestao1 .g1-example summary{cursor:pointer;font-weight:750;min-height:44px;padding:.48rem 0;color:#174a74}
+#gestao1 .g1-example-head{border-top:1px solid #dbe8f3;margin:.25rem 0 .7rem;padding:.7rem 0 0}
+#gestao1 .g1-example-head strong{font-size:.72rem;color:#734800;background:#fff4d6;padding:.25rem .45rem;border-radius:.35rem}
+#gestao1 .g1-example-head h2{margin:.4rem 0 0}
+#gestao1 .g1-example-head p{margin:.27rem 0;font-size:.91rem;color:#485c70}
+#gestao1 .g1-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem}
+#gestao1 .g1-grid article{border:1px solid #d3e1ee;border-radius:.6rem;background:#f8fbff;padding:.68rem}
+#gestao1 .g1-step{display:inline-block;background:#e6f1fc;color:#16436b;padding:.14rem .35rem;border-radius:.3rem;font-weight:750}
+#gestao1 .g1-grid dt{font-weight:700;margin-top:.35rem}#gestao1 .g1-grid dd{margin:0}

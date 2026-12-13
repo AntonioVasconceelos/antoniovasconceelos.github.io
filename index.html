@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"><link rel="stylesheet" href="./gestao1.css?v=25"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -200,6 +200,29 @@
  <p id="protocolosStatus" class="empty" role="status">Carregando os protocolos clínicos…</p>
  <div id="protocolosResultados" hidden></div>
 </section>
+<section id="gestao1" aria-labelledby="gestao1Titulo" hidden>
+ <header class="g1-header">
+   <p class="g1-kicker">Hospital Family · Segurança do paciente</p>
+   <h1 id="gestao1Titulo">Gestão 1</h1>
+   <p>Organize o acompanhamento por caso, da solicitação ao plano de ação.</p>
+ </header>
+ <section class="panel g1-start" aria-labelledby="g1Real">
+   <h2 id="g1Real">Casos reais</h2>
+   <p>Nenhum caso foi importado. Consulte as investigações e os anexos no ambiente corporativo.</p>
+   <ol class="g1-path"><li>Abra o aplicativo corporativo.</li><li>Em Pesquisa, selecione <strong>Unidade → Family</strong>.</li><li>Abra o caso desejado e consulte as etapas abaixo.</li></ol>
+   <a class="g1-link" href="https://apps.powerapps.com/" target="_blank" rel="noopener noreferrer">Abrir a área do Power Apps</a>
+ </section>
+ <details class="panel g1-example">
+   <summary>Ver modelo de acompanhamento · exemplo fictício</summary>
+   <div class="g1-example-head"><strong>EXEMPLO FICTÍCIO</strong><h2>Caso de demonstração</h2><p>Nenhum paciente ou colaborador real. Este painel não foi conectado à base de investigações.</p></div>
+   <div class="g1-grid">
+     <article><span class="g1-step">01</span><h3>Solicitação</h3><dl><dt>Unidade</dt><dd>Hospital Family</dd><dt>Data da solicitação</dt><dd>Dia informado no caso de origem</dd><dt>Identificação do atendimento</dt><dd>Consultar no Power Apps</dd></dl></article>
+     <article><span class="g1-step">02</span><h3>Investigação 1</h3><p>No caso de origem, o ícone de exclamação abre o PDF. Em <strong>Ver investigações</strong>, consulte o arquivo da investigação.</p></article>
+     <article><span class="g1-step">03</span><h3>Colaboradores e entrevistas</h3><p>Em <strong>Colaboradores envolvidos</strong>, expanda o registro para ver quem foi entrevistado e consultar as entrevistas realizadas.</p></article>
+     <article><span class="g1-step">04</span><h3>Plano de ação</h3><p>Em <strong>Ver plano de ação</strong>, confira a proposta e o anexo. Acompanhe responsável, prazo e situação quando estiverem registrados.</p></article>
+   </div>
+ </details>
+</section>
 <section id="termometro" aria-labelledby="termometro-titulo" hidden>
   <div class="thermo-heading">
     <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p><p id="termometroFonte" class="source-label module-source"></p></div>
@@ -222,7 +245,7 @@
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
 <script src="./recorte.js?v=22"></script>
-<script src="./portal.js?v=22"></script>
+<script src="./portal.js?v=25"></script>
 <script src="./portal-ux.js?v=18"></script>
 <script src="./prioridades.js?v=2"></script>
 <script src="./fontes.js?v=22"></script>
