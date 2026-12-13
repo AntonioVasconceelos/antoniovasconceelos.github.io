@@ -1,0 +1,16 @@
+#insAcoesCompartilhadas .as-groups{display:grid;gap:.55rem;margin:.65rem 0}
+#insAcoesCompartilhadas label{margin:.35rem 0}
+#insAcoesCompartilhadas>label{max-width:min(100%,20rem)}
+.as-card{min-width:0;border:1px solid #d0dfec;border-radius:.65rem;padding:.65rem .75rem;background:#f8fbfe;overflow-wrap:anywhere}
+.as-card h3{margin:0;color:#173e68;font-size:1rem}.as-meta{margin:.2rem 0 .5rem;color:#435a6f;font-size:.8rem}
+.as-card details{border-top:1px solid #dce7f1;padding-top:.28rem;margin-top:.42rem}
+.as-card details summary{color:#17416a;cursor:pointer;font-weight:700;min-height:34px}
+.as-card ul{padding-left:1.2rem;margin:.32rem 0}
+.as-orig li{margin:.4rem 0}
+.as-orig li span{display:block;font-size:.85rem}
+.as-card button{min-height:42px;margin:.22rem .32rem .22rem 0}
+.as-edit fieldset{border:1px solid #cbdfef;border-radius:.45rem;display:flex;flex-wrap:wrap;min-width:0;gap:.4rem .8rem}
+.as-edit fieldset label{display:flex;align-items:center;gap:.35em;font-weight:650;font-size:.88rem}
+.as-edit fieldset input{min-width:1rem;min-height:1rem}
+.as-edit textarea{max-width:100%;width:min(100%,42rem);font:inherit}
+@media print{#insAcoesCompartilhadas{display:none!important}}

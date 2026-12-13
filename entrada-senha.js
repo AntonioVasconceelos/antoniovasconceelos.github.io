@@ -82,10 +82,19 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
+  }
+  async function loadOrigins(token,session){
+    try{
+      const endpoint=new URL('/auditoria/origensBI/v1.json',base);
+      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
+      const r=await request(endpoint,{method:'GET'});
+      if(session!==thermSession)return;
+      if(r.response.ok)window.portalOrigens?.show(r.body);else window.portalOrigens?.reset();
+    }catch{if(session===thermSession)window.portalOrigens?.reset();}
   }
   async function loadAuditStarts(credentials,session){
     const validSession=()=>session===thermSession;
@@ -327,6 +336,7 @@
         await Promise.all(keys.filter(k=>Object.hasOwn(jobs,k)).map(k=>jobs[k]()));
       });
       void loadAuditStarts(signed.body,session);
+      void loadOrigins(signed.body.idToken,session);
       void loadThermometer(signed.body.idToken,session);
       void loadNotifications(signed.body.idToken,session);
       void loadMetas(signed.body.idToken,session);

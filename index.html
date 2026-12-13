@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -66,6 +66,7 @@
     <h2 id="fontesTitulo">Até onde vão os dados?</h2>
     <p class="sub">Último mês fechado com informação, períodos parciais e limites da base. Sem registro não quer dizer zero.</p>
     <div id="fontesPainel"></div>
+    <div id="origensPai" class="noprint"></div>
   </section>
 </section>
 <div id="auditoriaModulo">
@@ -144,6 +145,7 @@
   <p class="sub">O número ao lado da barra é quantas combinações mês × setor registraram o item. Frequência não é gravidade clínica. Selecione um item para localizar os registros no mapa.</p>
   <div id="ranking"></div>
 </section>
+<div id="insAcoesCompartilhadas" hidden></div>
 <div id="insightsAuditoria"></div>
 </div>
 </div>
@@ -152,7 +154,7 @@
   <div><h1 id="notificacoes-titulo">Resumo de notificações</h1><p class="section-intro">Hospital Family · 2026</p><p id="notificacoesFonte" class="source-label module-source"></p></div>
   <button id="sairNotificacoes" type="button" class="quiet-action noprint">Sair</button>
  </div>
- <p id="notificacoesStatus" class="empty" role="status">Carregando as notificações…</p>
+ <div class="noprint origem-atalho" data-origem-atalho="notif"></div><p id="notificacoesStatus" class="empty" role="status">Carregando as notificações…</p>
  <div id="notificacoesConteudo" hidden>
   <section class="panel notifications-controls" aria-labelledby="notificacoes-filtros-titulo">
    <h2 id="notificacoes-filtros-titulo">Filtros das notificações</h2>
@@ -166,7 +168,7 @@
 </section>
 <section id="metas" aria-labelledby="metas-titulo" hidden>
  <div class="thermo-heading"><div><h1 id="metas-titulo">Metas de Segurança</h1><p class="section-intro">Resumo Novo · Hospital Family · 2026</p><p id="metasFonte" class="source-label module-source"></p></div><button id="sairMetas" type="button" class="quiet-action noprint">Sair</button></div>
- <p id="metasStatus" class="empty" role="status">Carregando as metas…</p>
+ <div class="noprint origem-atalho" data-origem-atalho="metas"></div><p id="metasStatus" class="empty" role="status">Carregando as metas…</p>
  <div id="metasConteudo" hidden>
   <section class="panel metas-filtros"><label for="metasPeriodo">Período</label><select id="metasPeriodo"></select><label id="metasSetorLabel" for="metasSetor" hidden>Setor</label><select id="metasSetor" hidden></select><button type="button" class="notifications-annual" id="metasAnoInteiro">Ano inteiro</button></section>
   <div class="metas-planos-go"><button id="metasPlanosIr" class="notifications-annual" type="button">Ver planos 5W2H deste recorte</button></div>
@@ -179,7 +181,7 @@
     <div><h1 id="idoso-titulo">Seu Amigo do Idoso</h1><p class="section-intro">Hospital Family · Avaliação da experiência e do cuidado</p><p id="idosoFonteCab" class="source-label module-source"></p></div>
     <button type="button" id="sairIdoso" class="quiet-action noprint">Sair</button>
   </div>
-  <p id="idosoStatus" class="empty" role="status">Carregando o programa…</p>
+  <div class="noprint origem-atalho" data-origem-atalho="idoso"></div><p id="idosoStatus" class="empty" role="status">Carregando o programa…</p>
   <div id="idosoResultados" hidden></div>
 </section>
 <section id="comissoes" aria-labelledby="comissoes-titulo" hidden>
@@ -187,7 +189,7 @@
     <div><h1 id="comissoes-titulo">Comissões obrigatórias</h1><p class="section-intro">Hospital Family · Atas de 2026</p><p id="comFonteCab" class="source-label module-source"></p></div>
     <button type="button" id="sairComissoes" class="quiet-action noprint">Sair</button>
   </div>
-  <p id="comStatus" class="empty" role="status">Carregando as comissões…</p>
+  <div class="noprint origem-atalho" data-origem-atalho="com"></div><p id="comStatus" class="empty" role="status">Carregando as comissões…</p>
   <div id="comResultados" hidden></div>
 </section>
 <section id="protocolos" aria-labelledby="protocolos-titulo" hidden>
@@ -203,7 +205,7 @@
     <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p><p id="termometroFonte" class="source-label module-source"></p></div>
     <button type="button" id="sairTermometro" class="quiet-action noprint">Sair</button>
   </div>
-  <p id="termometroStatus" class="empty" role="status">Carregando a pesquisa…</p>
+  <div class="noprint origem-atalho" data-origem-atalho="termo"></div><p id="termometroStatus" class="empty" role="status">Carregando a pesquisa…</p>
   <div id="termometroConteudo" hidden>
     <section class="panel" aria-labelledby="termometro-adesao">
       <h2 id="termometro-adesao">Adesão à pesquisa</h2>
@@ -224,6 +226,16 @@
 <script src="./portal-ux.js?v=18"></script>
 <script src="./prioridades.js?v=2"></script>
 <script src="./fontes.js?v=22"></script>
+<script src="./origens.js?v=24"></script>
+<script>
+window.addEventListener('portal-origens',()=>{
+  for(const node of document.querySelectorAll('[data-origem-atalho]')){
+    const content=window.portalOrigens?.inline(node.dataset.origemAtalho);
+    node.replaceChildren(...(content?[content]:[]));
+  }
+});
+</script>
+<script src="./audit-shared.js?v=24"></script>
 <script src="./reuniao.js?v=20"></script>
 <script src="./audit-inicio.js?v=21"></script>
 <script src="./dados-acessiveis.js?v=22"></script>
@@ -391,11 +403,13 @@ function detailCards(m,r){
  const head=e('div',undefined,'detail-context');
  head.append(e('h4',r.setor),e('p',MONTH[r.mes-1]+' de '+m.j.ano+' · '+(r.auditorias===null?'Sem registro de auditoria':r.auditorias+' '+(r.auditorias===1?'auditoria registrada':'auditorias registradas'))));
  out.append(head);
+ const original=window.portalOrigens?.inline('audit');if(original)out.append(original);
  if(r.auditorias>0)out.append(e('p','A base de itens avaliados por tópico não está nesta extração. O total informado é de auditorias, não de itens.','hint'));
  const grid=e('div',undefined,'detail-card-grid');
  for(const [i,name] of CAT.entries()){
    const v=r.percentuais[i], items=r.naoConformidades.filter(n=>n.categoria===name).sort((a,b)=>b.naoConforme-a.naoConforme||a.item.localeCompare(b.item,'pt-BR'));
-   const card=e('article',undefined,'topic-card'),metrics=e('div',undefined,'topic-metrics'), classification=v===null?'Sem dado':v<TARGET?'Abaixo da meta':'Na meta ou acima';
+   const reason=v===null?window.portalAcoesCompartilhadas?.missingReason?.(r.motivosAusencia?.[i]):null;
+   const card=e('article',undefined,'topic-card'),metrics=e('div',undefined,'topic-metrics'), classification=v===null?(reason||'Sem dado · motivo não informado'):v<TARGET?'Abaixo da meta':'Na meta ou acima';
    card.append(e('h5',name));metrics.append(e('strong',v===null?'—':percent(v)),e('span',classification,'tag '+(v===null?'none':v<TARGET?'bad':'good')));card.append(metrics);
    const gap=v===null?null:Math.round((v-TARGET)*100)/100;
    if(gap!==null)card.append(e('p',(gap===0?'Na meta':pp(gap)+' da meta')+' · '+deltaText(previousDelta(m,r,i)), 'topic-note'));
@@ -747,6 +761,7 @@ function render(){const m=model();if(!m)return;
  const current=selectedCell?m.today(selectedCell.month,selectedCell.sector):null;
  updateMapCoverage(m,current);renderMap(m);trendPanel(m);
  $('analise').replaceChildren(critical(m));$('ranking').replaceChildren(nonconformityRanking(m));
+ window.portalAcoesCompartilhadas?.show(m,({year,month,sector})=>{const live=model();if(live?.j.ano!==year)return;const r=live.today(month,sector);if(r.auditorias>0)chooseCell(live,r,true);});
  $('resultados').replaceChildren(detailCards(m,selectedCell?m.today(selectedCell.month,selectedCell.sector):null));
 }
 function refreshYears(){const years=[...datasets.keys()].sort((a,b)=>b-a);option($('ano'),years.map(y=>[y,y]),years[0]);option($('mes'),[[0,'Todos os meses'],...MONTH.map((mo,i)=>[i+1,mo])],0);refreshSectors();window.portalRecorte?.ready('auditoriaModulo')}
@@ -782,6 +797,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=22" defer></script>
+</script><script src="./entrada-senha.js?v=24" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

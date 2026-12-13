@@ -1,0 +1,16 @@
+.origens-panel{color:#183957;margin-top:.8rem}
+.origens-panel>summary{font-weight:780;color:#183f64;cursor:pointer;min-height:2.6rem;line-height:2rem}
+.origens-panel>.hint{margin:.22rem 0 .7rem}
+.origens-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.58rem}
+.origens-card{background:#f5faff;border:1px solid #ccdceb;border-radius:.65rem;padding:.6rem .72rem;min-width:0;overflow-wrap:anywhere}
+.origens-card h3{font-size:1rem;margin:0}
+.origens-report{font-weight:680;font-size:.88rem;margin:.25rem 0 .4rem}
+.origens-card ol{font-size:.89rem;margin:.3rem 0;padding-left:1.22rem}
+.origens-card li{margin:.22rem 0}
+.origens-acoes{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem}
+.origens-acoes a{color:#123f69;background:#fff;border:1px solid #aac6df;min-height:42px;display:inline-flex;align-items:center;border-radius:.4rem;padding:.3rem .53rem;font-weight:750;font-size:.83rem;text-underline-offset:.15em}
+.origens-acoes a:hover{background:#eaf3fc}
+.origens-acoes a:focus-visible,.origens-panel>summary:focus-visible{outline:3px solid #356d9f;outline-offset:2px}
+@media print{#origensPai{display:none!important}}
+.origens-inline{border-top:1px solid #d7e5f3;margin-top:.55rem;padding-top:.35rem}
+.origens-inline .hint{margin:.34rem 0 .18rem}
