@@ -1,0 +1,41 @@
+/* Meeting view and isolated portrait PDF. */
+#reuniaoAtalho{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .65rem}
+#reuniaoAtalho:empty{display:none}
+#reuniaoAtalho .hint{margin:0}
+.reuniao-dialog{border:1px solid #cfdeec;border-radius:14px;color:#153552;padding:0 1rem 1rem;width:min(48rem,calc(100% - 1.25rem));max-width:100%;max-height:92dvh;overscroll-behavior:contain}
+.reuniao-dialog::backdrop{background:#0c24476b}
+.reuniao-head,.reuniao-controls{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap}
+.reuniao-head{position:sticky;top:0;background:#fff;padding:.75rem 0;border-bottom:1px solid #cfdeec;z-index:1}
+.reuniao-controls{justify-content:flex-start;align-items:end;margin:.8rem 0 .4rem}
+.reuniao-controls button,.reuniao-controls select,.reuniao-head button,#reuniaoAtalho button{min-height:44px}
+.reuniao-sheet{background:#fff;padding:clamp(.6rem,2vw,1rem);border:1px solid #d3e2ef;border-radius:.65rem;overflow-wrap:anywhere;color:#173b5c}
+.reuniao-sheet :is(h3,h4,p){margin:.35rem 0}
+.reuniao-sheet h3{font-size:1.45rem;line-height:1.15}
+.reuniao-sheet h4{font-size:1.08rem;margin-top:.9rem}
+.reuniao-kicker,.reuniao-scope{font-weight:750;font-size:.86rem}
+.reuniao-sheet th,.reuniao-sheet td{padding:.38rem .4rem;border-bottom:1px solid #dfebf5;text-align:left;vertical-align:top}
+.reuniao-sheet thead{background:#e9f2fd}
+.reuniao-sheet table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.82rem}
+.reuniao-gap-table th:first-child{width:36%}.reuniao-gap-table th:nth-child(2){width:28%}
+.reuniao-actions-table th:first-child{width:34%}.reuniao-actions-table th:nth-child(2){width:42%}
+.reuniao-alert{background:#fff3d8;color:#634600;padding:.35rem .5rem;border-radius:.35rem}
+.reuniao-foot{font-size:.78rem;color:#435b72;border-top:1px solid #dfebf5;padding-top:.35rem}
+#reuniaoImpressao{display:none}
+@media(max-width:550px){
+ .reuniao-dialog{padding-inline:.55rem}
+ .reuniao-controls button{width:100%}
+ .reuniao-sheet{padding:.45rem}
+ .reuniao-sheet table{font-size:.73rem}
+ .reuniao-sheet th,.reuniao-sheet td{padding:.28rem .22rem}
+}
+@page reuniao{size:A4 portrait;margin:13mm}
+@media print{
+ body.reuniao-imprimindo>:not(#reuniaoImpressao){display:none!important}
+ body.reuniao-imprimindo{background:white!important;color:#122b43;margin:0!important;padding:0!important;overflow:visible!important}
+ body.reuniao-imprimindo #reuniaoImpressao{display:block!important;page:reuniao;break-inside:avoid}
+ #reuniaoImpressao .reuniao-sheet{border:0;padding:0;margin:0;font-size:10pt}
+ #reuniaoImpressao .reuniao-sheet h3{font-size:17pt}
+ #reuniaoImpressao .reuniao-sheet h4{font-size:12pt}
+ #reuniaoImpressao .reuniao-sheet table{font-size:9pt}
+ #reuniaoImpressao .reuniao-sheet th,#reuniaoImpressao .reuniao-sheet td{padding:2mm}
+}

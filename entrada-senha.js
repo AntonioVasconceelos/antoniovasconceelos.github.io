@@ -80,7 +80,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -112,8 +112,9 @@
         const p=Object.fromEntries(Object.keys(max).map(k=>[k,value[k]]));
         const r=await request(endpoint('seguimento2026/'+encodeURIComponent(key),signed),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
         if(!current()||!r.response.ok||!Object.keys(max).every(k=>r.body?.[k]===p[k]))throw Error('Não confirmado');
+        window.portalReuniao?.follow(key,p);
       };
-      window.portalFontes?.show("proto",report.body);window.portalProtocolos?.show(report.body,authorized?(follow.body??{}):null,authorized?save:null);
+      window.portalReuniao?.protocols(authorized?(follow.body??{}):null);window.portalFontes?.show("proto",report.body);window.portalProtocolos?.show(report.body,authorized?(follow.body??{}):null,authorized?save:null);
     }catch{if(current()){window.portalProtocolos?.error();window.portalFontes?.error("proto");}}
   }
   async function loadComissoes(token,session){
@@ -181,7 +182,7 @@
       if(!result.response.ok){window.portalMetas?.error();window.portalFontes?.error("metas");return;}
       const original=result.body, rec=extra?.response.ok?extra.body:null;
       const setores=rec&&rec.ano===original?.ano&&rec.unidade===original?.unidade?rec:null;
-      window.portalMetas?.show(original&&setores?{...original,setores}:original);window.portalFontes?.show("metas",original);
+      window.portalMetas?.show(original&&setores?{...original,setores}:original);window.portalFontes?.show("metas",original);window.portalReuniao?.metas(original&&setores?{...original,setores}:original);
     }catch{if(session===thermSession){window.portalMetas?.error();window.portalFontes?.error("metas");}}
   }
   async function loadMetasPlanos(credentials,session){
@@ -272,6 +273,7 @@
       dates=nextDates;refreshYears();source();
       window.portalPrioridades?.reset();const priorityYear=Math.max(...received.keys());window.portalPrioridades?.audit(received.get(priorityYear),dates.get(priorityYear));
       window.portalFontes?.reset();window.portalFontes?.show("audit",received.get(priorityYear),dates.get(priorityYear));
+      window.portalReuniao?.audit(received,dates);
       email=validEmail(signed.body.email)?signed.body.email:account;
       rememberVerified(email);emailField.value='';accountMode(false);linkAccount.hidden=true;
       ui('dashboard').hidden=false;ui('indicePainel').hidden=false;
