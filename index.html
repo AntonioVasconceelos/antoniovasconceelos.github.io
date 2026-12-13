@@ -206,20 +206,10 @@
    <h1 id="gestao1Titulo">Gestão 1</h1>
    <p>Organize o acompanhamento por caso, da solicitação ao plano de ação.</p>
  </header>
- <section id="g1Embedded" class="panel noprint" aria-labelledby="g1EmbeddedTitulo" hidden>
-   <h2 id="g1EmbeddedTitulo">Investigações dentro do painel</h2>
-   <p>Esta é a tela original do Gestão O.N.E. Os dados e anexos não são copiados. A conta corporativa Microsoft continua obrigatória.</p>
-   <p>Na tela abaixo, selecione <strong>Unidade → Family</strong> para localizar os casos do hospital.</p>
-   <button type="button" id="g1PowerToggle" aria-controls="g1PowerFrame" aria-expanded="false">Carregar investigações</button>
-   <p id="g1PowerStatus" class="hint" role="status"></p>
-   <div id="g1PowerFrame" hidden></div>
- </section>
- <p id="g1EmbedHelp" class="hint" hidden>A visualização corporativa não ficou disponível nesta sessão. Nenhum registro foi copiado.</p>
  <section class="panel g1-start" aria-labelledby="g1Real">
    <h2 id="g1Real">Casos reais</h2>
-   <p>Nenhum caso é importado. Os originais ficam no Power Apps.</p>
+   <p>Nenhum caso foi importado. A tabela de casos depende de um ambiente corporativo autorizado.</p>
    <ol class="g1-path"><li>Abra o aplicativo corporativo.</li><li>Em Pesquisa, selecione <strong>Unidade → Family</strong>.</li><li>Abra o caso desejado e consulte as etapas abaixo.</li></ol>
-   <a id="g1Fallback" class="g1-link" href="https://apps.powerapps.com/" target="_blank" rel="noopener noreferrer">Abrir a área do Power Apps</a>
  </section>
  <details class="panel g1-example">
    <summary>Ver modelo de acompanhamento · exemplo fictício</summary>
@@ -255,7 +245,6 @@
 </main></div>
 <script src="./recorte.js?v=22"></script>
 <script src="./portal.js?v=25"></script>
-<script src="./gestao-embed.js?v=26"></script>
 <script src="./portal-ux.js?v=18"></script>
 <script src="./prioridades.js?v=2"></script>
 <script src="./fontes.js?v=22"></script>
@@ -830,6 +819,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=26" defer></script>
+</script><script src="./entrada-senha.js?v=27" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

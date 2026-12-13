@@ -82,18 +82,10 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestao1?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
-  }
-  async function loadGestaoConfig(token,session){
-    try{
-      const endpoint=new URL('/auditoria/gestao1Config/v1.json',base);
-      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
-      const result=await request(endpoint,{method:'GET'});
-      if(session===thermSession)window.portalGestao1?.set(result.response.ok?result.body:null);
-    }catch{if(session===thermSession)window.portalGestao1?.set(null);}
   }
   async function loadOrigins(token,session){
     try{
@@ -345,7 +337,6 @@
       });
       void loadAuditStarts(signed.body,session);
       void loadOrigins(signed.body.idToken,session);
-      void loadGestaoConfig(signed.body.idToken,session);
       void loadThermometer(signed.body.idToken,session);
       void loadNotifications(signed.body.idToken,session);
       void loadMetas(signed.body.idToken,session);
