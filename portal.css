@@ -315,3 +315,19 @@
 @media print{.idoso-item,.idoso-evaluation{break-inside:avoid}}
 
 .idoso-select{display:grid;gap:.2rem}
+
+/* Comissões e comitês */
+.com-sim{background:#dcefe7;color:#16583d}.com-nao{background:#fae4e5;color:#9b2429}.com-none{background:#e9eef4;color:#455970}
+.com-bars{min-width:29rem;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.2rem;padding:.2rem}
+.com-bar{border:1px solid #d5e0ee;display:grid;grid-template-rows:auto 5.8rem auto;gap:.25rem;text-align:center;padding:.25rem .14rem;min-height:8.2rem}
+.com-bar[aria-pressed=true]{outline:2px solid var(--blue);outline-offset:-2px}
+.com-bar.com-cut{margin-left:.2rem;border-left:3px solid var(--blue)}
+.com-stack{display:flex;flex-direction:column;overflow:hidden;border-radius:.25rem;background:var(--none)}
+.com-stack .com-sim{background:#277d65}.com-stack .com-nao{background:#be4649}.com-stack .com-none{background:#9bacc1}
+.com-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem;margin-top:.85rem}
+.com-detail{padding:.65rem .8rem;border-radius:.5rem}.com-detail h3{margin:0;font-size:1rem}.com-detail li{margin:.2rem 0}
+.com-map{width:100%;margin-top:.6rem}.com-map th:first-child{min-width:13rem;text-align:left;background:#f4f8fc;position:sticky;left:0;z-index:1}
+.com-map td,.com-map th:not(:first-child){padding:.25rem;text-align:center}
+.com-map button{font-weight:800;width:2.65rem;height:2.65rem;padding:0}
+#comMes,#comTrim{max-width:16rem}
+@media(max-width:580px){.com-map th:first-child{min-width:9rem;width:9rem;font-size:.87rem}.com-map button{width:2.35rem}}

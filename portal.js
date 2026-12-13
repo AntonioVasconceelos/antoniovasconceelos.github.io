@@ -4,6 +4,7 @@ const PORTAL_SECTIONS = Object.freeze([
  {id:'notificacoes', href:'#notificacoes', title:'Resumo de notificações', description:'Indicadores de segurança do paciente'},
  {id:'metas', href:'#metas', title:'Metas de Segurança', description:'Resumo Novo · Auditorias do paciente'},
  {id:'idoso', href:'#idoso', title:'Seu Amigo do Idoso', description:'Formulários, detratores e melhorias'},
+ {id:'comissoes', href:'#comissoes', title:'Comissões obrigatórias', description:'Atas por comissão e por mês'},
  {id:'termometro', href:'#termometro', title:'Termômetro de Segurança do Paciente', description:'Adesão à pesquisa 2026'}
 ]);
 function mountPortalMenu(){

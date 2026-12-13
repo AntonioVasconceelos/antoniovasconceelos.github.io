@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=idoso1"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=com1"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -147,6 +147,14 @@
   <p id="idosoStatus" class="empty" role="status">Carregando o programa…</p>
   <div id="idosoResultados" hidden></div>
 </section>
+<section id="comissoes" aria-labelledby="comissoes-titulo" hidden>
+  <div class="thermo-heading">
+    <div><h1 id="comissoes-titulo">Comissões obrigatórias</h1><p class="section-intro">Hospital Family · Atas de 2026</p></div>
+    <button type="button" id="sairComissoes" class="quiet-action noprint">Sair</button>
+  </div>
+  <p id="comStatus" class="empty" role="status">Carregando as comissões…</p>
+  <div id="comResultados" hidden></div>
+</section>
 <section id="termometro" aria-labelledby="termometro-titulo" hidden>
   <div class="thermo-heading">
     <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p></div>
@@ -168,10 +176,11 @@
 </section>
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
-<script src="./portal.js?v=idoso1"></script>
+<script src="./portal.js?v=com1"></script>
 <script src="./notificacoes.js?v=notificacoes-jan-dez2"></script>
 <script src="./metas-planos.js?v=1"></script>
 <script src="./metas.js?v=planos1"></script>
+<script src="./comissoes.js?v=1"></script>
 <script src="./idoso.js?v=2"></script>
 <script src="./termometro.js?v=areas4"></script>
 <script>
@@ -646,6 +655,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=idoso2" defer></script>
+</script><script src="./entrada-senha.js?v=com1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 
