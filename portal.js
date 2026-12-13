@@ -6,6 +6,7 @@ const PORTAL_SECTIONS = Object.freeze([
  {id:'metas', href:'#metas', title:'Metas de Segurança', description:'Resumo Novo · Auditorias do paciente'},
  {id:'idoso', href:'#idoso', title:'Seu Amigo do Idoso', description:'Formulários, detratores e melhorias'},
  {id:'comissoes', href:'#comissoes', title:'Comissões obrigatórias', description:'Atas por comissão e por mês'},
+ {id:'protocolos', href:'#protocolos', title:'Protocolos clínicos', description:'Sepse, HPP, dor torácica e TEV'},
  {id:'termometro', href:'#termometro', title:'Termômetro de Segurança do Paciente', description:'Adesão à pesquisa 2026'}
 ]);
 function mountPortalMenu(){

@@ -1,0 +1,34 @@
+/* Protocolos clínicos */
+.protocolos-toolbar{display:grid;gap:.8rem;margin:0 0 .8rem}
+.protocolos-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.protocolos-menu button,.protocolos-month-buttons button{min-height:44px;line-height:1.15}
+.protocolos-menu button[aria-pressed=true],.protocolos-month-buttons button[aria-pressed=true]{border-color:#204b76;background:#e7f2ff;color:#103f72;box-shadow:inset 0 -3px #204b76;font-weight:780}
+.protocolos-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem}
+.protocolos-field{display:grid;gap:.3rem;min-width:0}
+.protocolos-field select{width:100%;min-width:0;min-height:44px}
+.protocolos-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.48rem;margin:.45rem 0 .7rem}
+.protocolos-metric{margin:0;padding:.55rem .65rem;border:1px solid #c5d8eb;border-radius:.5rem;background:#f7faff;overflow-wrap:anywhere}
+.protocolos-metric dt{font-size:.88rem;line-height:1.3;color:#31475e}
+.protocolos-metric dd{margin:.22rem 0 0;font-weight:760;font-variant-numeric:tabular-nums;color:#173454}
+.protocolos-metric dd.protocolos-metric-note{font-weight:500;font-size:.82rem;color:#475c72}
+.protocolos-missing{background:#f5f6f8;border-style:dashed}
+.protocolos-missing dd{font-weight:650;color:#475c72}
+.protocolos-group{margin:.85rem 0 0}
+.protocolos-group h3{font-size:1rem;color:#173454}
+.protocolos-chart-wrap,.protocolos-table-wrap{overflow-x:auto;max-width:100%}
+.protocolos-chart-wrap svg{display:block;width:100%;height:auto;min-width:37rem}
+.protocolos-axis{stroke:#ccdbe8;stroke-width:1}
+.protocolos-axis-label{fill:#31475e;font-size:13px;font-family:system-ui,sans-serif}
+.protocolos-path{stroke:#175489;stroke-width:3}.protocolos-path.protocolos-partial{stroke-dasharray:5 4}
+.protocolos-point{fill:#175489;stroke:#175489;stroke-width:1.5}
+.protocolos-point.protocolos-partial{fill:white}
+.protocolos-selection{fill:#e6f1ff}
+.protocolos-month-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.26rem;margin:.35rem 0}
+.protocolos-month-buttons button{padding:.36rem .2rem}
+.protocolos-menu button:focus-visible,.protocolos-month-buttons button:focus-visible,.protocolos-chart-wrap:focus-visible,.protocolos-table-wrap:focus-visible{outline:3px solid #174d83;outline-offset:-1px}
+.protocolos-notes{margin-top:.75rem}
+.protocolos-notes summary{padding:.6rem .1rem;cursor:pointer;font-weight:730;color:#173454}
+.protocolos-notes li{margin:.3rem 0}
+.protocolos-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:650px){.protocolos-menu{grid-template-columns:repeat(4,minmax(0,1fr))}.protocolos-fields{grid-template-columns:minmax(9rem,1fr) minmax(0,2fr)}.protocolos-month-buttons{grid-template-columns:repeat(12,minmax(0,1fr))}}
+@media print{.protocolos-menu,.protocolos-fields,.protocolos-month-buttons{display:none!important}.protocolos-chart-wrap svg{min-width:0}.protocolos-metric{break-inside:avoid}}

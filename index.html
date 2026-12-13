@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=leitura1"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=leitura1"><link rel="stylesheet" href="./protocolos.css?v=1"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -178,6 +178,14 @@
   <p id="comStatus" class="empty" role="status">Carregando as comissões…</p>
   <div id="comResultados" hidden></div>
 </section>
+<section id="protocolos" aria-labelledby="protocolos-titulo" hidden>
+ <div class="thermo-heading">
+   <div><h1 id="protocolos-titulo">Protocolos clínicos</h1><p class="section-intro">Hospital Family · 2026</p></div>
+   <button type="button" id="sairProtocolos" class="quiet-action noprint">Sair</button>
+ </div>
+ <p id="protocolosStatus" class="empty" role="status">Carregando os protocolos clínicos…</p>
+ <div id="protocolosResultados" hidden></div>
+</section>
 <section id="termometro" aria-labelledby="termometro-titulo" hidden>
   <div class="thermo-heading">
     <div><h1 id="termometro-titulo" tabindex="-1">Termômetro de Segurança do Paciente</h1><p class="section-intro">Adesão à pesquisa 2026 · Hospital Family</p><p id="termometroFonte" class="source-label module-source"></p></div>
@@ -199,9 +207,10 @@
 </section>
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
-<script src="./portal.js?v=visao1"></script>
+<script src="./portal.js?v=protocolos1"></script>
 <script src="./prioridades.js?v=1"></script>
 <script src="./dados-acessiveis.js?v=1"></script>
+<script src="./protocolos.js?v=1"></script>
 <script src="./notificacoes.js?v=leitura1"></script>
 <script src="./metas-planos.js?v=1"></script>
 <script src="./metas.js?v=leitura1"></script>
@@ -719,6 +728,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=visao1" defer></script>
+</script><script src="./entrada-senha.js?v=protocolos1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

@@ -80,10 +80,20 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
+  }
+  async function loadProtocolos(token,session){
+    try{
+      const endpoint=new URL('/auditoria/protocolos/2026.json',base);
+      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
+      const result=await request(endpoint,{method:'GET'});
+      if(session!==thermSession)return;
+      if(result.response.ok)window.portalProtocolos?.show(result.body);
+      else window.portalProtocolos?.error();
+    }catch{if(session===thermSession)window.portalProtocolos?.error();}
   }
   async function loadComissoes(token,session){
     try{
@@ -252,6 +262,7 @@
       void loadMetas(signed.body.idToken,session);
       void loadIdoso(signed.body.idToken,session);
       void loadComissoes(signed.body.idToken,session);
+      void loadProtocolos(signed.body.idToken,session);
       void loadMetasPlanos(signed.body,session);
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
       status('');
@@ -264,6 +275,7 @@
   ui('sairMetas').addEventListener('click',closeDashboard);
   ui('sairIdoso').addEventListener('click',closeDashboard);
   ui('sairComissoes').addEventListener('click',closeDashboard);
+  ui('sairProtocolos').addEventListener('click',closeDashboard);
   ui('sairVisao').addEventListener('click',closeDashboard);
   ui('desconectar').addEventListener('click',closeDashboard);
   ui('ano').addEventListener('change',source);
