@@ -12,7 +12,7 @@
  };
  const routeIds={'#dashboard':'auditoriaModulo','#metas':'metas','#notificacoes':'notificacoes'};
  const routeNames={'#dashboard':'Auditoria','#metas':'Metas de Segurança','#notificacoes':'Notificações'};
- const shortNames={'#visao':'Visão geral','#dashboard':'Auditoria dos setores','#notificacoes':'Notificações','#metas':'Metas de Segurança','#idoso':'Seu Amigo do Idoso','#comissoes':'Comissões obrigatórias','#protocolos':'Protocolos clínicos','#termometro':'Termômetro de Segurança'};
+ const shortNames={'#visao':'Visão geral','#dashboard':'Auditoria dos setores','#notificacoes':'Notificações','#metas':'Metas de Segurança','#idoso':'Selo Amigo do Idoso','#comissoes':'Comissões obrigatórias','#protocolos':'Protocolos clínicos','#termometro':'Termômetro de Segurança'};
  const chooser=make('select',null,'ux-sections');chooser.setAttribute('aria-label','Seção do painel');
  for(const a of menu.querySelectorAll('a[href^="#"]')){const key=a.getAttribute('href'),o=make('option',shortNames[key]||a.firstChild.textContent);o.value=key;chooser.append(o);}
  const line=make('div',null,'ux-topline'),summary=make('span',null,'ux-context'),filter=button('Alterar filtros',()=>jump(config()?.filter));

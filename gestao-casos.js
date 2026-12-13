@@ -19,7 +19,7 @@
      const n=safe(c?.atendimento,16);if(!/^\d{4,16}$/.test(n)||seen.has(n))continue;seen.add(n);
      const initial=safe(c.iniciais,20);
      rows.push({n,data:textDate(safe(c.data,10)),situacao:getStatus(c.situacao),iniciais:/^(?:[\p{L}][. ]?){1,8}$/u.test(initial)?initial:'',
-       caso:safe(c.caso,1800),obito:{grupo:safe(c.obito?.grupo,100),registro:safe(c.obito?.registro,400),nota:safe(c.obito?.nota,500)},acoes:actionRows(c.acoes),plano:safe(c.plano,1400)});
+       caso:safe(c.caso,1800),obito:{tema:safe(c.obito?.tema,280),cid:safe(c.obito?.cid,120),padrao:safe(c.obito?.padrao,140),contexto:safe(c.obito?.contexto,280),grupo:safe(c.obito?.grupo,100),registro:safe(c.obito?.registro,400),nota:safe(c.obito?.nota,500)},acoes:actionRows(c.acoes),plano:safe(c.plano,1400)});
    }
    return {rows,asOf:textDate(safe(p.consulta,10)),limit:safe(p.cobertura,150)};
  }
@@ -35,7 +35,7 @@
    sum.append(el('strong','Atendimento '+c.n),el('span',[c.iniciais?'Iniciais: '+c.iniciais:null,'Hospital Family',c.data?'Solicitado em '+dateFor(c.data):'Data da solicitação não informada'].filter(Boolean).join(' · ')));
    const body=el('div',null,'g1-case-detail');
    const relato=fold('Caso',c.caso);relato.open=true;body.append(relato);
-   if(c.obito.registro){const n=el('div',null,'g1-death-note');n.append(el('strong','Condição registrada no desfecho'),el('p',c.obito.registro),el('p',c.obito.nota,'hint'));body.append(n);}
+   if(c.obito.registro||c.obito.tema||c.obito.cid){const n=el('div',null,'g1-death-note');n.append(el('strong','Classificação no resumo de óbito'),el('p','Tema: '+(c.obito.tema||'Não explícito no relatório')),el('p','CID: '+(c.obito.cid||'Não informado no relatório')));if(c.obito.contexto)n.append(el('p',c.obito.contexto));if(c.obito.registro)n.append(el('strong','Condição descrita no desfecho'),el('p',c.obito.registro),el('p',c.obito.nota,'hint'));body.append(n);}
    if(c.acoes.length){
      const d=el('details',null,'g1-case-sub'),summary=el('summary','Plano de ação · '+c.acoes.length+' '+(c.acoes.length===1?'registro':'registros'));
      const list=el('ol',null,'g1-action-list');
@@ -53,13 +53,27 @@
  }
  function overview(rows,jump){
    const box=el('div',null,'g1-overview'),chart=el('details',null,'g1-case-sub'),staff=el('details',null,'g1-case-sub');
-   chart.append(el('summary','Óbitos · padrões nos relatórios'),el('p','Contagem por atendimento nos 11 casos revisados. Mostra condições descritas no desfecho, não a causa básica certificada. Não é taxa de incidência. Clique em uma barra para filtrar a lista.','hint'));
-   const buckets=new Map();for(const c of rows){const k=c.obito.grupo||'Sem registro revisado';if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(c.n);}
-   const chartRows=el('ul',null,'g1-bars'),max=Math.max(1,...Array.from(buckets.values(),a=>a.length));
-   for(const [name,ids] of [...buckets].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'pt-BR'))){
-     const li=el('li'),b=el('button',name+' · '+ids.length,'g1-bar-btn');b.type='button';b.onclick=()=>jump(ids,name);const m=el('meter');m.min=0;m.max=max;m.value=ids.length;m.setAttribute('aria-hidden','true');li.append(b,m);chartRows.append(li);
+   chart.open=true;
+   chart.append(el('summary','Óbitos · padrões nos relatórios'),el('p','Cada barra abre os atendimentos relacionados. Tema/CID do resumo e condições do desfecho são leituras diferentes: nenhuma delas equivale a uma taxa de incidência ou confirma a causa básica certificada.','hint'));
+   const select=el('select'),control=el('label','Comparar por');control.append(select);
+   for(const [value,title] of [['padrao','Padrão clínico e assistencial'],['tema','Tema do relatório'],['cid','CID registrado'],['grupo','Condição no desfecho']]){const o=el('option',title);o.value=value;select.append(o);}
+   select.value='padrao';
+   const described=el('p',null,'hint'),chartRows=el('ul',null,'g1-bars');
+   const pct=new Intl.NumberFormat('pt-BR',{style:'percent',maximumFractionDigits:1});
+   function drawChart(){
+     const how=select.value,missing={padrao:'Sem padrão revisado',tema:'Tema não explícito',cid:'CID não informado',grupo:'Sem registro revisado'};
+     const notes={padrao:'Agrupamento para análise local: um grupo por atendimento, com base no tema, no CID ou no contexto quando não há campo explícito.',tema:'Usa o campo Tema ou Temática do resumo, com abreviações abertas. Ausências ficam visíveis.',cid:'Cada CID é contado em cada caso em que aparece. Se um atendimento tem dois CIDs, entra em duas barras; as proporções podem somar mais de 100%.',grupo:'Mostra as condições descritas na evolução terminal. Não são necessariamente a causa básica do óbito.'};
+     chartRows.replaceChildren();described.textContent=rows.length+' atendimentos no recorte. '+notes[how];
+     const buckets=new Map();
+     for(const c of rows){const v=c.obito[how];const labels=how==='cid'&&v?v.split(' · ').map(s=>s.split(' ')[0]):[v||missing[how]];
+       for(const k of new Set(labels)){if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(c.n);}}
+     for(const [name,ids] of [...buckets].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'pt-BR'))){
+       const li=el('li'),button=el('button',null,'g1-bar-btn'),count=el('span',ids.length+' de '+rows.length+' · '+pct.format(ids.length/rows.length),'g1-bar-count');
+       const track=el('span',null,'g1-bar-track'),bar=el('span',null,'g1-bar-fill');bar.style.width=(100*ids.length/rows.length)+'%';track.setAttribute('aria-hidden','true');track.append(bar);
+       button.type='button';button.append(el('strong',name),count,track);button.onclick=()=>jump(ids,name);li.append(button);chartRows.append(li);
+     }
    }
-   chart.append(chartRows);
+   select.onchange=drawChart;chart.append(control,described,chartRows);drawChart();
    staff.append(el('summary','Colaboradores indicados nos planos'),el('p','Cruza os nomes do campo de colaborador por atendimento. Não conta responsáveis pela execução, equipes sem nome ou múltiplas medidas como casos diferentes. Menções repetidas não comprovam reincidência, culpa ou nexo com o óbito.','hint'));
    const groups=new Map();for(const c of rows)for(const a of c.acoes){
      const n=a.envolvido;if(!n||/^(?:equipe|n\/a|na\b)/i.test(n))continue;
