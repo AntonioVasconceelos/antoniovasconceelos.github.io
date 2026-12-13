@@ -92,7 +92,7 @@
      label.style.left=(100*i/ticks)+'%';labels.append(label);
    }
    const name=make('p','Número de respostas (0 a '+integer.format(end)+')','thermo-areas-axis-name');
-   axis.append(labels,name);figure.append(bars,axis);graph.replaceChildren(figure);
+   axis.append(labels,name);figure.append(bars,axis);graph.replaceChildren(figure,window.portalDados.table('Respostas por área principal',['Área principal','Respostas'],sorted.map(x=>[x.nome,integer.format(x.respostas)])));
  }
  function show(data){
    if(data===null){clear('Os dados da pesquisa 2026 ainda não foram disponibilizados nesta seção.');return;}
@@ -103,6 +103,7 @@
      ['Percentual de adesão',percentage.format(data.adesao)+'%']
    ].map(([label,number])=>{const card=make('article',undefined,'kpi');card.append(make('h3',label),make('strong',number));return card}));
    renderGoal(data.respostas,data.meta);
+   metrics.append(window.portalDados.method([['Resultado','Adesão da unidade à pesquisa.'],['Como foi calculado','Respostas recebidas divididas pela meta da unidade, em percentual. Na distribuição por área, cada barra é uma contagem, não uma taxa de adesão.'],['Como acompanhar','Use a contagem para ver quem respondeu. Sem meta ou população elegível por área, não compare a adesão entre áreas.']]));
    const date=data.fonteAtualizadaEm;
    source.textContent='Fonte: Power BI · Adesão Pesquisa 2026'+(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?' · Referência: '+date.split('-').reverse().join('/'):'');
    renderAreas(data.funcoes);

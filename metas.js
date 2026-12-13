@@ -73,8 +73,8 @@
      const r=make('tr'),th=make('th',name);th.scope='row';r.append(th);
      for(let n=0;n<=12;n++){
        const v=records(n).get(name)?.percentuais?.[sectorMetric], td=make('td');
-       const b=make('button',valid(v)?p(v):'—',!valid(v)?'heat-gap':v<target?'heat-risk':'heat-ok');
-       b.type='button';b.dataset.cell=index+'-'+n;b.setAttribute('aria-label',name+', '+period(n)+' · '+series[sectorMetric]+': '+p(v));b.setAttribute('aria-pressed',String(pick===name&&m===n));
+       const b=make('button',valid(v)?(v<target?'↓ ':'')+p(v):'—',!valid(v)?'heat-gap':v<target?'heat-risk':'heat-ok');
+       b.type='button';b.dataset.cell=index+'-'+n;b.setAttribute('aria-label',name+', '+period(n)+' · '+series[sectorMetric]+': '+p(v)+(valid(v)?v<target?', abaixo da meta':', na meta ou acima':''));b.setAttribute('aria-pressed',String(pick===name&&m===n));
        b.addEventListener('click',()=>{
          const left=wrap.scrollLeft;pick=name;filter.value=String(n);render();
          const next=output.querySelector('.metas-heatmap .notifications-month-scroll');next.scrollLeft=left;next.querySelector('[data-cell="'+index+'-'+n+'"]')?.focus({preventScroll:true});
@@ -82,25 +82,23 @@
        td.append(b);r.append(td);
      }body.append(r);
    }
-   tbl.append(body);wrap.append(tbl);panel.append(wrap,make('p','Abaixo de 80% · Na meta ou acima · — Sem dado','hint'));return panel;
+   tbl.append(body);wrap.append(tbl);panel.append(wrap,make('p','↓ Abaixo de 80% · Sem seta: na meta ou acima · — Sem dado','hint'));return panel;
  }
  function sectorDetail(m){
    const panel=make('section',undefined,'panel'), title=pick||'Comparação entre setores';
    panel.append(make('h2',title),make('p',period(m)+' · Referência: 80%','sub'));
    if(!pick){
      const sorted=setores.nomes.map(label=>({label,value:records(m).get(label)?.percentuais?.[sectorMetric]})).sort((a,b)=>(valid(a.value)?a.value:Infinity)-(valid(b.value)?b.value:Infinity)||a.label.localeCompare(b.label,'pt-BR'));
-     panel.append(make('p',series[sectorMetric],'sub'),figure(sorted,'Comparação por setor · '+series[sectorMetric]));return panel;
+     panel.append(make('p',series[sectorMetric],'sub'),figure(sorted,'Comparação por setor · '+series[sectorMetric]),window.portalDados.table('Comparação por setor',['Setor',series[sectorMetric],'Situação'],sorted.map(x=>[x.label,p(x.value),valid(x.value)?x.value<target?'Abaixo da meta':'Na meta ou acima':'Sem dado'])));return panel;
    }
    const row=records(m).get(pick);
    const localLink=make('button','Ver análise e 5W2H deste recorte','notifications-annual');localLink.type='button';localLink.addEventListener('click',openCurrentPlans);
    panel.append(localLink,make('p','Auditorias: '+count(row?.auditorias),'sub'),figure(Object.entries(series).map(([k,label])=>({label,value:row?.percentuais?.[k]})),title+' por indicador'),make('h3','Evolução do setor · '+series[sectorMetric]));
-   const grid=make('div',undefined,'notifications-month-chart metas-chart'),wrap=make('div',undefined,'notifications-month-scroll');
-   for(let i=1;i<=12;i++){
-     const v=records(i).get(pick)?.percentuais?.[sectorMetric],b=make('button',undefined,'notifications-month'+(!valid(v)?' is-gap':v<target?' is-below':''));
-     const c=make('span',undefined,'notifications-month-bar');c.setAttribute('aria-hidden','true');if(valid(v)){const f=make('span');f.style.height=v+'%';c.append(f);}
-     b.type='button';b.dataset.sectorMonth=String(i);b.setAttribute('aria-label',period(i)+': '+p(v));b.setAttribute('aria-pressed',String(i===m));b.append(make('strong',valid(v)?p(v):'—'),c,make('span',meses[i-1].slice(0,3)));
-     b.addEventListener('click',()=>{const left=wrap.scrollLeft;filter.value=String(i);render();const next=output.querySelector('.metas-sector-trend');next.scrollLeft=left;next.querySelector('[data-sector-month="'+i+'"]')?.focus({preventScroll:true});});grid.append(b);
-   }wrap.className+=' metas-sector-trend';wrap.append(grid);panel.append(wrap);return panel;
+   const seriesView=window.portalDados.series({title:'Evolução do setor · '+title,metric:series[sectorMetric],target,points:meses.map((name,i)=>({name,value:records(i+1).get(pick)?.percentuais?.[sectorMetric],selected:i+1===m})),onPick:i=>{
+     const old=seriesView.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);render();
+     const next=output.querySelector('.metas-sector-trend');if(next){next.querySelector('.data-series-scroll').scrollLeft=old;next.querySelector('[data-point="'+i+'"]')?.focus({preventScroll:true});}
+   }});
+   seriesView.classList.add('metas-sector-trend');panel.append(seriesView);return panel;
  }
  const selectSector=id('metasSetor'), annual=id('metasAnoInteiro');
  function openCurrentPlans(){
@@ -116,21 +114,23 @@
  selectSector.addEventListener('change',()=>{pick=selectSector.value;render();});
  annual.addEventListener('click',()=>{filter.value='0';render();});
  function trend(selected){
-   const panel=make('section',undefined,'panel'),label=make('label','Indicador '),select=make('select'),view=make('div',undefined,'notifications-month-scroll');
+   const panel=make('section',undefined,'panel metas-global-trend'),label=make('label','Indicador '),select=make('select'),view=make('div');
    for(const [k,v] of Object.entries(series)){const o=make('option',v);o.value=k;select.append(o);}select.value=key;
    function draw(){
-     const grid=make('div',undefined,'notifications-month-chart metas-chart');grid.setAttribute('role','group');grid.setAttribute('aria-label',series[key]+' por mês');
-     for(let i=1;i<=12;i++){
-       const v=data.get(i)?.percentuais?.[key],b=make('button',undefined,'notifications-month'+(!valid(v)?' is-gap':'')),c=make('span',undefined,'notifications-month-bar');
-       b.type='button';b.dataset.m=String(i);b.setAttribute('aria-label',period(i)+': '+p(v));b.setAttribute('aria-pressed',String(i===selected));
-       c.setAttribute('aria-hidden','true');if(valid(v)){const f=make('span');f.style.height=v+'%';c.append(f);}
-       b.append(make('strong',valid(v)?p(v):'—'),c,make('span',meses[i-1].slice(0,3)));
-       b.addEventListener('click',()=>{const scroll=view.scrollLeft;filter.value=String(i);render();const next=output.querySelector('.notifications-month-scroll');next.scrollLeft=scroll;next.querySelector('[data-m="'+i+'"]')?.focus({preventScroll:true});});grid.append(b);
-     }view.replaceChildren(grid);
+     const points=meses.map((name,i)=>({name,value:data.get(i+1)?.percentuais?.[key],selected:i+1===selected}));
+     const chart=window.portalDados.series({title:'Evolução global · '+series[key],metric:series[key],target,points,onPick:i=>{
+       const left=chart.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);render();
+       const next=output.querySelector('.metas-global-trend');if(next){next.querySelector('.data-series-scroll').scrollLeft=left;next.querySelector('[data-point="'+i+'"]')?.focus({preventScroll:true});}
+     }});view.replaceChildren(chart);
    }
    label.append(select);select.addEventListener('change',()=>{key=select.value;draw();});
-   panel.append(make('h2','Evolução mensal'),make('p','Escala de 0 a 100%. Toque em um mês para ver os indicadores e os detratores abaixo.','sub'),label,view,make('p','— indica mês sem dado no BI.','hint'));
-   draw();return panel;
+   panel.append(make('h2','Evolução mensal das metas'),make('p','Percentual do BI e linha de referência de 80%. Lacunas indicam mês sem valor. Selecione um mês para abrir o recorte.','sub'),label,view,
+   window.portalDados.method([
+     ['Resultado','Percentual da meta escolhida, na visão geral ou por setor.'],
+     ['Como foi calculado','Mostra o percentual publicado pelo BI. O número de auditorias não é, necessariamente, a base de cada percentual.'],
+     ['O que fazer','Selecione mês e setor e abra a análise e o 5W2H do desvio.'],
+     ['Como acompanhar','Compare o mesmo indicador, no mesmo setor e nos meses com dado. A meta de 80% não é um limite estatístico.']
+   ]));draw();return panel;
  }
  function render(){
    if(!data)return;

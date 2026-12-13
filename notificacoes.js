@@ -66,13 +66,13 @@
    const byTotal=active!=='resumo', defaultValue=byTotal?'':names.includes('Qtd de Notificações')?'Qtd de Notificações':names[0]??'';
    const root=make('section',undefined,'panel notifications-series'),header=make('div',undefined,'notifications-series-header'),intro=make('div'),annualBtn=make('button','Ano inteiro','notifications-annual');
    annualBtn.type='button';annualBtn.setAttribute('aria-pressed',String(month===0));annualBtn.addEventListener('click',()=>pickPeriod(0));
-   intro.append(make('h2','Evolução de janeiro a dezembro'),make('p',title+' · Toque em um mês para abrir o detalhe.','sub'));header.append(intro,annualBtn);root.append(header);
+   intro.append(make('h2',active==='resumo'?'Volume de notificações por mês':'Evolução de janeiro a dezembro'),make('p',title+' · Toque em um mês para abrir o detalhe.','sub'));header.append(intro,annualBtn);root.append(header);
    const label=make('label',active==='resumo'?'Indicador':'Categoria'),select=make('select'),plot=make('div',undefined,'notifications-month-scroll');
    if(byTotal){const opt=make('option','Total deste recorte');opt.value='';select.append(opt);}
    for(const name of names){const opt=make('option',name==='Qtd de Notificações'?'Total de notificações':name);opt.value=name;select.append(opt);}
    const previous=seriesSelections.get(active);select.value=names.includes(previous)||previous===''&&byTotal?previous:defaultValue;
    if(!names.length&&!byTotal)select.disabled=true;
-   const shortStatus=make('p','', 'notifications-chart-status');
+   const shortStatus=make('p','', 'notifications-chart-status'),accessible=make('div');
    function update(){
      const choice=select.value;seriesSelections.set(active,choice);
      const values=months.map((_,i)=>{
@@ -92,8 +92,24 @@
        btn.addEventListener('click',()=>pickPeriod(m));chart.append(btn);
      }
      plot.replaceChildren(chart);
+     accessible.replaceChildren(window.portalDados.table('Volume por mês · '+(choice||'Total deste recorte'),['Mês','Quantidade'],values.map((v,i)=>[periodName(i+1),display(v)])));
    }
-   label.append(select);select.addEventListener('change',update);root.append(label,plot,shortStatus);update();return root;
+   label.append(select);select.addEventListener('change',update);root.append(label,plot,shortStatus,accessible);update();return root;
+ }
+ function deadlinesTrend(month){
+   const panel=make('section',undefined,'panel deadline-trend');
+   panel.append(make('h2','Percentual fora do prazo por mês'),make('p','Só notificações em análise. A linha pontilhada e o ponto vazado indicam período parcial; lacunas indicam valor não informado.','sub'));
+   const points=months.map((name,i)=>({name,short:name.slice(0,3)+(data.mesParcial===i+1?'*':''),value:data.periodos.find(x=>x.mes===i+1)?.prazosAnalise?.fora,partial:data.mesParcial===i+1,selected:month===i+1}));
+   const series=window.portalDados.series({title:'Notificações em análise fora do prazo',metric:'Fora do prazo',points,onPick:i=>{
+     const left=series.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);render();
+     const next=output.querySelector('.deadline-trend');if(next){next.querySelector('.data-series-scroll').scrollLeft=left;next.querySelector('[data-point="'+i+'"]')?.focus({preventScroll:true});}
+   }});
+   panel.append(series,window.portalDados.method([
+    ['Resultado','Percentual das notificações em análise que estavam fora do prazo no recorte.'],
+    ['Como foi calculado','O BI fornece a parcela fora do prazo. A base de contagem dessa taxa não está na extração atual; não é o total de notificações abertas.'],
+    ['O que fazer','Abra o mês e confira os prazos de referência por classificação.'],
+    ['Como acompanhar','Compare meses fechados com o mesmo critério. Mais registros não demonstram, por si só, aumento do dano.']
+   ]));return panel;
  }
  function pickPeriod(m){
    const current=output.querySelector('.notifications-month-scroll')?.scrollLeft??0;
@@ -139,7 +155,7 @@
      panel.append(metricRows(values,title,true));
    }
    output.replaceChildren(seriesCard(month,title));
-   if(active==='resumo')output.append(deadlineCard(rec,month));
+   if(active==='resumo')output.append(deadlinesTrend(month),deadlineCard(rec,month));
    output.append(panel);
  }
  function show(incoming){

@@ -371,3 +371,25 @@
   #grade .matrix th:first-child,#grade .matrix td:first-child{min-width:8.4rem;max-width:9.5rem;white-space:normal}
 }
 @media print{#mapa #grade{display:block!important}#grade .matrix td:first-child,#grade .matrix thead th:first-child{position:static}}
+
+/* Dados legíveis sem cor, mouse ou gráficos */
+.data-table-disclosure,.data-method{margin:.75rem 0}
+.data-table-disclosure summary,.data-method summary{min-height:44px;align-content:center;cursor:pointer;padding:.55rem .7rem;color:#153d67;border:1px solid #b8cce0;border-radius:.45rem;font-weight:720;background:#f6f9fd}
+.data-method dl{margin:.55rem 0 0}
+.data-method dl>div{padding:.45rem .55rem;border-bottom:1px solid var(--line)}
+.data-method dt{font-weight:750}.data-method dd{margin:.12rem 0 .15rem;color:var(--muted)}
+.data-table-scroll,.data-series-scroll{max-width:100%;overflow-x:auto}
+.data-table{margin:.45rem 0;font-size:.9rem}
+.data-table caption{text-align:left;font-weight:750;padding:.55rem .35rem;color:var(--ink)}
+.data-table th,.data-table td{padding:.48rem .55rem}.data-table tbody th{min-width:6rem}
+.data-series-frame{position:relative;min-width:35rem}
+.data-series-frame svg{display:block;width:100%;height:auto;overflow:visible;font:12px system-ui,sans-serif;fill:#31475e}
+.data-gridline{stroke:#c4d3e2}.data-line{stroke:#15508d;stroke-width:2.6;fill:none}
+.data-point{fill:#15508d;stroke:white;stroke-width:1.3}.data-line.data-partial{stroke-dasharray:4 4}.data-point.data-partial{fill:white;stroke:#15508d;stroke-width:2}
+.data-goal{stroke:#97422b;stroke-width:1.4;stroke-dasharray:5 5}.data-goal-label{fill:#753522}
+.data-series-picks{position:absolute;display:grid;top:2%;height:94%}
+.data-series-hit{margin:0;border:0;background:transparent;border-radius:.3rem;padding:0;min-width:0;min-height:44px}
+.data-series-hit[aria-pressed=true]{background:#1759a01f;border-bottom:3px solid #1759a0}.data-series-hit:hover{background:#1759a018}
+.data-series-hit:focus-visible,.data-table-scroll:focus-visible,.data-method summary:focus-visible,.data-table-disclosure summary:focus-visible{outline:3px solid #174d83;outline-offset:-2px}
+@media(max-width:460px){.data-table caption,.data-table th,.data-table td{padding:.4rem .35rem}.data-table th{white-space:normal}}
+#termometroIndicadores .data-method{grid-column:1/-1}

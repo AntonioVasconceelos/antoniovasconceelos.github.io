@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=visao1"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=leitura1"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -92,13 +92,22 @@
   <div id="controlesGrafico" class="trend-controls noprint"></div>
   <div id="legenda" class="legend trend-legend"></div>
   <div id="grafico"></div>
+  <details class="data-method" id="auditFicha">
+    <summary>Como ler e acompanhar a auditoria</summary>
+    <dl>
+      <div><dt>Resultado</dt><dd>Percentual informado pelo BI para cada tema, setor e mês. A linha de referência é 80%.</dd></div>
+      <div><dt>Como foi calculado</dt><dd>Quando aparece “Média do recorte”, cada setor com dado tem o mesmo peso. O número de auditorias não é o número de itens avaliados. Se o BI não informar a base do percentual, ela não é estimada.</dd></div>
+      <div><dt>O que fazer</dt><dd>Escolha o mês no gráfico ou um setor no mapa. Abra as não conformidades e o 5W2H quando houver um desvio.</dd></div>
+      <div><dt>Como acompanhar</dt><dd>Compare o mesmo setor e tema no ciclo seguinte. Meses sem dado ficam em branco, não valem zero. Uma oscilação isolada não prova melhora ou piora.</dd></div>
+    </dl>
+  </details>
 </section>
 
 <section class="panel" id="resumo"><h2>Conformidade no recorte</h2><p id="notaKpi" class="sub"></p><div id="kpis" class="kpis"></div></section>
 <section class="panel" id="mapa" tabindex="-1">
   <h2>Mapa mensal por setor</h2>
   <p class="sub">Selecione uma célula para ver os três indicadores e as não conformidades daquele mês e setor. A cor usa o menor percentual disponível.</p>
-  <div class="legend"><span class="tag good">Na meta ou acima</span><span class="tag bad">Abaixo de 80%</span><span class="tag none">Sem dado</span></div>
+  <div class="legend"><span class="tag good">Na meta ou acima</span><span class="tag bad">↓ Abaixo de 80%</span><span class="tag none">Sem dado</span></div>
   <p id="coberturaMapa" class="map-coverage"></p>
   <div id="marcaMapa" class="map-marker noprint" role="status" hidden></div>
   <div class="audit-mobile-controls noprint">
@@ -192,12 +201,13 @@
 </main></div>
 <script src="./portal.js?v=visao1"></script>
 <script src="./prioridades.js?v=1"></script>
-<script src="./notificacoes.js?v=visao1"></script>
+<script src="./dados-acessiveis.js?v=1"></script>
+<script src="./notificacoes.js?v=leitura1"></script>
 <script src="./metas-planos.js?v=1"></script>
-<script src="./metas.js?v=visao1"></script>
-<script src="./comissoes.js?v=2"></script>
-<script src="./idoso.js?v=3"></script>
-<script src="./termometro.js?v=areas4"></script>
+<script src="./metas.js?v=leitura1"></script>
+<script src="./comissoes.js?v=leitura1"></script>
+<script src="./idoso.js?v=leitura1"></script>
+<script src="./termometro.js?v=leitura1"></script>
 <script>
 function makeXlsx(sheets) {
   const encoder = new TextEncoder();
@@ -337,10 +347,10 @@ function chooseCell(m,r){
  updateMapCoverage(m,r);$('resultados').replaceChildren(detailCards(m,r));$('detalhes').scrollIntoView({block:'nearest'});$('detalhes').focus({preventScroll:true});
 }
 function matrix(m){const rows=m.sectors.filter(s=>!m.sector||s===m.sector).map(s=>[s,...MONTH.map((mo,i)=>{const r=m.today(i+1,s), p=r.percentuais.filter(v=>v!==null), value=p.length?Math.min(...p):null;
- const td=e('td'),active=activeCell(m,r), marked=highlightedNc?.pairs.has(rowKey(r));const b=e('button',value===null?'—':percent(value), (value===null?'none':value<TARGET?'bad':'good')+(active?' selected-cell':'')+(marked?' nc-marked':''));
+ const td=e('td'),active=activeCell(m,r), marked=highlightedNc?.pairs.has(rowKey(r));const b=e('button',value===null?'—':(value<TARGET?'↓ ':'')+percent(value), (value===null?'none':value<TARGET?'bad':'good')+(active?' selected-cell':'')+(marked?' nc-marked':''));
  b.type='button';b.dataset.month=String(i+1);b.dataset.sector=s;b.setAttribute('aria-pressed',String(active));
  if(marked)b.append(e('span','✦','nc-mark-symbol'));
- b.setAttribute('aria-label',s+', '+mo+': '+(value===null?'sem dado':percent(value))+(marked?', ocorrência destacada':''));
+ b.setAttribute('aria-label',s+', '+mo+': '+(value===null?'sem dado':percent(value)+(value<TARGET?', abaixo da meta':', na meta ou acima'))+(marked?', ocorrência destacada':''));
  b.onclick=()=>chooseCell(m,r);td.append(b);return td})]);return table(['Setor',...MONTH.map(s=>s.slice(0,3))],rows,'matrix')}
 function detailCards(m,r){
  const out=e('div',undefined,'detail-cards-content');
@@ -348,6 +358,7 @@ function detailCards(m,r){
  const head=e('div',undefined,'detail-context');
  head.append(e('h4',r.setor),e('p',MONTH[r.mes-1]+' de '+m.j.ano+' · '+(r.auditorias===null?'Sem registro de auditoria':r.auditorias+' '+(r.auditorias===1?'auditoria registrada':'auditorias registradas'))));
  out.append(head);
+ if(r.auditorias>0)out.append(e('p','A base de itens avaliados por tópico não está nesta extração. O total informado é de auditorias, não de itens.','hint'));
  if(r.percentuais.some(v=>isPct(v)&&v<TARGET)){
    const plan=e('button','Ver plano 5W2H','notifications-annual noprint');plan.type='button';
    plan.onclick=()=>{const target=$('critica');$('mes').value=String(r.mes);$('setor').value=r.setor;analysisScope='';render();target.scrollIntoView({block:'start'});target.tabIndex=-1;target.focus({preventScroll:true});};
@@ -397,6 +408,11 @@ function chart(m,sector,indices,compact){
      svg.append(point);prev=[x,y];
    });
  }
+ const registered=actionMarks(m,sector);
+ if(registered)for(const month of [...new Set(registered.ok.map(a=>Number(a.data.slice(5,7))))]){
+   const x=xs(month-1);const line=sv('line',{x1:x,x2:x,y1:top,y2:bottom,stroke:'#61417e','stroke-width':2,'stroke-dasharray':'3 4'});
+   line.append(sv('title',{},'Ação com início registrado em '+MONTH[month-1]));svg.append(line);
+ }
  return {svg,W,H,left,right,top,bottom};
 }
 function trendMonthScope(m,sector,month){
@@ -427,9 +443,9 @@ function interactiveChart(m,sector,indices,compact){
       const name=e('td');
       if(!sector){const b=e('button',r.setor,'detail-link');b.type='button';b.onclick=()=>chooseCell(m,r);name.append(b);}
       else name.textContent=r.setor;
-      return [name,...r.percentuais.map(percent)];
+      return [name,r.auditorias??'Sem dado',...r.percentuais.map(percent)];
    });
-   const metrics=e('div',undefined,'scroll');metrics.append(table(['Setor',...CAT],rows,'trend-table'));
+   const metrics=e('div',undefined,'scroll');metrics.append(table(['Setor','Auditorias',...CAT],rows,'trend-table'));
    const prev=Array.from({length:month-1},(_,i)=>month-1-i).find(mi=>trendMonthScope(m,sector,mi).changes.some(x=>x.gap<0));
    const past=e('div',undefined,'trend-month-actions');
    if(prev){const b=e('button','Ver 5W2H de '+MONTH[prev-1],'detail-link');b.type='button';b.onclick=()=>showMonth(prev);past.append(b);}
@@ -448,11 +464,16 @@ function interactiveChart(m,sector,indices,compact){
  frame.append(svg,actions);area.append(frame);return {area,details};
 }
 function valueTable(m,sector,indices){
- const d=e('details',undefined,'trend-values'), wrap=e('div',undefined,'scroll');
- d.append(e('summary','Ver valores mensais'));
- const head=['Mês',...indices.map(i=>CAT[i])];
- const rows=MONTH.map((name,i)=>[name,...indices.map(c=>percent(monthlyValue(m,i+1,c,sector).value))]);
- wrap.append(table(head,rows,'trend-table'));d.append(wrap);return d;
+ const cols=['Mês',...indices.map(i=>CAT[i]),sector?'Auditorias registradas':'Setores com auditoria'];
+ const rows=MONTH.map((name,i)=>[name,...indices.map(c=>percent(monthlyValue(m,i+1,c,sector).value)),sector?m.today(i+1,sector).auditorias:m.sel.filter(s=>m.today(i+1,s).auditorias>0).length]);
+ return window.portalDados.table('Evolução mensal · '+(sector||'Média dos setores com dado'),cols,rows);
+}
+function actionMarks(m,sector){
+ const base=Array.isArray(m.j.acoesRegistradas)?m.j.acoesRegistradas:[];
+ const ok=base.filter(v=>typeof v?.data==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.data)&&Number(v.data.slice(0,4))===m.j.ano&&v.data.slice(5,7)>='01'&&v.data.slice(5,7)<='12'&&typeof v.titulo==='string'&&v.titulo.trim()&&(sector?v.setor===sector:!v.setor||m.sel.includes(v.setor)));
+ if(!ok.length)return null;
+ const d=window.portalDados.table('Ações com data registrada',['Data de início','Setor','Ação'],ok.map(v=>[v.data.split('-').reverse().join('/'),v.setor||'Geral',v.titulo]),'Ver ações registradas na série');
+ return {d,ok};
 }
 function trendLegend(indices){
  const goal=e('span'),dash=e('i',undefined,'goal-key');dash.setAttribute('aria-hidden','true');goal.append(dash,document.createTextNode('Meta: '+TARGET+'%'));
@@ -483,7 +504,7 @@ function trendPanel(m){
    for(const sector of m.sel){
      const card=e('article',undefined,'sector-mini'),top=e('div',undefined,'sector-mini-heading'),link=e('button','Ver setor','sector-open noprint');
      link.type='button';link.setAttribute('aria-label','Filtrar evolução: '+sector);link.onclick=()=>{$('setor').value=sector;selectedCell=null;render();$('tendencia').scrollIntoView({block:'start'});$('tituloTendencia').setAttribute('tabindex','-1');$('tituloTendencia').focus({preventScroll:true})};
-     top.append(e('h3',sector),link);const {area,details}=interactiveChart(m,sector,indices,true);card.append(top,area,details,valueTable(m,sector,indices));grid.append(card);
+     top.append(e('h3',sector),link);const {area,details}=interactiveChart(m,sector,indices,true);card.append(top,area,details,valueTable(m,sector,indices));const actions=actionMarks(m,sector);if(actions)card.append(actions.d);grid.append(card);
    }
    visual.replaceChildren(grid);return;
  }
@@ -491,6 +512,7 @@ function trendPanel(m){
  note.textContent=(sector?'Série anual de '+sector+' nos três indicadores. Lacunas indicam meses sem dado.':'Média simples dos setores com dado em cada mês. O número de setores pode variar; não é uma taxa consolidada do hospital.')+monthNote;
  const {area,details}=interactiveChart(m,sector,indices,false);area.classList.add('scroll','chart','trend-full');
  visual.replaceChildren(area,details,valueTable(m,sector,indices));
+ const actions=actionMarks(m,sector);if(actions)visual.append(actions.d);
 }
 function ncLink(m,item){
  const wrap=e('span',undefined,'nc-link-wrap'), b=e('button',item.item,'nc-link noprint');

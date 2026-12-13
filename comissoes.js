@@ -74,6 +74,7 @@
       b.append(el('strong','',String(t.S)),track,el('small','',m.slice(0,3)+(i===11?'*':'')));b.onclick=()=>choose(i,true);bars.append(b);statusEls.push(b);
     });
     scroll.append(bars);chart.append(scroll,el('p','hint','Jan–Ago: mês da reunião · Set–Dez: mês de referência · * parcial.'));
+    chart.append(window.portalDados.table('Situação das atas por mês',['Mês','Ata registrada','Sem ata registrada','Sem informação','Critério'],months.map((m,i)=>[m+(i===11?' · parcial':''),tallies[i].S,tallies[i].N,tallies[i]['-'],i<8?'Mês da reunião':'Mês de referência'])));
     ms.onchange=()=>choose(Number(ms.value));select.onchange=drawMap;
     const mapDisclosure=el('details','module-disclosure module-map-disclosure');mapDisclosure.open=!matchMedia('(max-width:650px)').matches;
     mapDisclosure.append(el('summary','','Mapa anual por comissão'),matrix);

@@ -59,15 +59,21 @@
     const evaluation=section('Resultado da avaliação');
     const results=Array.isArray(data.avaliacao)?data.avaliacao.filter(x=>x&&typeof x.rotulo==='string'):[];
     if(!results.length)evaluation.append(el('p','empty','Resultado consolidado não disponível para este recorte.'));
+    const formSample=x=>{const found=Object.entries(profiles).find(([,label])=>label.toLowerCase()===x.rotulo.toLowerCase()||(label==='Profissional'&&/^profissional da saúde$/i.test(x.rotulo)));return found?count(data.formularios?.[found[0]]):/^Hospital Family\b/i.test(x.rotulo)?count(data.formularios?.total):'—';};
     for(const x of results){
       const row=el('div','idoso-evaluation');
-      row.append(el('b','',x.rotulo));
+      row.append(el('b','',x.rotulo));const n=formSample(x);if(n!=='—')row.append(el('p','hint',n+' formulários'));
       if(Object.keys(answers).some(k=>valid(x[k],100)))row.append(bars(x),legend(x));
       else if(valid(x.percentual,100)){
         const strip=el('div','idoso-dist');const fill=el('span','idoso-sim');fill.style.flexBasis=x.percentual+'%';strip.setAttribute('aria-hidden','true');strip.append(fill);row.append(el('strong','',pct(x.percentual)),strip);
       }else row.append(el('strong','',String(x.resultado??'Não informado')));
       evaluation.append(row);
     }
+    if(results.length)evaluation.append(window.portalDados.table('Distribuição por público',['Público','Formulários','Sim','Não','Não sei'],results.map(x=>[x.rotulo,formSample(x),pct(x.sim),pct(x.nao),pct(x.naoSei)])),window.portalDados.method([
+      ['Resultado','Distribuição original das respostas aos itens por público. Não é uma nota de conformidade.'],
+      ['Como foi calculado','Formulários mostram quantas pessoas responderam em cada público. Os percentuais do quadro contam respostas aos itens, não pessoas.'],
+      ['O que fazer','Filtre os itens do formulário e abra o plano 5W2H. Em perguntas sobre discriminação, a resposta Sim é um alerta.']
+    ]));
     const breakdown=section('Resultados por item','Normalmente, “Não” e “Não sei” são sinais de atenção. Nas perguntas sobre discriminação, o alerta é “Sim” ou “Não sei”. A avaliação acima mantém a distribuição original do BI.');
     const controls=el('div','tools noprint'); const profileLabel=el('label','','Formulário');
     const profile=el('select');for(const [k,v] of [['todos','Todos'],...Object.entries(profiles)]){const option=el('option','',v);option.value=k;profile.append(option);}
