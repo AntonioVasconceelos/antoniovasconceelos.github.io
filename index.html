@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=18"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=19"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -60,6 +60,11 @@
   </div>
   <div id="prioridadesCards" aria-label="Prioridades do painel"></div>
   <p class="hint priority-note">Cada fonte tem uma cobertura diferente. O mês exibido pode variar entre os cartões.</p>
+  <section class="panel fontes-panel" aria-labelledby="fontesTitulo">
+    <h2 id="fontesTitulo">Até onde vão os dados?</h2>
+    <p class="sub">Último mês fechado com informação, períodos parciais e limites da base. Sem registro não quer dizer zero.</p>
+    <div id="fontesPainel"></div>
+  </section>
 </section>
 <div id="auditoriaModulo">
 <div class="thermo-heading audit-heading"><div><h1>Auditoria mensal dos setores</h1><p class="section-intro">Hospital Family · Conformidade e não conformidades por setor</p><p id="fonte" class="source-label module-source" hidden></p></div></div>
@@ -90,6 +95,7 @@
 <section class="panel trend-panel" id="tendencia" aria-labelledby="tituloTendencia">
   <h2 id="tituloTendencia">Evolução mensal dos setores</h2>
   <p id="notaGrafico" class="sub"></p>
+  <p id="auditAcoesStatus" class="hint"></p>
   <p class="sub noprint">Toque em um mês ou ponto do gráfico para abrir a auditoria daquele período.</p>
   <div id="controlesGrafico" class="trend-controls noprint"></div>
   <div id="legenda" class="legend trend-legend"></div>
@@ -213,6 +219,7 @@
 <script src="./portal.js?v=18"></script>
 <script src="./portal-ux.js?v=18"></script>
 <script src="./prioridades.js?v=2"></script>
+<script src="./fontes.js?v=19"></script>
 <script src="./dados-acessiveis.js?v=1"></script>
 <script src="./protocolos-acoes.js?v=2"></script>
 <script src="./protocolos.js?v=3"></script>
@@ -421,10 +428,12 @@ function chart(m,sector,indices,compact){
      svg.append(point);prev=[x,y];
    });
  }
- const registered=actionMarks(m,sector);
- if(registered)for(const month of [...new Set(registered.ok.map(a=>Number(a.data.slice(5,7))))]){
-   const x=xs(month-1);const line=sv('line',{x1:x,x2:x,y1:top,y2:bottom,stroke:'#61417e','stroke-width':2,'stroke-dasharray':'3 4'});
-   line.append(sv('title',{},'Ação com início registrado em '+MONTH[month-1]));svg.append(line);
+ const dates=registeredActions(m,sector);
+ for(const month of [...new Set(dates.map(a=>Number(a.data.slice(5,7))))]){
+   const x=xs(month-1),g=sv('g',{'class':'audit-action-mark','aria-hidden':'true','data-action-month':month});
+   g.append(sv('line',{x1:x,x2:x,y1:top+7,y2:bottom,stroke:'#715291','stroke-width':1.5,'stroke-dasharray':'3 4'}),
+     sv('path',{d:`M ${x} ${top-12} l 5 5 -5 5 -5 -5 z`,fill:'#715291',stroke:'#fff','stroke-width':1}));
+   svg.append(g);
  }
  return {svg,W,H,left,right,top,bottom};
 }
@@ -439,7 +448,7 @@ function interactiveChart(m,sector,indices,compact){
  const {svg,W,H,left,right,top,bottom}=chart(m,sector,indices,compact);
  const area=e('div',undefined,'trend-stage'), frame=e('div',undefined,'trend-frame'), actions=e('div',undefined,'trend-hotspots noprint');
  const details=e('section',undefined,'trend-month-detail noprint');
- const buttons=[];let currentMonth=0;
+ const buttons=[],dates=registeredActions(m,sector);let currentMonth=0;
  details.hidden=true;details.tabIndex=-1;details.setAttribute('aria-label','Detalhe do mês'+(sector?' · '+sector:''));
  details.id='tendencia-mes-'+encodeURIComponent(sector||'todos');
  const step=(right-left)/11;
@@ -449,7 +458,9 @@ function interactiveChart(m,sector,indices,compact){
    const local=trendMonthScope(m,sector,month), report=monthlyReading(local,month);
    currentMonth=month;
    window.portalRecorte?.set('auditoriaModulo',m.j.ano,month,sector||undefined);
-   if(sector&&drawer&&window.portalUX?.detail(detailCards(m,local.scope[0]),{title:'Evolução da auditoria',section:'auditoriaModulo',y:m.j.ano,m:month,s:sector,returnTo:()=>buttons[month-1]}))return;
+   const chron=actionList(dates.filter(a=>Number(a.data.slice(5,7))===month));
+   const exact=sector&&drawer?detailCards(m,local.scope[0]):null;if(exact&&chron)exact.prepend(chron);
+   if(exact&&window.portalUX?.detail(exact,{title:'Evolução da auditoria',section:'auditoriaModulo',y:m.j.ano,m:month,s:sector,returnTo:()=>buttons[month-1]}))return;
    for(const [i,b] of buttons.entries())b.setAttribute('aria-expanded',String(month===i+1));
    const head=e('div',undefined,'trend-month-heading'), close=e('button','Fechar detalhes','detail-link');
    head.append(e('h3',MONTH[month-1]+' de '+m.j.ano+(sector?' · '+sector:'')),close);
@@ -467,12 +478,13 @@ function interactiveChart(m,sector,indices,compact){
    if(sector){const b=e('button','Ver itens da auditoria no mapa','detail-link');b.type='button';b.onclick=()=>chooseCell(m,local.scope[0]);past.append(b);}
    const content=readingDetails(local,report);
    content.querySelector('h3')?.remove();
-   details.replaceChildren(head,metrics,sector?detailCards(m,local.scope[0]):content,past);details.hidden=false;
+   details.replaceChildren(head,metrics,sector?detailCards(m,local.scope[0]):content,past);if(chron)details.insertBefore(chron,metrics);details.hidden=false;
    details.focus({preventScroll:true});details.scrollIntoView({block:'nearest'});
  }
  for(const [i,name] of MONTH.entries()){
     const b=e('button',undefined,'trend-hit');
-    b.type='button';b.setAttribute('aria-label','Abrir '+name+' de '+m.j.ano+(sector?' · '+sector:' · todos os setores'));
+    const n=dates.filter(a=>Number(a.data.slice(5,7))===i+1).length;
+    b.type='button';b.setAttribute('aria-label','Abrir '+name+' de '+m.j.ano+(sector?' · '+sector:' · todos os setores')+(n?' · início de '+n+(n===1?' ação':' ações')+' registrado':''));
     b.title=name;b.setAttribute('aria-controls',details.id);b.setAttribute('aria-expanded','false');b.onclick=()=>showMonth(i+1,true);
     buttons.push(b);actions.append(b);
  }
@@ -483,12 +495,27 @@ function valueTable(m,sector,indices){
  const rows=MONTH.map((name,i)=>[name,...indices.map(c=>percent(monthlyValue(m,i+1,c,sector).value)),sector?m.today(i+1,sector).auditorias:m.sel.filter(s=>m.today(i+1,s).auditorias>0).length]);
  return window.portalDados.table('Evolução mensal · '+(sector||'Média dos setores com dado'),cols,rows);
 }
-function actionMarks(m,sector){
+const actionClock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+function registeredActions(m,sector){
  const base=Array.isArray(m.j.acoesRegistradas)?m.j.acoesRegistradas:[];
- const ok=base.filter(v=>typeof v?.data==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.data)&&Number(v.data.slice(0,4))===m.j.ano&&v.data.slice(5,7)>='01'&&v.data.slice(5,7)<='12'&&typeof v.titulo==='string'&&v.titulo.trim()&&(sector?v.setor===sector:!v.setor||m.sel.includes(v.setor)));
- if(!ok.length)return null;
- const d=window.portalDados.table('Ações com data registrada',['Data de início','Setor','Ação'],ok.map(v=>[v.data.split('-').reverse().join('/'),v.setor||'Geral',v.titulo]),'Ver ações registradas na série');
- return {d,ok};
+ const parts=actionClock.formatToParts(new Date()),today=['year','month','day'].map(k=>parts.find(x=>x.type===k)?.value).join('-');
+ const seen=new Set();
+ return base.filter(v=>{
+   if(typeof v?.data!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v.data)||Number(v.data.slice(0,4))!==m.j.ano||v.data>today||typeof v.titulo!=='string'||!v.titulo.trim()||v.titulo.length>300)return false;
+   const d=new Date(v.data+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==v.data)return false;
+   const relevant=sector?(v.setor===sector||!v.setor):(!v.setor||m.sel.includes(v.setor));if(!relevant)return false;
+   const key=JSON.stringify([v.data,v.setor||'',v.titulo.trim()]);if(seen.has(key))return false;seen.add(key);return true;
+ }).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,200);
+}
+function actionList(actions){
+ if(!actions.length)return null;
+ const box=e('section',undefined,'audit-action-list');box.append(e('h4','Ações com início registrado'));
+ const ul=e('ul');for(const a of actions)ul.append(e('li',a.data.split('-').reverse().join('/')+' · '+(a.setor||'Geral')+' · '+a.titulo));
+ box.append(ul,e('p','A anotação ajuda a ler a sequência no tempo. Ela não comprova que a ação causou uma mudança no resultado.','hint'));return box;
+}
+function actionMarks(m,sector){
+ const ok=registeredActions(m,sector);if(!ok.length)return null;
+ return {ok,d:window.portalDados.table('Ações com data de início registrada',['Data de início','Setor','Ação'],ok.map(v=>[v.data.split('-').reverse().join('/'),v.setor||'Geral',v.titulo]),'Ver ações registradas na série')};
 }
 function trendLegend(indices){
  const goal=e('span'),dash=e('i',undefined,'goal-key');dash.setAttribute('aria-hidden','true');goal.append(dash,document.createTextNode('Meta: '+TARGET+'%'));
@@ -512,6 +539,8 @@ function trendPanel(m){
      indicator.append(pick);ctr.append(indicator);
    }
  }
+ const dated=registeredActions(m,m.sector||'');
+ $('auditAcoesStatus').textContent=dated.length?'◆ Início registrado. Toque no mês marcado para ver as ações e suas datas.':'Sem ações com data de início registrada para este recorte. O painel não marca prazos ou propostas como ações iniciadas.';
  legend.replaceChildren(...trendLegend(indices));
  if(mode==='sector'){
    note.textContent='Um gráfico por setor, na mesma escala de 0% a 100%. Meses sem dado aparecem como lacunas, não como zero.'+monthNote;
@@ -734,6 +763,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=recorte1" defer></script>
+</script><script src="./entrada-senha.js?v=19" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

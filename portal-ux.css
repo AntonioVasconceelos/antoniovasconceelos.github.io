@@ -45,3 +45,15 @@ body.ux-drawer-open{overflow:hidden}
  .ux-drawer{inset:auto 0 0 0;margin:auto 0 0;width:100%;height:auto;max-height:85vh;max-height:85dvh;border-radius:16px 16px 0 0}
 }
 @media print{.ux-toolbar,.ux-drawer{display:none!important}}
+
+.fontes-panel{margin-top:1rem}
+.fontes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.65rem}
+.fontes-card{border:1px solid #d1e0ee;background:#f7fbff;border-radius:.7rem;padding:.65rem .75rem;overflow-wrap:anywhere}
+.fontes-card h3{margin:0;font-size:1rem}.fontes-card a{color:#153e68;text-underline-offset:.13em}
+.fontes-card ul{margin:.35rem 0;padding-left:1.18rem;font-size:.86rem}
+.fontes-card .hint,.fontes-date{font-size:.81rem;margin:.35rem 0 0}.fontes-date{font-weight:700}
+.fontes-parcial{color:#73490c;font-weight:700}
+.audit-action-mark{pointer-events:none}
+.audit-action-list{border:1px solid #d5c7e4;background:#faf7fe;border-radius:.6rem;padding:.6rem .75rem;margin-bottom:.65rem;color:#493261}
+.audit-action-list h4,.audit-action-list ul{margin:.15rem 0 .35rem}
+.audit-action-list ul{padding-left:1.15rem}

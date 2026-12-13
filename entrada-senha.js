@@ -80,7 +80,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalRecorte?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -102,7 +102,7 @@
     try{
       const [report,follow]=await Promise.all([request(endpoint('2026',token),{method:'GET'}),request(endpoint('seguimento2026',token),{method:'GET'}).catch(()=>null)]);
       if(!current())return;
-      if(!report.response.ok){window.portalProtocolos?.error();return;}
+      if(!report.response.ok){window.portalProtocolos?.error();window.portalFontes?.error("proto");return;}
       const authorized=follow?.response.ok===true;
       const save=async(key,value)=>{
         if(!current()||!window.portalAcoesProtocolos?.allows(key))throw Error('Recorte indisponível');
@@ -113,8 +113,8 @@
         const r=await request(endpoint('seguimento2026/'+encodeURIComponent(key),signed),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
         if(!current()||!r.response.ok||!Object.keys(max).every(k=>r.body?.[k]===p[k]))throw Error('Não confirmado');
       };
-      window.portalProtocolos?.show(report.body,authorized?(follow.body??{}):null,authorized?save:null);
-    }catch{if(current())window.portalProtocolos?.error();}
+      window.portalFontes?.show("proto",report.body);window.portalProtocolos?.show(report.body,authorized?(follow.body??{}):null,authorized?save:null);
+    }catch{if(current()){window.portalProtocolos?.error();window.portalFontes?.error("proto");}}
   }
   async function loadComissoes(token,session){
     try{
@@ -122,9 +122,9 @@
       endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
-      if(result.response.ok){window.portalComissoes?.show(result.body);window.portalPrioridades?.com(result.body);}
-      else {window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');}
-    }catch{if(session===thermSession){window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');}}
+      if(result.response.ok){window.portalComissoes?.show(result.body);window.portalPrioridades?.com(result.body);window.portalFontes?.show("com",result.body);}
+      else {window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');window.portalFontes?.error('com');}
+    }catch{if(session===thermSession){window.portalComissoes?.error();window.portalPrioridades?.unavailable('com');window.portalFontes?.error('com');}}
   }
   async function loadIdoso(token,session){
     try{
@@ -132,9 +132,9 @@
       endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
-      if(result.response.ok)window.portalIdoso?.show(result.body);
-      else window.portalIdoso?.error();
-    }catch{if(session===thermSession)window.portalIdoso?.error();}
+      if(result.response.ok){window.portalIdoso?.show(result.body);window.portalFontes?.show("idoso",result.body);}
+      else {window.portalIdoso?.error();window.portalFontes?.error("idoso");}
+    }catch{if(session===thermSession){window.portalIdoso?.error();window.portalFontes?.error("idoso");}}
   }
   async function loadThermometer(token, session){
     try{
@@ -142,9 +142,9 @@
       endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
       const result=await request(endpoint,{method:'GET'});
       if(session!==thermSession)return;
-      if(result.response.ok)window.portalTermometro?.show(result.body);
-      else window.portalTermometro?.error();
-    }catch{if(session===thermSession)window.portalTermometro?.error();}
+      if(result.response.ok){window.portalTermometro?.show(result.body);window.portalFontes?.show("termo",result.body);}
+      else {window.portalTermometro?.error();window.portalFontes?.error("termo");}
+    }catch{if(session===thermSession){window.portalTermometro?.error();window.portalFontes?.error("termo");}}
   }
   async function loadNotifications(token, session){
     try{
@@ -155,7 +155,7 @@
       };
       const [result,extra]=await Promise.all([read('2026'),read('complemento2026').catch(()=>null)]);
       if(session!==thermSession)return;
-      if(!result.response.ok){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');return;}
+      if(!result.response.ok){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');window.portalFontes?.error('notif');return;}
       const baseData=result.body, add=extra?.response.ok?extra.body:null;
       if(Array.isArray(baseData?.periodos)&&add?.ano===baseData.ano&&add.unidade===baseData.unidade&&Array.isArray(add.periodos)){
         const additions=new Map(add.periodos.map(p=>[p?.mes,p]));
@@ -165,9 +165,9 @@
           return {...p, ...(Array.isArray(naoClinica)?{naoClinica}:{}), ...(Array.isArray(tecnicaOcupacional)?{tecnicaOcupacional}:{}),
             prazosAnalise,semCategorias:[...(p.semCategorias||[]),...(Array.isArray(v.semCategorias)?v.semCategorias:[])]};
         });
-        const merged={...baseData,periodos:periods};window.portalNotificacoes?.show(merged);window.portalPrioridades?.notif(merged);
-      }else{window.portalNotificacoes?.show(baseData);window.portalPrioridades?.notif(baseData);}
-    }catch{if(session===thermSession){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');}}
+        const merged={...baseData,periodos:periods};window.portalNotificacoes?.show(merged);window.portalPrioridades?.notif(merged);window.portalFontes?.show("notif",merged);
+      }else{window.portalNotificacoes?.show(baseData);window.portalPrioridades?.notif(baseData);window.portalFontes?.show("notif",baseData);}
+    }catch{if(session===thermSession){window.portalNotificacoes?.error();window.portalPrioridades?.unavailable('notif');window.portalFontes?.error('notif');}}
   }
   async function loadMetas(token, session){
     try{
@@ -178,11 +178,11 @@
       };
       const [result,extra]=await Promise.all([read('2026'),read('setores2026').catch(()=>null)]);
       if(session!==thermSession)return;
-      if(!result.response.ok){window.portalMetas?.error();return;}
+      if(!result.response.ok){window.portalMetas?.error();window.portalFontes?.error("metas");return;}
       const original=result.body, rec=extra?.response.ok?extra.body:null;
       const setores=rec&&rec.ano===original?.ano&&rec.unidade===original?.unidade?rec:null;
-      window.portalMetas?.show(original&&setores?{...original,setores}:original);
-    }catch{if(session===thermSession)window.portalMetas?.error();}
+      window.portalMetas?.show(original&&setores?{...original,setores}:original);window.portalFontes?.show("metas",original);
+    }catch{if(session===thermSession){window.portalMetas?.error();window.portalFontes?.error("metas");}}
   }
   async function loadMetasPlanos(credentials,session){
     const validSession=()=>session===thermSession;
@@ -271,6 +271,7 @@
       datasets.clear();for(const [year,data] of received)datasets.set(year,data);
       dates=nextDates;refreshYears();source();
       window.portalPrioridades?.reset();const priorityYear=Math.max(...received.keys());window.portalPrioridades?.audit(received.get(priorityYear),dates.get(priorityYear));
+      window.portalFontes?.reset();window.portalFontes?.show("audit",received.get(priorityYear),dates.get(priorityYear));
       email=validEmail(signed.body.email)?signed.body.email:account;
       rememberVerified(email);emailField.value='';accountMode(false);linkAccount.hidden=true;
       ui('dashboard').hidden=false;ui('indicePainel').hidden=false;
