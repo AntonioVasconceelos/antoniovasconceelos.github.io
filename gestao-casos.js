@@ -32,7 +32,7 @@
  }
  function item(c){
    const card=el('details',null,'g1-case panel'),sum=el('summary');
-   sum.append(el('strong','Atendimento '+c.n),el('span',[c.iniciais?'Iniciais: '+c.iniciais:null,'Hospital Family',c.data?'Solicitado em '+dateFor(c.data):'Data da solicitação não informada',c.situacao].filter(Boolean).join(' · ')));
+   sum.append(el('strong','Atendimento '+c.n),el('span',[c.iniciais?'Iniciais: '+c.iniciais:null,'Hospital Family',c.data?'Solicitado em '+dateFor(c.data):'Data da solicitação não informada'].filter(Boolean).join(' · ')));
    const body=el('div',null,'g1-case-detail');
    const relato=fold('Caso',c.caso);relato.open=true;body.append(relato);
    if(c.acoes.length){
