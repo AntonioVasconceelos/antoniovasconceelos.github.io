@@ -32,3 +32,17 @@
 .protocolos-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:650px){.protocolos-menu{grid-template-columns:repeat(4,minmax(0,1fr))}.protocolos-fields{grid-template-columns:minmax(9rem,1fr) minmax(0,2fr)}.protocolos-month-buttons{grid-template-columns:repeat(12,minmax(0,1fr))}}
 @media print{.protocolos-menu,.protocolos-fields,.protocolos-month-buttons{display:none!important}.protocolos-chart-wrap svg{min-width:0}.protocolos-metric{break-inside:avoid}}
+.proto-top-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem;margin:.65rem 0}
+.proto-top-grid h3{font-size:.92rem}
+.proto-top-grid strong{font-size:clamp(1.15rem,4vw,1.95rem)}
+.proto-warning{background:#fff2e1;color:#63310b;padding:.65rem .75rem;border-left:4px solid #a75a14;border-radius:.35rem;margin:.55rem 0}
+.proto-warning p{margin:.22rem 0 0}
+#protocolosPlanos{scroll-margin-top:1.1rem}
+.proto-plan-months{display:flex;gap:.5rem;flex-wrap:wrap}
+.proto-plan-months button{min-height:44px}
+.proto-follow-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem .8rem;margin:.55rem 0}
+.proto-follow-form label:has(textarea),.proto-follow-status{grid-column:1/-1}
+.proto-follow-form :is(input,textarea,select){width:100%;min-height:44px;box-sizing:border-box;padding:.45rem;border:1px solid #9eb6ce;border-radius:.4rem;background:white;font:inherit;color:inherit}
+.proto-follow-form textarea{resize:vertical}
+.proto-follow-form button{min-height:44px;justify-self:start}
+.proto-follow-status{margin:.1rem 0;color:var(--muted)}

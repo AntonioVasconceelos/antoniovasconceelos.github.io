@@ -217,7 +217,13 @@
       title.append(sect);
     }
     const charts = proto?.metrics.get(metricKey);
-    const children = charts ? [title, yearChart(proto, charts)] : [title];
+    const additions = window.portalAcoesProtocolos?.blocks(active,filter,proto,m=>{
+      filter=m;monthsCtl.value=String(m);draw();
+      const follow=document.getElementById('protocolosPlanos');if(follow){follow.tabIndex=-1;follow.focus({preventScroll:true});follow.scrollIntoView({block:'start'});}
+    })||[];
+    const children = additions.length
+      ? charts?[...additions,yearChart(proto,charts),title]:[...additions,title]
+      : charts?[title,yearChart(proto,charts)]:[title];
     if (proto?.notes.length) {
       const info = el('details', null, 'protocolos-notes');
       info.append(el('summary','Como ler os dados'));
@@ -228,7 +234,7 @@
   function render() {
     const proto = data.get(active);
     for (const b of menu.children) b.setAttribute('aria-pressed',String(b.dataset.protocolo===active));
-    heading.textContent = proto?.ref ? 'Fonte: Power BI · ' + proto.ref : '';
+    heading.textContent = proto?.ref ? 'Fonte: ' + (/^Power BI\b/i.test(proto.ref)?proto.ref:'Power BI · '+proto.ref) : '';
     heading.hidden = !proto?.ref;
     for (const [i,o] of [...monthsCtl.options].entries()) {
       o.textContent = i === 0 ? 'Ano inteiro' : months[i-1];
@@ -243,11 +249,12 @@
     metricCtl.value = metricKey;
     draw();
   }
-  function setStatus(text) { data = null; target.hidden = true; target.replaceChildren(); sourceStatus.textContent = text; sourceStatus.hidden = false; }
-  function show(input) {
+  function setStatus(text) { window.portalAcoesProtocolos?.setContext(null,null);data = null; target.hidden = true; target.replaceChildren(); sourceStatus.textContent = text; sourceStatus.hidden = false; }
+  function show(input,records,save) {
     if (!input || input.ano !== 2026 || input.unidade !== 'Hospital Family' || !input.protocolos || typeof input.protocolos !== 'object') {
       setStatus('Dados verificados dos protocolos clínicos ainda não estão disponíveis.'); return;
     }
+    window.portalAcoesProtocolos?.setContext(records,save);
     data = shape(input);
     active = catalog.find(([key]) => [...(data.get(key)?.periods.values() || [])].some(p => !p.semDado && p.groups.length))?.[0] || 'sepse';
     filter = 0; metricKey = ''; sourceStatus.hidden = true; target.hidden = false; mount(); render();

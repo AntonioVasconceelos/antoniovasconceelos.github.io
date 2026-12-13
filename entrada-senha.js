@@ -85,15 +85,36 @@
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
   }
-  async function loadProtocolos(token,session){
+  async function loadProtocolos(credentials,session){
+    let token=credentials.idToken,refresh=credentials.refreshToken;
+    let expiry=Date.now()+Math.max(0,(Number(credentials.expiresIn)||3600)-90)*1000;
+    const current=()=>session===thermSession;
+    function endpoint(leaf,t){const url=new URL('/auditoria/protocolos/'+leaf+'.json',base);url.searchParams.set('auth',t);url.searchParams.set('timeout','8s');return url;}
+    async function validToken(){
+      if(Date.now()<expiry)return token;
+      if(!refresh)throw Error('Sessão expirada');
+      const r=await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh}).toString()});
+      if(!current()||!r.response.ok||!r.body?.id_token)throw Error('Sessão expirada');
+      token=r.body.id_token;refresh=r.body.refresh_token||refresh;
+      expiry=Date.now()+Math.max(0,(Number(r.body.expires_in)||3600)-90)*1000;
+      return token;
+    }
     try{
-      const endpoint=new URL('/auditoria/protocolos/2026.json',base);
-      endpoint.searchParams.set('auth',token);endpoint.searchParams.set('timeout','8s');
-      const result=await request(endpoint,{method:'GET'});
-      if(session!==thermSession)return;
-      if(result.response.ok)window.portalProtocolos?.show(result.body);
-      else window.portalProtocolos?.error();
-    }catch{if(session===thermSession)window.portalProtocolos?.error();}
+      const [report,follow]=await Promise.all([request(endpoint('2026',token),{method:'GET'}),request(endpoint('seguimento2026',token),{method:'GET'}).catch(()=>null)]);
+      if(!current())return;
+      if(!report.response.ok){window.portalProtocolos?.error();return;}
+      const authorized=follow?.response.ok===true;
+      const save=async(key,value)=>{
+        if(!current()||!window.portalAcoesProtocolos?.allows(key))throw Error('Recorte indisponível');
+        const max={responsavel:120,prazo:10,reavaliacao:10,resultado:2000,decisao:12};
+        if(!value||!Object.entries(max).every(([k,n])=>typeof value[k]==='string'&&value[k].length<=n)||!['pendente','manter','ajustar','encerrar'].includes(value.decisao))throw Error('Revise os campos');
+        const signed=await validToken();if(!current())throw Error('Sessão encerrada');
+        const p=Object.fromEntries(Object.keys(max).map(k=>[k,value[k]]));
+        const r=await request(endpoint('seguimento2026/'+encodeURIComponent(key),signed),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+        if(!current()||!r.response.ok||!Object.keys(max).every(k=>r.body?.[k]===p[k]))throw Error('Não confirmado');
+      };
+      window.portalProtocolos?.show(report.body,authorized?follow.body:null,authorized?save:null);
+    }catch{if(current())window.portalProtocolos?.error();}
   }
   async function loadComissoes(token,session){
     try{
@@ -262,7 +283,7 @@
       void loadMetas(signed.body.idToken,session);
       void loadIdoso(signed.body.idToken,session);
       void loadComissoes(signed.body.idToken,session);
-      void loadProtocolos(signed.body.idToken,session);
+      void loadProtocolos(signed.body,session);
       void loadMetasPlanos(signed.body,session);
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
       status('');
