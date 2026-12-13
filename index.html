@@ -12,7 +12,7 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
-</style><link rel="stylesheet" href="./portal.css?v=leitura1"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
+</style><link rel="stylesheet" href="./portal.css?v=recorte1"><link rel="stylesheet" href="./protocolos.css?v=2"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
   <div class="brand-title-block"><p class="kicker">Consultoria de Práticas Assistenciais</p><p class="portal-brand">Painel de indicadores</p><p class="brand-unit">Hospital Family <span aria-hidden="true">·</span> Gestão da qualidade</p></div>
@@ -51,12 +51,13 @@
   <p id="acessoStatus" class="hint" role="status" aria-live="polite"></p>
 </section>
 <div id="dashboard" hidden>
+<p id="recorteCompartilhado" class="recorte-compartilhado noprint" role="status" hidden></p>
 <section id="visaoGeral" aria-labelledby="prioridades-titulo" hidden>
   <div class="thermo-heading priority-heading">
     <div><h1 id="prioridades-titulo">Visão geral</h1><p class="section-intro">Hospital Family · Prioridades do último mês fechado disponível por fonte</p></div>
     <button id="sairVisao" type="button" class="quiet-action noprint">Sair</button>
   </div>
-  <div id="prioridadesCards" class="priority-grid" aria-label="Prioridades do painel"></div>
+  <div id="prioridadesCards" aria-label="Prioridades do painel"></div>
   <p class="hint priority-note">Cada fonte tem uma cobertura diferente. O mês exibido pode variar entre os cartões.</p>
 </section>
 <div id="auditoriaModulo">
@@ -207,14 +208,15 @@
 </section>
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
-<script src="./portal.js?v=protocolos1"></script>
-<script src="./prioridades.js?v=1"></script>
+<script src="./recorte.js?v=1"></script>
+<script src="./portal.js?v=recorte1"></script>
+<script src="./prioridades.js?v=2"></script>
 <script src="./dados-acessiveis.js?v=1"></script>
-<script src="./protocolos-acoes.js?v=1"></script>
-<script src="./protocolos.js?v=2"></script>
-<script src="./notificacoes.js?v=leitura1"></script>
-<script src="./metas-planos.js?v=1"></script>
-<script src="./metas.js?v=leitura1"></script>
+<script src="./protocolos-acoes.js?v=2"></script>
+<script src="./protocolos.js?v=3"></script>
+<script src="./notificacoes.js?v=recorte1"></script>
+<script src="./metas-planos.js?v=2"></script>
+<script src="./metas.js?v=recorte1"></script>
 <script src="./comissoes.js?v=leitura1"></script>
 <script src="./idoso.js?v=leitura1"></script>
 <script src="./termometro.js?v=leitura1"></script>
@@ -316,7 +318,7 @@ function renderMobile(m){
  const select=$('auditMobileMonth'),root=$('auditMobileCards'),key=m.j.ano+'|'+m.sector+'|'+m.month;
  if(key!==mobileScope){mobileScope=key;mobileMonth=m.month||Math.max(1,...m.annual.filter(r=>r.percentuais.some(isPct)).map(r=>r.mes));}
  option(select,MONTH.map((v,i)=>[i+1,v]),mobileMonth);
- select.onchange=()=>{mobileMonth=Number(select.value);if(!m.month){$('mes').value=String(mobileMonth);selectedCell=null;render();$('auditMobileMonth').focus({preventScroll:true});}else if(m.month!==mobileMonth){$('mes').value=String(mobileMonth);selectedCell=null;render();$('auditMobileMonth').focus({preventScroll:true});}};
+ select.onchange=()=>{mobileMonth=Number(select.value);if(!m.month){$('mes').value=String(mobileMonth);selectedCell=null;render();window.portalRecorte?.capture('auditoriaModulo');$('auditMobileMonth').focus({preventScroll:true});}else if(m.month!==mobileMonth){$('mes').value=String(mobileMonth);selectedCell=null;render();window.portalRecorte?.capture('auditoriaModulo');$('auditMobileMonth').focus({preventScroll:true});}};
  root.replaceChildren(...m.sel.map(sector=>{
    const r=m.today(mobileMonth,sector),below=r.percentuais.filter(v=>isPct(v)&&v<TARGET).length;
    const b=e('button',undefined,'mobile-sector');b.type='button';b.dataset.sector=sector;b.dataset.month=String(mobileMonth);
@@ -348,6 +350,7 @@ function locateNc(m,item){highlightedNc=item;renderMap(m);$('mapa').scrollIntoVi
 function activeCell(m,r){return selectedCell?.year===m.j.ano&&selectedCell.sector===r.setor&&selectedCell.month===r.mes}
 function chooseCell(m,r){
  selectedCell={year:m.j.ano,sector:r.setor,month:r.mes};
+ window.portalRecorte?.set('auditoriaModulo',m.j.ano,r.mes,r.setor);
  if(r.mes!==mobileMonth){mobileMonth=r.mes;renderMobile(m);}
  const grid=$('mapa').querySelectorAll('button[data-month][aria-pressed]');
  for(const btn of grid){
@@ -364,16 +367,11 @@ function matrix(m){const rows=m.sectors.filter(s=>!m.sector||s===m.sector).map(s
  b.onclick=()=>chooseCell(m,r);td.append(b);return td})]);return table(['Setor',...MONTH.map(s=>s.slice(0,3))],rows,'matrix')}
 function detailCards(m,r){
  const out=e('div',undefined,'detail-cards-content');
- if(!r){out.append(e('p','Selecione um mês na linha de um setor para abrir o detalhe. Os filtros e as exportações não mudam.','detail-placeholder'));return out}
+ if(!r){out.append(e('p','Selecione um mês na linha de um setor. O detalhe abre aqui e o período segue para as outras abas; os filtros desta tela e das exportações só mudam se você os ajustar.','detail-placeholder'));return out}
  const head=e('div',undefined,'detail-context');
  head.append(e('h4',r.setor),e('p',MONTH[r.mes-1]+' de '+m.j.ano+' · '+(r.auditorias===null?'Sem registro de auditoria':r.auditorias+' '+(r.auditorias===1?'auditoria registrada':'auditorias registradas'))));
  out.append(head);
  if(r.auditorias>0)out.append(e('p','A base de itens avaliados por tópico não está nesta extração. O total informado é de auditorias, não de itens.','hint'));
- if(r.percentuais.some(v=>isPct(v)&&v<TARGET)){
-   const plan=e('button','Ver plano 5W2H','notifications-annual noprint');plan.type='button';
-   plan.onclick=()=>{const target=$('critica');$('mes').value=String(r.mes);$('setor').value=r.setor;analysisScope='';render();target.scrollIntoView({block:'start'});target.tabIndex=-1;target.focus({preventScroll:true});};
-   out.append(plan);
- }
  const grid=e('div',undefined,'detail-card-grid');
  for(const [i,name] of CAT.entries()){
    const v=r.percentuais[i], items=r.naoConformidades.filter(n=>n.categoria===name).sort((a,b)=>b.naoConforme-a.naoConforme||a.item.localeCompare(b.item,'pt-BR'));
@@ -383,6 +381,7 @@ function detailCards(m,r){
    if(gap!==null)card.append(e('p',(gap===0?'Na meta':pp(gap)+' da meta')+' · '+deltaText(previousDelta(m,r,i)), 'topic-note'));
    if(items.length){const list=e('ul',undefined,'topic-items');for(const n of items){const item=e('li');item.append(e('span',n.item),e('strong',percent(n.naoConforme)));list.append(item)}card.append(e('p','Itens não conformes','topic-items-label'),list);}
    else card.append(e('p',v===null&&!r.auditorias?'Sem registro neste tópico.':'Nenhum item não conforme registrado neste tópico.','topic-note'));
+   if(gap!==null&&gap<0)card.append(actionDetails({r,i,value:v,gap,delta:previousDelta(m,r,i)}));
    grid.append(card);
  }
  out.append(grid);return out;
@@ -445,6 +444,7 @@ function interactiveChart(m,sector,indices,compact){
  function showMonth(month){
    const local=trendMonthScope(m,sector,month), report=monthlyReading(local,month);
    currentMonth=month;
+   window.portalRecorte?.set('auditoriaModulo',m.j.ano,month,sector||undefined);
    for(const [i,b] of buttons.entries())b.setAttribute('aria-expanded',String(month===i+1));
    const head=e('div',undefined,'trend-month-heading'), close=e('button','Fechar detalhes','detail-link');
    head.append(e('h3',MONTH[month-1]+' de '+m.j.ano+(sector?' · '+sector:'')),close);
@@ -462,7 +462,7 @@ function interactiveChart(m,sector,indices,compact){
    if(sector){const b=e('button','Ver itens da auditoria no mapa','detail-link');b.type='button';b.onclick=()=>chooseCell(m,local.scope[0]);past.append(b);}
    const content=readingDetails(local,report);
    content.querySelector('h3')?.remove();
-   details.replaceChildren(head,metrics,content,past);details.hidden=false;
+   details.replaceChildren(head,metrics,sector?detailCards(m,local.scope[0]):content,past);details.hidden=false;
    details.focus({preventScroll:true});details.scrollIntoView({block:'nearest'});
  }
  for(const [i,name] of MONTH.entries()){
@@ -513,7 +513,7 @@ function trendPanel(m){
    const grid=e('div',undefined,'sector-trends');
    for(const sector of m.sel){
      const card=e('article',undefined,'sector-mini'),top=e('div',undefined,'sector-mini-heading'),link=e('button','Ver setor','sector-open noprint');
-     link.type='button';link.setAttribute('aria-label','Filtrar evolução: '+sector);link.onclick=()=>{$('setor').value=sector;selectedCell=null;render();$('tendencia').scrollIntoView({block:'start'});$('tituloTendencia').setAttribute('tabindex','-1');$('tituloTendencia').focus({preventScroll:true})};
+     link.type='button';link.setAttribute('aria-label','Filtrar evolução: '+sector);link.onclick=()=>{$('setor').value=sector;selectedCell=null;render();window.portalRecorte?.capture('auditoriaModulo');$('tendencia').scrollIntoView({block:'start'});$('tituloTendencia').setAttribute('tabindex','-1');$('tituloTendencia').focus({preventScroll:true})};
      top.append(e('h3',sector),link);const {area,details}=interactiveChart(m,sector,indices,true);card.append(top,area,details,valueTable(m,sector,indices));const actions=actionMarks(m,sector);if(actions)card.append(actions.d);grid.append(card);
    }
    visual.replaceChildren(grid);return;
@@ -704,11 +704,11 @@ function render(){const m=model();if(!m)return;
  $('analise').replaceChildren(critical(m));$('ranking').replaceChildren(nonconformityRanking(m));
  $('resultados').replaceChildren(detailCards(m,selectedCell?m.today(selectedCell.month,selectedCell.sector):null));
 }
-function refreshYears(){const years=[...datasets.keys()].sort((a,b)=>b-a);option($('ano'),years.map(y=>[y,y]),years[0]);option($('mes'),[[0,'Todos os meses'],...MONTH.map((mo,i)=>[i+1,mo])],0);refreshSectors()}
+function refreshYears(){const years=[...datasets.keys()].sort((a,b)=>b-a);option($('ano'),years.map(y=>[y,y]),years[0]);option($('mes'),[[0,'Todos os meses'],...MONTH.map((mo,i)=>[i+1,mo])],0);refreshSectors();window.portalRecorte?.ready('auditoriaModulo')}
 function refreshSectors(){const m=model();if(!m)return;option($('setor'),[['','Todos os setores'],...m.sectors.map(s=>[s,s])],'');render()}
 async function importFiles(files){const wrong=[];let count=0;for(const f of files){try{if(f.size>4_000_000)throw Error();const j=JSON.parse(await f.text());if(!valid(j))throw Error();datasets.set(j.ano,j);count++}catch{wrong.push(f.name)}}if(count)refreshYears();$('saida').textContent=(count?count+' arquivo(s) lido(s) neste navegador. ':'')+(wrong.length?'Arquivo(s) inválido(s): '+wrong.join(', ')+'.':'Selecione ano, mês e setor para gerar o relatório.')}
 $('arquivos').onchange=async()=>{await importFiles(Array.from($('arquivos').files));$('arquivos').value=''};
-$('ano').onchange=()=>{$('mes').value='0';refreshSectors()};$('mes').onchange=()=>{selectedCell=null;render()};$('setor').onchange=()=>{selectedCell=null;render()};
+$('ano').onchange=()=>{$('mes').value='0';refreshSectors();window.portalRecorte?.set('auditoriaModulo',Number($('ano').value),0,'')};$('mes').onchange=()=>{selectedCell=null;render()};$('setor').onchange=()=>{selectedCell=null;render()};
 function filename(m){return 'Auditoria_'+m.j.ano+(m.month?'_'+String(m.month).padStart(2,'0'):'')+(m.sector?'_'+m.sector.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_'):'')}
 function excelRows(m){const rowPct=v=>v===null?null:v;return [
  {name:'Resultados',rows:[['Ano','Mês','Setor','Auditorias','Gerais (%)','Carro de parada (%)','Cultura de segurança (%)'],...m.scope.map(r=>[m.j.ano,MONTH[r.mes-1],r.setor,r.auditorias,...r.percentuais.map(rowPct)])]},
@@ -729,6 +729,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=protocolos2" defer></script>
+</script><script src="./entrada-senha.js?v=recorte1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 

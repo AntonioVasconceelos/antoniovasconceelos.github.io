@@ -80,7 +80,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRecorte?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -113,7 +113,7 @@
         const r=await request(endpoint('seguimento2026/'+encodeURIComponent(key),signed),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
         if(!current()||!r.response.ok||!Object.keys(max).every(k=>r.body?.[k]===p[k]))throw Error('Não confirmado');
       };
-      window.portalProtocolos?.show(report.body,authorized?follow.body:null,authorized?save:null);
+      window.portalProtocolos?.show(report.body,authorized?(follow.body??{}):null,authorized?save:null);
     }catch{if(current())window.portalProtocolos?.error();}
   }
   async function loadComissoes(token,session){

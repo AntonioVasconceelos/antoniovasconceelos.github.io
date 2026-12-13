@@ -101,7 +101,7 @@
    panel.append(make('h2','Percentual fora do prazo por mês'),make('p','Só notificações em análise. A linha pontilhada e o ponto vazado indicam período parcial; lacunas indicam valor não informado.','sub'));
    const points=months.map((name,i)=>({name,short:name.slice(0,3)+(data.mesParcial===i+1?'*':''),value:data.periodos.find(x=>x.mes===i+1)?.prazosAnalise?.fora,partial:data.mesParcial===i+1,selected:month===i+1}));
    const series=window.portalDados.series({title:'Notificações em análise fora do prazo',metric:'Fora do prazo',points,onPick:i=>{
-     const left=series.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);render();
+     const left=series.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);window.portalRecorte?.capture('notificacoes');render();
      const next=output.querySelector('.deadline-trend');if(next){next.querySelector('.data-series-scroll').scrollLeft=left;next.querySelector('[data-point="'+i+'"]')?.focus({preventScroll:true});}
    }});
    panel.append(series,window.portalDados.method([
@@ -113,7 +113,7 @@
  }
  function pickPeriod(m){
    const current=output.querySelector('.notifications-month-scroll')?.scrollLeft??0;
-   filter.value=String(m);render();
+   filter.value=String(m);window.portalRecorte?.capture('notificacoes');render();
    const scroll=output.querySelector('.notifications-month-scroll');if(scroll)scroll.scrollLeft=current;
    const target=m?output.querySelector('.notifications-month[data-month="'+m+'"]'):output.querySelector('.notifications-annual');target?.focus({preventScroll:true});
  }
@@ -161,7 +161,7 @@
  function show(incoming){
    if(incoming===null){clear('Os dados de notificações de 2026 ainda não foram disponibilizados nesta seção.');return;}
    if(!valid(incoming)){clear('Os dados recebidos não correspondem ao formato de notificações de 2026 do Hospital Family.');return;}
-   data=incoming;active='resumo';seriesSelections.clear();for(const option of filter.options)option.textContent=periodName(Number(option.value));filter.value='0';
+   data=incoming;active='resumo';seriesSelections.clear();for(const option of filter.options)option.textContent=periodName(Number(option.value));filter.value='0';queueMicrotask(()=>window.portalRecorte?.ready('notificacoes'));
    const date=data.fonteAtualizadaEm;
    source.textContent='Fonte: Power BI · Dashboard da Qualidade'+(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?' · Atualização do relatório: '+date.split('-').reverse().join('/'):'')+(months[data.mesParcial-1]?' · '+months[data.mesParcial-1]+' parcial.':'');
    status.hidden=true;status.textContent='';content.hidden=false;render();
@@ -172,5 +172,5 @@
    b.addEventListener('click',()=>{active=key;render();});nav.append(b);
  }
  filter.addEventListener('change',render);
- window.portalNotificacoes=Object.freeze({show,open(m){if(data&&data.periodos.some(x=>x.mes===m)){active='resumo';filter.value=String(m);render();}},error:()=>clear('Não foi possível carregar as notificações agora. Saia e entre novamente para tentar de novo.'),reset:()=>clear('Carregando as notificações…')});
+ window.portalNotificacoes=Object.freeze({show,open(m){if(data&&data.periodos.some(x=>x.mes===m)){active='resumo';filter.value=String(m);window.portalRecorte?.capture('notificacoes');render();}},error:()=>clear('Não foi possível carregar as notificações agora. Saia e entre novamente para tentar de novo.'),reset:()=>clear('Carregando as notificações…')});
 })();

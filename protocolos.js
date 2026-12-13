@@ -261,6 +261,16 @@
   }
   window.portalProtocolos = Object.freeze({
     show,
+    openFollow(id){
+      if(!data||!window.portalAcoesProtocolos?.allows(id))return false;
+      const [k,m]=id.split('-');if(!data.has(k))return false;
+      active=k;filter=Number(m);metricKey='';render();
+      const p=target.querySelector('[data-follow-id="'+id+'"]');
+      const dest=p||document.getElementById('protocolosPlanos');
+      if(p)p.open=true;
+      requestAnimationFrame(()=>{dest?.scrollIntoView({block:'start'});const f=p?.querySelector('summary')||dest;if(f){if(!p)f.tabIndex=-1;f.focus({preventScroll:true});}});
+      return !!p;
+    },
     reset: () => setStatus('Carregando protocolos clínicos…'),
     error: () => setStatus('Não foi possível carregar os protocolos nesta sessão. Saia e entre novamente para tentar de novo.')
   });

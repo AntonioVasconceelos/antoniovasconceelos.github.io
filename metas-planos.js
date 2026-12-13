@@ -139,9 +139,14 @@
    }
    mount.replaceChildren(make('h2','Análise crítica e planos 5W2H'),make('p','Abra os desvios por mês e setor. Os planos são propostas: revise com a equipe antes de executar. Não inclua dados de pacientes.','sub'),controls(),list);
  }
- function open(m,setor){
+ function open(m,setor,indicador){
    if(!state)return false;
-   selectedMonth=month(m)?m:0;selectedSector=clean(setor);render();
+   selectedMonth=month(m)?m:0;selectedSector=clean(setor);
+   const code=/Meta\s+(\d+)/i.exec(indicador||'')?.[1];
+   const match=indicador&&state.models.find(r=>r.mes===m&&r.setor===selectedSector&&(r.indicador===indicador||(code&&new RegExp('meta\\s*0?'+Number(code)+'(?!\\d)','i').test(r.indicador))));
+   if(match)expanded.add(match.id);
+   render();
+   if(match){const b=mount.querySelector('[data-plan-toggle="'+state.models.indexOf(match)+'"]');b?.scrollIntoView({block:'nearest'});b?.focus({preventScroll:true});return true;}
    mount.scrollIntoView?.({behavior:'instant',block:'start'});document.getElementById('metaPlanoPeriodo')?.focus({preventScroll:true});return true;
  }
  window.portalMetasPlanos=Object.freeze({show,reset,error,open});

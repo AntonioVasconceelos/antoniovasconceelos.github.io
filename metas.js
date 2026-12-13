@@ -54,7 +54,7 @@
      details.append(make('summary',gaps.length+' resultado'+(gaps.length===1?'':'s')+' abaixo de 80% em metas específicas'));
      const list=make('ul');for(const g of gaps.sort((a,b)=>a.v-b.v)){
        const li=make('li',g.n+' · '+g.label+': '+p(g.v));
-       if(m>0){const b=make('button','Abrir 5W2H', 'metas-gap-open');b.type='button';b.setAttribute('aria-label','Abrir 5W2H: '+g.n+', '+period(m)+', '+g.label);b.addEventListener('click',()=>window.portalMetasPlanos?.open(m,g.n));li.append(' ',b);}list.append(li);
+       if(m>0){const b=make('button','Abrir 5W2H', 'metas-gap-open');b.type='button';b.setAttribute('aria-label','Abrir 5W2H: '+g.n+', '+period(m)+', '+g.label);b.addEventListener('click',()=>window.portalMetasPlanos?.open(m,g.n,g.label));li.append(' ',b);}list.append(li);
      }details.append(list);panel.append(details);
    }
    return panel;
@@ -76,13 +76,28 @@
        const b=make('button',valid(v)?(v<target?'↓ ':'')+p(v):'—',!valid(v)?'heat-gap':v<target?'heat-risk':'heat-ok');
        b.type='button';b.dataset.cell=index+'-'+n;b.setAttribute('aria-label',name+', '+period(n)+' · '+series[sectorMetric]+': '+p(v)+(valid(v)?v<target?', abaixo da meta':', na meta ou acima':''));b.setAttribute('aria-pressed',String(pick===name&&m===n));
        b.addEventListener('click',()=>{
-         const left=wrap.scrollLeft;pick=name;filter.value=String(n);render();
-         const next=output.querySelector('.metas-heatmap .notifications-month-scroll');next.scrollLeft=left;next.querySelector('[data-cell="'+index+'-'+n+'"]')?.focus({preventScroll:true});
+         const left=wrap.scrollLeft;pick=name;filter.value=String(n);capture();render();
+         const preview=output.querySelector('.metas-map-point');if(preview){
+           const back=make('button','Voltar à célula selecionada','detail-link');back.type='button';
+           back.onclick=()=>output.querySelector('[data-cell="'+index+'-'+n+'"]')?.focus();preview.append(back);
+           preview.focus({preventScroll:true});preview.scrollIntoView({block:'nearest'});
+         }
+         const next=output.querySelector('.metas-heatmap .notifications-month-scroll');if(next)next.scrollLeft=left;
        });
        td.append(b);r.append(td);
      }body.append(r);
    }
    tbl.append(body);wrap.append(tbl);panel.append(wrap,make('p','↓ Abaixo de 80% · Sem seta: na meta ou acima · — Sem dado','hint'));return panel;
+ }
+ function pointPreview(m){
+   const box=make('section',undefined,'metas-point-preview');box.tabIndex=-1;box.setAttribute('aria-label','Detalhe do resultado selecionado');
+   const value=records(m).get(pick)?.percentuais?.[sectorMetric];
+   box.append(make('h4',pick+' · '+period(m)),make('p',series[sectorMetric]+': '+p(value)+(valid(value)?(value<target?' · Abaixo de 80%':' · Na meta ou acima'):' · Sem resultado para classificar.')));
+   if(m>0&&valid(value)&&value<target){
+     const b=make('button','Abrir 5W2H deste desvio','notifications-annual');b.type='button';
+     b.onclick=()=>window.portalMetasPlanos?.open(m,pick,series[sectorMetric]);box.append(b);
+   }
+   return box;
  }
  function sectorDetail(m){
    const panel=make('section',undefined,'panel'), title=pick||'Comparação entre setores';
@@ -95,12 +110,13 @@
    const localLink=make('button','Ver análise e 5W2H deste recorte','notifications-annual');localLink.type='button';localLink.addEventListener('click',openCurrentPlans);
    panel.append(localLink,make('p','Auditorias: '+count(row?.auditorias),'sub'),figure(Object.entries(series).map(([k,label])=>({label,value:row?.percentuais?.[k]})),title+' por indicador'),make('h3','Evolução do setor · '+series[sectorMetric]));
    const seriesView=window.portalDados.series({title:'Evolução do setor · '+title,metric:series[sectorMetric],target,points:meses.map((name,i)=>({name,value:records(i+1).get(pick)?.percentuais?.[sectorMetric],selected:i+1===m})),onPick:i=>{
-     const old=seriesView.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);render();
+     const old=seriesView.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);capture();render();
      const next=output.querySelector('.metas-sector-trend');if(next){next.querySelector('.data-series-scroll').scrollLeft=old;next.querySelector('[data-point="'+i+'"]')?.focus({preventScroll:true});}
    }});
-   seriesView.classList.add('metas-sector-trend');panel.append(seriesView);return panel;
+   seriesView.classList.add('metas-sector-trend');panel.append(seriesView,pointPreview(m));return panel;
  }
  const selectSector=id('metasSetor'), annual=id('metasAnoInteiro');
+ const capture=()=>window.portalRecorte?.set('metas',2026,Number(filter.value),pick||undefined);
  function openCurrentPlans(){
    window.portalMetasPlanos?.open(Number(filter.value),pick);
    const el=id('metasPlanos');el?.scrollIntoView({block:'start',behavior:'instant'});
@@ -112,14 +128,14 @@
    selectSector.value=pick;id('metasSetorLabel').hidden=!setores;selectSector.hidden=!setores;
  }
  selectSector.addEventListener('change',()=>{pick=selectSector.value;render();});
- annual.addEventListener('click',()=>{filter.value='0';render();});
+ annual.addEventListener('click',()=>{filter.value='0';capture();render();});
  function trend(selected){
    const panel=make('section',undefined,'panel metas-global-trend'),label=make('label','Indicador '),select=make('select'),view=make('div');
    for(const [k,v] of Object.entries(series)){const o=make('option',v);o.value=k;select.append(o);}select.value=key;
    function draw(){
      const points=meses.map((name,i)=>({name,value:data.get(i+1)?.percentuais?.[key],selected:i+1===selected}));
      const chart=window.portalDados.series({title:'Evolução global · '+series[key],metric:series[key],target,points,onPick:i=>{
-       const left=chart.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);render();
+       const left=chart.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);capture();render();
        const next=output.querySelector('.metas-global-trend');if(next){next.querySelector('.data-series-scroll').scrollLeft=left;next.querySelector('[data-point="'+i+'"]')?.focus({preventScroll:true});}
      }});view.replaceChildren(chart);
    }
@@ -155,6 +171,7 @@
    if(setores){
      const was=output.querySelector('.metas-map-disclosure');const fold=make('details',undefined,'module-disclosure module-map-disclosure metas-map-disclosure');
      fold.open=was?.open??!matchMedia('(max-width:650px)').matches;fold.append(make('summary','Ver mapa anual por setor'),heatmap(m));
+     if(pick){const preview=pointPreview(m);preview.classList.add('metas-map-point');fold.append(preview);}
      output.replaceChildren(trend(m),sectorCards(m),sectorDetail(m),fold,indicator,details);
    }
    else output.replaceChildren(make('p','O recorte por setor ainda não está disponível nesta carga. Os indicadores abaixo são gerais.','empty'),trend(m),indicator,details);
@@ -164,13 +181,13 @@
  filter.addEventListener('change',render);
  function clear(message){data=null;setores=null;pick='';sectorMetric='geral';key='geral';setupSectorControls();output.replaceChildren();source.textContent='';container.hidden=true;status.textContent=message;status.hidden=false;}
  window.portalMetas=Object.freeze({
-  reset:()=>clear('Carregando as metas…'),error:()=>clear('Não foi possível carregar as metas. Saia e entre novamente para tentar de novo.'),
+  reset:()=>clear('Carregando as metas…'),error:()=>{clear('Não foi possível carregar as metas. Saia e entre novamente para tentar de novo.');window.portalPrioridades?.unavailable('metas');},
   show:d=>{
-    if(d?.ano!==2026||d.unidade!=='Hospital Family'||!Array.isArray(d.periodos)||d.periodos.length!==13||new Set(d.periodos.map(x=>x?.mes)).size!==13||!d.periodos.every(x=>Number.isInteger(x?.mes)&&x.mes>=0&&x.mes<=12)){clear('Os dados de metas de 2026 ainda não estão disponíveis.');return;}
+    if(d?.ano!==2026||d.unidade!=='Hospital Family'||!Array.isArray(d.periodos)||d.periodos.length!==13||new Set(d.periodos.map(x=>x?.mes)).size!==13||!d.periodos.every(x=>Number.isInteger(x?.mes)&&x.mes>=0&&x.mes<=12)){clear('Os dados de metas de 2026 ainda não estão disponíveis.');window.portalPrioridades?.unavailable('metas');return;}
     data=new Map(d.periodos.map(x=>[x.mes,x]));filter.value='0';key='geral';setores=readSetores(d.setores);pick='';sectorMetric='geral';setupSectorControls();
     const dt=typeof d.ultimoRegistro==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.ultimoRegistro)?d.ultimoRegistro.split('-').reverse().join('/'):'';
     source.textContent='Fonte: Power BI · Dashboard de Qualidade · Resumo Meta Segurança Novo'+(dt?' · Último registro: '+dt:'');
-    status.hidden=true;container.hidden=false;render();
+    status.hidden=true;container.hidden=false;render();window.portalRecorte?.ready('metas');window.portalPrioridades?.metas(d);
   }
  });
 })();

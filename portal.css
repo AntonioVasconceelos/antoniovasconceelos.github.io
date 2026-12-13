@@ -393,3 +393,18 @@
 .data-series-hit:focus-visible,.data-table-scroll:focus-visible,.data-method summary:focus-visible,.data-table-disclosure summary:focus-visible{outline:3px solid #174d83;outline-offset:-2px}
 @media(max-width:460px){.data-table caption,.data-table th,.data-table td{padding:.4rem .35rem}.data-table th{white-space:normal}}
 #termometroIndicadores .data-method{grid-column:1/-1}
+
+/* Shared selection and contextual drill-down. */
+.recorte-compartilhado{font-size:.86rem;font-weight:650;color:#153a62;background:#eaf4fe;border:1px solid #caddf1;border-radius:10px;padding:.55rem .8rem;margin:0 0 .65rem;line-height:1.43}
+.metas-point-preview{background:#f0f6fd;border:1px solid #cbdff4;border-radius:12px;padding:.85rem;margin-top:.8rem;scroll-margin-block:1rem}
+.metas-point-preview h4,.metas-point-preview p{margin:0 0 .4rem}
+.topic-card .action-plan{margin-top:.65rem;overflow-wrap:anywhere}
+.topic-card .action-fields{display:block}
+.topic-card .action-fields dd{margin:0 0 .4rem}
+.priority-block{margin-block:1rem;border-top:1px solid #dbe6f1;padding-top:.8rem}
+.priority-block>h2{font-size:1.05rem;margin:0 0 .55rem}
+.priority-block ul{padding-left:1.2rem;margin:.3rem 0}
+.priority-block li{margin-bottom:.4rem}
+@media(max-width:650px){.topic-card .action-toggle,.metas-point-preview button,.priority-link{min-height:44px}}
+#prioridadesCards>.priority-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:680px){#prioridadesCards>.priority-grid{grid-template-columns:1fr}}

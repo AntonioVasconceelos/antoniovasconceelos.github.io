@@ -83,6 +83,15 @@
  function setContext(records,save){
    generation++;previous=new Map(Object.entries(records??{}).filter(([key,value])=>window.portalAcoesProtocolos.allows(key)&&value&&typeof value==='object'));
    drafts=new Map();handler=typeof save==='function'?save:null;
+   reportFollow(records==null);
+ }
+ function reportFollow(unavailable=false){
+   const protocolNames={sepse:'Sepse',hpp:'HPP',dor:'Dor torácica',tev:'TEV'};
+   const typeNames={lactato:'Lactato',hemo:'Hemocultura',atb:'Antimicrobiano',fluxo:'Fluxo de notificações',ecg:'ECG',laudo:'Laudo',tele:'TeleCardio',conforme:'Conformidade'};
+   const pending=[...previous].filter(([,v])=>v.decisao==='pendente'&&v.reavaliacao&&daysValid(v.reavaliacao)).map(([id,v])=>{
+     const [k,month,kind]=id.split('-');return {id,month:Number(month),label:protocolNames[k]+' · '+typeNames[kind],when:v.reavaliacao};
+   });
+   window.portalPrioridades?.follow(unavailable?null:pending);
  }
  function viewForm(p){
    const form=el('form',null,'proto-follow-form'),stamp=generation;
@@ -115,14 +124,14 @@
      try{
        await handler(p.id,v);
        if(generation!==stamp)return;
-       previous.set(p.id,v);drafts.delete(p.id);out.textContent='Acompanhamento salvo na base privada.';
+       previous.set(p.id,v);drafts.delete(p.id);reportFollow();out.textContent='Acompanhamento salvo na base privada.';
      }catch{if(generation===stamp)out.textContent='Não foi possível confirmar o salvamento. Seu texto continua no formulário.';}
      finally{if(generation===stamp){saveBtn.disabled=false;editing.forEach(c=>c.disabled=false);}}
    };
    return form;
  }
  function planCard(p){
-   const d=el('details',null,'data-method proto-plan');d.append(el('summary',p.title));
+   const d=el('details',null,'data-method proto-plan');d.dataset.followId=p.id;d.append(el('summary',p.title));
    d.append(el('p',p.signal,'sub'));
    const dl=el('dl');
    for(const [k,v] of [
