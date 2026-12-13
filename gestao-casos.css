@@ -1,0 +1,7 @@
+#g1Cases label{margin:.5rem 0 .8rem;max-width:20rem}
+#g1Cases select{width:100%;min-height:44px}
+.g1-case summary,.g1-case-sub summary{cursor:pointer;min-height:44px;padding:.35rem 0;color:#154169;font-weight:720}
+.g1-case>summary span{display:block;margin:.25rem 0 0;font-size:.9rem;font-weight:500}
+.g1-case-detail{padding:.4rem 0 0}
+.g1-case-sub{border-top:1px solid #c9dced;padding:.2rem 0}
+.g1-case-sub p{margin:.2rem 0 .6rem;white-space:pre-line;overflow-wrap:anywhere}
