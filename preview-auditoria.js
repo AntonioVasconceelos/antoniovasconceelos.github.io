@@ -1,0 +1,48 @@
+(() => {
+'use strict';
+const mount=document.getElementById('mpMount');if(!mount)return;
+const catalog={"metas":{"Meta 1 · Identificação do paciente":"Pulseira legível com os dois identificadores|Paciente reconhece os dois identificadores|Equipe confere a identificação antes de procedimentos|Placa no leito com os dois identificadores|Rótulos dos medicamentos com os dois identificadores|Identificação da dieta|Identificação nos laudos de imagem|Identificação nos documentos impressos|Três pulseiras numeradas no binômio|Conferência das pulseiras antes da anestesia|Ficha de conferência do recém-nascido|Retirada da pulseira após a alta","Meta 2 · Comunicação segura":"Abertura do SBAR na origem|Avaliação de cuidado no SBAR|Recomendações e pendências no SBAR|Sinais vitais na transferência|Avaliação do risco de transporte|Sinais vitais na admissão no destino|Passagem de plantão preenchida e assinada|Orientações ao paciente e à família|Registro das orientações no prontuário|Evolução compatível com a situação clínica|Cuidados compatíveis com o registro|Entrega de fórmula do recém-nascido","Meta 3 · Segurança medicamentosa":"Equipe identifica medicações de alta vigilância|Identificação da embalagem|Identificação na prescrição|Entrega e armazenamento seguro|Dupla checagem e registro|Preparo de KCl|Identificação da solução e dos equipamentos|Reconciliação medicamentosa|Condições dos acessos venosos|Sinalização de alergia|Registro da alergia|Aplicação dos nove certos|Notificação de quase erro","Meta 4 · Cirurgia segura":"@A cirurgia foi acompanhada pelo auditor no Centro Cirúrgico?|@Antes da admissão?|Sala de urgência disponível|Revisão da programação cirúrgica|Priorização de recursos|Participação da equipe na revisão|Cirurgia no horário programado|Sala pronta no prazo|Materiais disponíveis no prazo|Admissão no Centro Cirúrgico|Sinais vitais na admissão|Anestesista por sala|Dantrolene disponível|Kit para alergia a látex|Equipe conhece o protocolo de alergia a látex|Disponibilidade de OPME|@Sign in antes da anestesia?|Participação do paciente no sign in|Confirmação de alergias|Demarcação de lateralidade|Checagem dos equipamentos|Tricotomia|Confirmação do jejum|Banho pré-operatório|Consentimento cirúrgico|Consentimento anestésico|@Time out antes da incisão?|Apresentação da equipe|Confirmação de paciente, cirurgia e lateralidade|Antibiótico profilático|Imagens disponíveis|Contagem de caixas de instrumentais|Avaliação de via aérea difícil|Disponibilidade do kit de via aérea difícil|Embrocação vaginal quando aplicável|Reserva de hemocomponentes|Avaliação de vaga de UTI|Ronda dos equipamentos|Troca de cal sodada|Conferência da esterilização|@Sign out antes da saída da sala?|Conferência de compressas|Conferência de gazes|Conferência de agulhas e fios|Contagem de instrumentais|Contagem da OPME|Identificação de peças para anatomopatológico|@Pós-cirúrgico?|Admissão na recuperação pós-anestésica|Escala de Aldrete e Kroulik|Aferição de sinais vitais|Avaliação e alta pelo anestesista|SBAR de saída da recuperação|@Parto cesárea seguro?|Sorologias na admissão|Estimativa de perda sanguínea|Contato pele a pele|Amamentação na primeira hora|Estratificação de TEV obstétrico|Tipagem do recém-nascido","Meta 6 · Prevenção de queda":"Pulseira de risco|Orientação ao paciente|Orientação ao acompanhante|Sinalização no leito|Termo de orientação|Avaliação inicial do risco|Reavaliação diária|Cuidados previstos na prescrição|Cuidados executados e registrados|Notificação de queda","Meta 7 · Prevenção de lesão por pressão":"Orientação ao paciente e à família|Risco sinalizado no leito|Avaliação inicial do risco|Reavaliação diária|Prevenção prevista na prescrição|Cuidados executados e registrados|Avaliação nutricional|Notificação da lesão"},"protocolos":{"Código amarelo/azul":"Critérios de acionamento|Tempo até avaliação médica|Necessidade de reclassificar frequência de sinais vitais|Aferição de sinais vitais e registro|Reavaliação e registro","Exame crítico":"Comunicação do resultado|Registro de recebimento e conduta|Execução e registro da conduta","Hemotransfusão":"Termo de consentimento|Ficha de acompanhamento|Rotulagem de hemocomponentes|Tratativa e registro de reação adversa","Hemodiálise":"Termo de consentimento|Ficha com peso e balanço hídrico","HPP":"Classificação|Pulseira de risco|Estratificação médica|Acesso venoso|Tipagem e hemograma|Reserva de sangue|Revisão do risco após parto|Condutas preventivas|Estimativa da perda sanguínea|Condutas de tratamento","Sepse":"Critérios para abertura|Hemocultura e lactato|Tempo para antibiótico|Segunda amostra de lactato|Reposição volêmica","Dor torácica":"Tempo até ECG|Tempo para laudo|Solicitação de Telecardio|Conduta após Telecardio|Tempo porta-agulha|Tempo porta-balão","Abreviação do jejum":"Abertura para paciente elegível|Oferta de maltodextrina","Escala de ELPO":"Abertura quando aplicável|Classificação|Cuidados conforme classificação|Necessidade de reposicionamento|Reclassificação"}};
+const el=(tag,txt)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;return n;};
+const box=(p,t,open=false)=>{const d=el('details');d.open=open;d.append(el('summary',t));d.style.margin='12px 0';p.append(d);return d;};
+const field=(p,t,c)=>{const l=el('label');l.style.cssText='display:grid;gap:.3rem;margin:.65rem 0;min-width:0';l.append(el('span',t),c);c.style.cssText='width:100%;max-width:100%;box-sizing:border-box';p.append(l);return c;};
+const select=(p,t,op)=>{const s=el('select'),initial=el('option','Selecione…');initial.value='';s.append(initial);for(const o of op)s.append(el('option',o));return field(p,t,s);};
+const input=(p,t,type='text')=>{const a=el('input');a.type=type;a.autocomplete='off';return field(p,t,a);};
+const fixed=(p,t,txt)=>{const a=el('input');a.value=txt;a.disabled=true;return field(p,t,a);};
+const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListener('click',fn);p.append(b);return b;};
+const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[];
+const gen=box(mount,'Informações gerais',true);
+const month=input(gen,'Mês de referência','month');input(gen,'Origem da auditoria (fictícia)');
+fixed(gen,'Autor, departamento/setor e data da ocorrência','Definidos no Interact');
+const title=input(gen,'Ocorrência');input(gen,'Aceitar até','date');
+const desc=field(gen,'Descrição (fictícia)',el('textarea'));desc.maxLength=4000;desc.rows=3;
+let edited=false;title.addEventListener('input',()=>{edited=title.value.trim()!=='';});
+month.addEventListener('change',()=>{if(edited)return;const [y,m]=month.value.split('-');title.value=m?'Auditoria de metas de segurança | '+m+'/'+y:'';});
+const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
+fixed(st,'Unidade auditada','Hospital Family');
+select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
+select(st,'Perfil do paciente',['Clínico','Cirúrgico']);input(st,'Data da auditoria','date');input(st,'Auditores (nomes fictícios)');
+for(const t of ['Iniciais do paciente','Data de nascimento','Número do atendimento'])fixed(st,t,'Preencher apenas no Interact');
+const prot=box(cls,'Protocolos Hapvida/NDI aplicáveis'), metas=box(cls,'Auditoria de metas · paciente + prontuário',true);
+box(mount,'Anexos').append(el('p','Anexos somente no Interact.'));
+const summary=box(mount,'Revisão e código da notificação',true), stat=el('p'), review=el('div');
+stat.setAttribute('role','status');summary.append(stat,review);
+const visible=o=>o.parents.every(x=>x.value==='Sim'), pool=()=>all.filter(visible);
+function refresh(){const a=pool();stat.textContent=a.length+' itens aplicáveis na prévia · '+a.filter(x=>!x.s.value).length+' pendentes.';review.replaceChildren();}
+function group(p,name,items){
+ const g=box(p,name), gate=select(g,'Aplicável nesta simulação?',yes), body=el('div');g.append(body);body.hidden=true;
+ gate.addEventListener('change',()=>{body.hidden=gate.value!=='Sim';refresh();});
+ let sub=body,parents=[gate];for(const text of items.split('|')){
+  if(text.startsWith('@')){const phase=select(body,text.slice(1),yes), b=el('div');body.append(b);b.hidden=true;sub=b;parents=[gate,phase];phase.addEventListener('change',()=>{b.hidden=phase.value!=='Sim';refresh();});}
+  else {const s=select(sub,text,ratings);all.push({s,parents:parents.slice(),text,name});s.addEventListener('change',refresh);}
+ }
+}
+for(const [k,v] of Object.entries(catalog.protocolos))group(prot,k,v);
+for(const [k,v] of Object.entries(catalog.metas))group(metas,k,v);
+button(summary,'Revisar itens pendentes',()=>{review.replaceChildren();const pending=pool().filter(x=>!x.s.value);
+ if(!pending.length){review.append(el('p','Não há itens aplicáveis pendentes na tela.'));return;}
+ const list=el('ul');for(const x of pending)list.append(el('li',x.name+' · '+x.text));const check=el('input');check.type='checkbox';const label=el('label');label.append(check,el('span',' Neste exemplo fictício, conferi os itens listados e todos estão conformes.'));review.append(list,label);
+ const b=button(review,'Marcar itens listados como conformes (simulação)',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';refresh();});b.disabled=true;check.addEventListener('change',()=>b.disabled=!check.checked);
+});
+summary.append(el('p','Status: prévia não enviada. Código oficial: somente após confirmação no Interact.'));
+refresh();
+})();
