@@ -13,3 +13,8 @@
 #gestao1 .g1-grid article{border:1px solid #d3e1ee;border-radius:.6rem;background:#f8fbff;padding:.68rem}
 #gestao1 .g1-step{display:inline-block;background:#e6f1fc;color:#16436b;padding:.14rem .35rem;border-radius:.3rem;font-weight:750}
 #gestao1 .g1-grid dt{font-weight:700;margin-top:.35rem}#gestao1 .g1-grid dd{margin:0}
+#g1Embedded{margin:0 0 1rem}
+#g1PowerToggle{min-height:44px;font-weight:750;color:#153d62;background:#f3f9ff;border-color:#abc7df}
+#g1PowerFrame{margin:.7rem 0 0}
+#g1PowerFrame iframe{display:block;width:100%;height:max(38rem,80vh);height:max(38rem,80dvh);border:1px solid #bcd2e7;border-radius:.6rem;background:#fff}
+#g1PowerStatus:empty{display:none}
