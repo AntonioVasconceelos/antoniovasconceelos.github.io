@@ -3,6 +3,7 @@ const PORTAL_SECTIONS = Object.freeze([
  {id:'visaoGeral', href:'#visao', title:'Visão geral', description:'Prioridades do mês fechado'},
  {id:'auditoriaModulo', href:'#dashboard', title:'Auditoria mensal dos setores', description:'Conformidade e metas por setor'},
  {id:'notificacoes', href:'#notificacoes', title:'Resumo de notificações', description:'Indicadores de segurança do paciente'},
+ {id:'pendenciasNotificacoes', href:'#pendencias-notificacoes', title:'Notificações, pendências de notificações', description:'Acompanhamento das pendências'},
  {id:'metas', href:'#metas', title:'Metas de Segurança', description:'Resumo Novo · Auditorias do paciente'},
  {id:'metasNotificacoes', href:'#metas-notificacoes', title:'Metas de Segurança, Notificações', description:'Preparação de notificações no Interact'},
  {id:'idoso', href:'#idoso', title:'Selo Amigo do Idoso', description:'Formulários, detratores e melhorias'},
