@@ -109,15 +109,15 @@
      partial:d.mesParcial?months[d.mesParcial-1]+' é parcial e não entra no total.':null};render();
  }
  function com(d){
-   if(!d?.comissoes?.length||!Array.isArray(d.meses))return unavailable('com');
-   const valid=m=>d.comissoes.some(x=>['S','N'].includes(x.status?.[m-1]));
-   const m=latest(d.meses.filter(p=>!p.parcial&&valid(p.mes)).map(x=>x.mes),d.ano,date(d.atualizado));
+   const f=d?.farol;
+   if(!Array.isArray(f?.linhas)||!f.linhas.length||!f.linhas.every(x=>/^[0-9]{11}$/.test(x.meses)))return unavailable('com');
+   const m=latest(Array.from({length:11},(_,i)=>i+1),f.ano,date(f.atualizado));
    if(!m)return unavailable('com');
-   const values=d.comissoes.map(x=>x.status?.[m-1]), n=values.filter(x=>x==='N').length, assessed=values.filter(x=>x==='S'||x==='N').length;
-   const p=d.meses.find(x=>x.parcial);
-   records.com={month:m,year:d.ano,period:start(m,d.ano,d.atualizado),value:n+' de '+assessed,attention:n>0,
-     context:'Comissões com situação conhecida no BI.'+(assessed!==values.length?' '+(values.length-assessed)+' sem informação.':''),
-     partial:p?months[p.mes-1]+' é parcial e não entra no total.':null};render();
+   const values=f.linhas.map(x=>Number(x.meses[m-1]));
+   const n=values.filter(v=>v===0).length;
+   records.com={month:m,year:f.ano,period:start(m,f.ano,f.atualizado),value:n+' de '+values.length,attention:n>0,
+     context:'Comissões sem ata entre as exibidas no Farol de Entrega das Atas.',
+     partial:'Dezembro não é exibido no Farol da fonte consultada.'};render();
  }
  window.portalPrioridades=Object.freeze({audit,metas,notif,com,unavailable,follow(rows){followups=rows;render();},reset(){followups=null;for(const k of Object.keys(records))delete records[k];render();}});
  render();
