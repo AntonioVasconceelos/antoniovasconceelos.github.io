@@ -12,7 +12,7 @@ const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListene
 const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[], groups=[], key='family.metas.rascunho.v1';
 const testBox=el('section'), testButtons=el('div');
 testBox.className='nf-test';testButtons.className='nf-test-actions';
-testBox.append(el('h2','Rascunho completo de teste'),el('p','Carregue o exemplo A ou B, ajuste apenas as alternativas e salve. Os dois exemplos têm registros separados. Não use dados reais; nada é enviado ao Interact.'),testButtons);
+testBox.append(el('h2','Rascunho completo de teste'),el('p','Carregue o exemplo A ou B, ajuste apenas as alternativas e salve. Os dois exemplos têm registros separados. Para preencher por conta própria, abra o exemplo em branco: só as alternativas serão gravadas no Firebase. Não use dados reais; nada é enviado ao Interact.'),testButtons);
 mount.append(testBox);
 const gen=box(mount,'Informações gerais',true);
 const occurrence=input(gen,'Ocorrência');occurrence.required=true;occurrence.maxLength=240;
@@ -113,6 +113,16 @@ const fixtures=Object.freeze({
  B:Object.freeze({ocorrencia:'TESTE B - Revisao de cirurgia',descricao:'Exemplo ficticio B: auditoria de cirurgia segura.',unidade:'Hospital Family',setor:'CENTRO CIRURGICO',perfil:'Cirúrgico',dataAuditoria:'2026-12-02',auditor:'Auditor Teste B',iniciais:'TB',nascimento:'1981-02-02',atendimento:'000000002'})
 });
 const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
+button(testButtons,'Abrir exemplo em branco',()=>{
+ if(!window.confirm('Abrir um exemplo em branco? Isso limpa a tela atual sem excluir o último rascunho salvo. Use apenas dados fictícios.'))return;
+ activeExample=null;beforeExample=null;
+ for(const control of Object.values(fixtureFields)){control.value='';control.readOnly=false;control.disabled=false;}
+ for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
+ for(const x of all)x.s.value='';
+ refresh();
+ saved.textContent='Exemplo em branco aberto. Preencha apenas dados fictícios. O Firebase recebe somente as alternativas.';
+ occurrence.focus();
+});
 for(const id of Object.keys(fixtures)){
  button(testButtons,'Carregar exemplo '+id,()=>{
   if(!activeExample)beforeExample=Object.fromEntries(Object.entries(fixtureFields).map(([k,c])=>[k,c.value]));
