@@ -11,13 +11,9 @@ const fixed=(p,t,txt)=>{const a=el('input');a.value=txt;a.disabled=true;return f
 const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListener('click',fn);p.append(b);return b;};
 const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[], groups=[], key='family.metas.rascunho.v1';
 const gen=box(mount,'Informações gerais',true);
-const month=input(gen,'Mês de referência','month');
-const origin=select(gen,'Origem da auditoria (controle do painel)',['Auditoria programada','Auditoria de acompanhamento','Outra']);
-
-const occurrence=el('p');gen.append(occurrence);
-function title(){const [y,m]=month.value.split('-');return m?'Auditoria de metas de segurança | '+m+'/'+y:'Auditoria de metas de segurança';}
-function updateTitle(){occurrence.textContent='Ocorrência sugerida: '+title();}
-fixed(gen,'Descrição','Preencher somente no Interact');
+const occurrence=input(gen,'Ocorrência');occurrence.required=true;occurrence.maxLength=240;
+const description=field(gen,'Descrição',el('textarea'));description.required=true;description.rows=4;description.maxLength=4000;description.autocomplete='off';
+gen.append(el('p','Ocorrência e Descrição são obrigatórias. Nesta versão, use texto fictício: estes dois campos não são salvos nem enviados.'));
 const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
 fixed(st,'Unidade auditada','Hospital Family');
 const sector=select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
@@ -47,7 +43,7 @@ box(mount,'Anexos').append(el('p','Anexos somente no Interact.'));
 const summary=box(mount,'Revisão e rascunho',true), stat=el('p'), review=el('div'), saved=el('p');saved.setAttribute('role','status');
 stat.setAttribute('role','status');summary.append(stat,review);
 const visible=o=>o.parents.every(x=>x.value==='Sim'), pool=()=>all.filter(visible);
-function refresh(){const a=pool();stat.textContent=a.length+' itens aplicáveis · '+a.filter(x=>!x.s.value).length+' pendentes de conformidade · '+groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!x.s.value).length+' campos de Sim/Não sem resposta.';review.replaceChildren();saved.textContent='Alterações ainda não salvas.';updateTitle();}
+function refresh(){const a=pool();stat.textContent=a.length+' itens aplicáveis · '+a.filter(x=>!x.s.value).length+' pendentes de conformidade · '+groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!x.s.value).length+' campos de Sim/Não sem resposta.';review.replaceChildren();saved.textContent='Alterações ainda não salvas.';}
 function group(p,name,items){
  const g=box(p,name), gate=select(g,name,yes), body=el('div');g.append(body);body.hidden=true;
  const entry={name,gate,body,binary:[{s:gate,text:name,parents:[]}]};groups.push(entry);
@@ -60,9 +56,9 @@ function group(p,name,items){
 for(const [k,v] of Object.entries(catalog.protocolos))group(prot,k,v);
 for(const [k,v] of Object.entries(catalog.metas))group(metas,k,v);
 
-const layout='metas-interact-40', basic=[month,origin,date,sector,profile];
+const layout='metas-interact-48', basic=[date,sector,profile];
 const optionsFor=s=>Array.from(s.options||[]).map(o=>o.value);
-for(const s of [...basic,auditor])s.addEventListener('change',refresh);
+for(const s of [...basic,auditor,occurrence,description])s.addEventListener('change',refresh);
 function snapshot(){
  return {layout,basic:basic.map(s=>s.value),auditor:cleanAuditor(auditor.value),gates:groups.map(g=>g.gate.value),binary:groups.flatMap(g=>g.binary.slice(1)).map(x=>visible(x)?x.s.value:''),ratings:all.map(x=>visible(x)?x.s.value:'')};
 }
@@ -71,9 +67,9 @@ function save(){
  catch{saved.textContent='Não foi possível salvar neste navegador. As respostas continuam abertas nesta tela.';}
 }
 function restore(){
- try{const raw=localStorage.getItem(key);if(!raw)return;const d=JSON.parse(raw);if(d.layout!==layout)return;
+ try{const raw=localStorage.getItem(key);if(!raw)return;const d=JSON.parse(raw);const previous=d.layout==='metas-interact-40';if(!previous&&d.layout!==layout)return;
    const parsed=(list,i)=>Array.isArray(list)&&typeof list[i]==='string'?list[i]:'';
-   basic.forEach((s,i)=>{const v=parsed(d.basic,i);if(optionsFor(s).includes(v)||s.type==='month'&&/^\d{4}-\d{2}$/.test(v)||s.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(v))s.value=v;});
+   basic.forEach((s,i)=>{const v=parsed(d.basic,previous?i+2:i);if(optionsFor(s).includes(v)||s.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(v))s.value=v;});
    if(!auditor.value)auditor.value=cleanAuditor(d.auditor);
    groups.forEach((g,i)=>{g.gate.value=yes.includes(parsed(d.gates,i))?d.gates[i]:'';g.body.hidden=g.gate.value!=='Sim';if(!g.body.hidden)g.body.parentElement.open=true;});
    groups.flatMap(g=>g.binary.slice(1)).forEach((x,i)=>{const v=parsed(d.binary,i);if(visible(x)&&yes.includes(v))x.s.value=v;});
@@ -108,8 +104,12 @@ function showPrepared(){
 }
 button(req,'Salvar e solicitar lançamento',()=>{
  const missing=groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!yes.includes(x.s.value));
- if(!month.value||!sector.value||!profile.value||!date.value||!cleanAuditor(auditor.value)){
-  reqStatus.textContent='Preencha o mês, o setor, o perfil, a data da auditoria e o auditor antes de preparar o pedido.';return;
+ if(!occurrence.value.trim()||!description.value.trim()){
+  reqStatus.textContent='Preencha Ocorrência e Descrição antes de preparar o pedido.';
+  (occurrence.value.trim()?description:occurrence).focus();return;
+ }
+ if(!sector.value||!profile.value||!date.value||!cleanAuditor(auditor.value)){
+  reqStatus.textContent='Preencha o setor, o perfil, a data da auditoria e o auditor antes de preparar o pedido.';return;
  }
  if(missing.length){
   reqStatus.textContent='Responda Sim ou Não aos campos obrigatórios: '+missing.map(x=>x.text).join(' · ');return;
@@ -132,7 +132,7 @@ button(summary,'Limpar rascunho…',()=>{
  wipe.replaceChildren(el('p','Excluir as respostas deste navegador e começar de novo?'));
  button(wipe,'Excluir rascunho',()=>{
   try{localStorage.removeItem(key);}catch{saved.textContent='Não foi possível excluir o rascunho.';return;}
-  for(const s of [...basic,initials,birth,visit])s.value='';
+  for(const s of [...basic,initials,birth,visit,occurrence,description])s.value='';
   for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
   for(const x of all)x.s.value='';
   wipe.replaceChildren();refresh();saved.textContent='Rascunho excluído.';
