@@ -148,20 +148,8 @@
   filter.append(make("option","Todos os tipos",{value:""}),...groups.map(([k,l])=>make("option",l,{value:k})));
   const graph=make("div",null),listing=make("div",null,{class:"scroll"});
   const buttons=make("div",null,{class:"selo-actions"});buttons.append(filter,reload);
-  const register=make("details",null,{class:"module-disclosure"});
-  register.append(make("summary","Registrar número confirmado no Interact"));
-  const regForm=make("form",null,{autocomplete:"off",class:"selo-general"});
-  const typ=make("select",null,{required:"","aria-label":"Tipo de questionário do registro"});
-  typ.append(make("option","Selecione o tipo",{value:""}),...groups.map(([k,l])=>make("option",l,{value:k})));
-  const dia=make("input",null,{type:"date",required:"","aria-label":"Data do registro no Interact"});
-  const numero=make("input",null,{type:"text",maxlength:"70",required:"","aria-label":"Número oficial do Interact",placeholder:"Número oficial"});
-  const add=make("button","Registrar confirmação",{type:"submit",class:"primary"});
-  const att=make("input",null,{type:"checkbox",required:""});
-  const attLabel=make("label",null);attLabel.append(att,make("span"," Confirmo que o Interact registrou esta notificação."));
-  const regStatus=make("p",null,{role:"status"});
-  regForm.append(typ,dia,numero,attLabel,add);register.append(regForm,regStatus);
-  history.append(state,draftBox,buttons,graph,listing,register);root.append(history);
-  let all=[], pendingRecord=null;
+  history.append(state,draftBox,buttons,graph,listing);root.append(history);
+  let all=[];
   const own = (obj,k)=>Object.hasOwn(obj,k);
   function entries(x){return x && typeof x==='object'?Object.entries(x):[];}
   function show(){
@@ -203,35 +191,12 @@
   }
   reload.addEventListener("click",()=>void refresh());
   filter.addEventListener("change",show);
-  regForm.addEventListener("submit",async event=>{
-    event.preventDefault();
-    const v=numero.value.trim();
-    if(!access||!att.checked||!own(typeName,typ.value)||!idDate(dia.value)||! /^[A-Za-z0-9][A-Za-z0-9 _/-]{0,69}$/.test(v)){
-      regStatus.textContent="Confira a data, o tipo e o número oficial antes de registrar.";return;
-    }
-    const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v.toLowerCase()));
-    const id="n-"+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
-    if(!access||add.disabled)return;
-    const here=epoch;
-    add.disabled=true;
-    try{
-      if(pendingRecord&&pendingRecord!==id)throw Error("Ainda há uma gravação a confirmar.");
-      pendingRecord=id;
-      await access("enviadas",id,{tipo:typ.value,data:dia.value,numero:v});
-      if(here!==epoch)return;
-      pendingRecord=null;
-      regForm.reset();regStatus.textContent="Confirmação registrada no histórico.";void refresh();
-    }catch{
-      if(here===epoch){pendingRecord=null;regStatus.textContent="Não foi possível registrar. Confira se o número já existe e tente novamente.";}
-    }finally{if(here===epoch)add.disabled=false;}
-  });
   window.portalSeloQuestionarios=Object.freeze({
     connect(fn){access=fn;epoch++;void refresh();},
     disconnect(){
-      access=null;epoch++;pendingRecord=null;all=[];show();
+      access=null;epoch++;all=[];show();
       state.textContent="Entre no painel para consultar as notificações.";
       draftSum.textContent="Rascunhos salvos";draftList.replaceChildren();
-      regForm.reset();regStatus.textContent="";add.disabled=false;regForm.style.display="";
       resets.forEach(fn=>fn());
     }
   });
