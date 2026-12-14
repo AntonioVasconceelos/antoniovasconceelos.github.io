@@ -158,10 +158,17 @@
   const graph=make("div",null),listing=make("div",null,{class:"scroll"});
   const buttons=make("div",null,{class:"selo-actions"});buttons.append(filter,reload);
   history.append(state,draftBox,buttons,graph,listing);root.append(history);
-  let all=[];
+  let all=[], savedDrafts=[], receipts=new Map();
   const own = (obj,k)=>Object.hasOwn(obj,k);
   function entries(x){return x && typeof x==='object'?Object.entries(x):[];}
+  function showDrafts(){
+    const rows=savedDrafts.filter(([,x])=>!filter.value||x.tipo===filter.value);
+    const pending=rows.filter(([id])=>!receipts.has(id)).length;
+    draftSum.textContent="Rascunhos ("+rows.length+") · "+pending+" pendente"+(pending===1?"":"s");
+    draftList.replaceChildren(...rows.map(([key,x])=>{const sent=receipts.get(key);return make("li",typeName[x.tipo]+" · "+fmt(x.data)+" · "+key.slice(0,8)+" · "+(sent?"Enviado em "+fmt(sent.data)+(sent.numero==="TESTE INTERNO"?" (teste)":""):"Pendente"));}));
+  }
   function show(){
+    showDrafts();
     graph.replaceChildren();listing.replaceChildren();
     if(!all.length)return;
     const rows=all.filter(x=>!filter.value||x.tipo===filter.value);
@@ -177,7 +184,7 @@
     const table=make("table",null), head=make("thead",null), tr=make("tr",null);
     ["Número da notificação","Data da notificação","Tipo"].forEach(x=>tr.append(make("th",x,{scope:"col"})));head.append(tr);
     const tbody=make("tbody",null);
-    for(const row of rows){const tr=make("tr",null);tr.append(make("td",row.numero),make("td",fmt(row.data)),make("td",typeName[row.tipo]));tbody.append(tr);}
+    for(const row of rows){const tr=make("tr",null);tr.append(make("td",row.numero==="Sem protocolo"?"Não exibido pelo Interact":row.numero),make("td",fmt(row.data)),make("td",typeName[row.tipo]));tbody.append(tr);}
     table.append(head,tbody);listing.append(table);
   }
   async function refresh(){
@@ -188,9 +195,11 @@
       const [draft,done]=await Promise.all([access("rascunhos"),access("enviadas")]);
       if(here!==epoch||thisCall!==refreshId)return false;
       const drafts=entries(draft).filter(([,d])=>d&&own(typeName,d.tipo)&&idDate(d.data)).sort(([,a],[,b])=>b.salvoEm-a.salvoEm);
-      all=entries(done).map(([,x])=>x).filter(x=>x&&own(typeName,x.tipo)&&idDate(x.data)&&typeof x.numero==="string").sort((a,b)=>b.data.localeCompare(a.data));
-      draftSum.textContent="Rascunhos salvos ("+drafts.length+")";
-      draftList.replaceChildren(...drafts.map(([key,x])=>make("li",typeName[x.tipo]+" · "+fmt(x.data)+" · "+key.slice(0,8))));
+      const confirmed=entries(done).filter(([,x])=>x&&own(typeName,x.tipo)&&idDate(x.data)&&typeof x.numero==="string");
+      const byId=new Map(drafts);
+      receipts=new Map(confirmed.filter(([key,x])=>byId.get(key)?.tipo===x.tipo));
+      savedDrafts=drafts;
+      all=confirmed.map(([,x])=>x).filter(x=>x.numero!=="TESTE INTERNO").sort((a,b)=>b.data.localeCompare(a.data));
       state.textContent=all.length?all.length+" notificações confirmadas no histórico.":"Nenhuma notificação confirmada no histórico.";
       show();return true;
     }catch{
@@ -203,7 +212,7 @@
   window.portalSeloQuestionarios=Object.freeze({
     connect(fn){access=fn;epoch++;void refresh();},
     disconnect(){
-      access=null;epoch++;all=[];show();
+      access=null;epoch++;all=[];savedDrafts=[];receipts.clear();show();
       state.textContent="Entre no painel para consultar as notificações.";
       draftSum.textContent="Rascunhos salvos";draftList.replaceChildren();
       resets.forEach(fn=>fn());
