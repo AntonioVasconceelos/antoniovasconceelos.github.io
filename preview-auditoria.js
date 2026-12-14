@@ -10,10 +10,14 @@ const input=(p,t,type='text')=>{const a=el('input');a.type=type;a.autocomplete='
 const fixed=(p,t,txt)=>{const a=el('input');a.value=txt;a.disabled=true;return field(p,t,a);};
 const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListener('click',fn);p.append(b);return b;};
 const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[], groups=[], key='family.metas.rascunho.v1';
+const testBox=el('section'), testButtons=el('div');
+testBox.className='nf-test';testButtons.className='nf-test-actions';
+testBox.append(el('h2','Rascunho completo de teste'),el('p','Carregue o exemplo A ou B, ajuste apenas as alternativas e salve. Os dois exemplos têm registros separados. Não use dados reais; nada é enviado ao Interact.'),testButtons);
+mount.append(testBox);
 const gen=box(mount,'Informações gerais',true);
 const occurrence=input(gen,'Ocorrência');occurrence.required=true;occurrence.maxLength=240;
 const description=field(gen,'Descrição',el('textarea'));description.required=true;description.rows=4;description.maxLength=4000;description.autocomplete='off';
-gen.append(el('p','Ocorrência e Descrição são obrigatórias. Nesta versão, use texto fictício: estes dois campos não são salvos nem enviados.'));
+gen.append(el('p','Ocorrência e Descrição são obrigatórias no Interact. Neste painel, a gravação completa aceita só os textos dos exemplos de teste acima.'));
 const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
 fixed(st,'Unidade auditada','Hospital Family');
 const sector=select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
@@ -25,6 +29,7 @@ const auditorStatus=el('p');auditorStatus.setAttribute('role','status');
 function cleanAuditor(s){return (typeof s==='string'?s:'').trim().replace(/\s+/g,' ').slice(0,120);}
 try{auditor.value=cleanAuditor(localStorage.getItem(auditorKey));}catch{}
 button(st,'Lembrar meu nome neste navegador',()=>{
+ if(activeExample){auditorStatus.textContent='O auditor do exemplo não será memorizado.';return;}
  const name=cleanAuditor(auditor.value);
  if(!name){auditorStatus.textContent='Digite seu nome completo em Auditores.';return;}
  try{localStorage.setItem(auditorKey,name);auditorStatus.textContent='Nome preenchido automaticamente nas próximas visitas neste navegador.';}
@@ -33,7 +38,7 @@ button(st,'Lembrar meu nome neste navegador',()=>{
 st.append(auditorStatus);
 
 const ident=box(st,'Identificação do paciente · teste',true);
-ident.append(el('p','Use dados fictícios. Estes três campos não entram no rascunho nem na solicitação. Os valores somem ao recarregar ou fechar esta aba.'));
+ident.append(el('p','Use apenas a identificação fictícia preenchida pelos exemplos. A caixa de teste não aceita identificadores digitados.'));
 const initials=input(ident,'Iniciais do paciente');initials.maxLength=24;initials.spellcheck=false;
 const birth=input(ident,'Data de nascimento','date');
 const visit=input(ident,'Número do atendimento');visit.maxLength=32;visit.setAttribute('inputmode','numeric');visit.spellcheck=false;
@@ -59,7 +64,7 @@ for(const [k,v] of Object.entries(catalog.metas))group(metas,k,v);
 
 const layout='metas-interact-48', basic=[date,sector,profile];
 const optionsFor=s=>Array.from(s.options||[]).map(o=>o.value);
-for(const s of [...basic,auditor,occurrence,description])s.addEventListener('change',refresh);
+for(const s of [...basic,auditor,occurrence,description,initials,birth,visit])s.addEventListener('change',refresh);
 function snapshot(){
  return {layout,basic:basic.map(s=>s.value),auditor:cleanAuditor(auditor.value),gates:groups.map(g=>g.gate.value),binary:groups.flatMap(g=>g.binary.slice(1)).map(x=>visible(x)?x.s.value:''),ratings:all.map(x=>visible(x)?x.s.value:'')};
 }
@@ -67,6 +72,7 @@ function defaultProtocols(){
  for(const g of groups)if(g.isProtocol&&!g.gate.value){g.gate.value='Não';g.body.hidden=true;}
 }
 function save(){
+ if(activeExample){saved.textContent='Preparando rascunho completo de teste…';return;}
  try{localStorage.setItem(key,JSON.stringify(snapshot()));saved.textContent='Rascunho salvo neste navegador. Nada foi enviado ao Interact.';}
  catch{saved.textContent='Não foi possível salvar neste navegador. As respostas continuam abertas nesta tela.';}
 }
@@ -100,8 +106,30 @@ const saveButton=button(summary,'Salvar rascunho',()=>{
 });
 saveButton.classList.add('metas-save-primary');
 
-summary.append(el('p','Salvar rascunho guarda as respostas neste navegador e as alternativas na caixa privada do Firebase para teste. Não envia ao Interact nem limpa o formulário. Use dados fictícios.'));
-let cloudConnection=null;
+summary.append(el('p','Salvar mantém as respostas neste navegador. Um exemplo A ou B, com seus dados fictícios intactos, é guardado completo no Firebase. O salvamento não envia ao Interact nem limpa a tela.'));
+let cloudConnection=null, activeExample=null, beforeExample=null;
+const fixtures=Object.freeze({
+ A:Object.freeze({ocorrencia:'TESTE A - Revisao de pulseira',descricao:'Exemplo ficticio A: auditoria de identificacao do paciente.',unidade:'Hospital Family',setor:'UNIDADE DE INTERNAÇÃO CLINICA',perfil:'Clínico',dataAuditoria:'2026-12-01',auditor:'Auditor Teste A',iniciais:'TA',nascimento:'1980-01-01',atendimento:'000000001'}),
+ B:Object.freeze({ocorrencia:'TESTE B - Revisao de cirurgia',descricao:'Exemplo ficticio B: auditoria de cirurgia segura.',unidade:'Hospital Family',setor:'CENTRO CIRURGICO',perfil:'Cirúrgico',dataAuditoria:'2026-12-02',auditor:'Auditor Teste B',iniciais:'TB',nascimento:'1981-02-02',atendimento:'000000002'})
+});
+const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
+for(const id of Object.keys(fixtures)){
+ button(testButtons,'Carregar exemplo '+id,()=>{
+  if(!activeExample)beforeExample=Object.fromEntries(Object.entries(fixtureFields).map(([k,c])=>[k,c.value]));
+  activeExample=id;
+  for(const [k,control] of Object.entries(fixtureFields)){control.value=fixtures[id][k];control.readOnly=!control.options;control.disabled=!!control.options;}
+  refresh();
+  saved.textContent='Exemplo '+id+' carregado. As alternativas da tela foram mantidas.';
+ });
+}
+button(testButtons,'Sair do modo de exemplo',()=>{
+ if(!activeExample)return;
+ activeExample=null;
+ for(const [k,control] of Object.entries(fixtureFields)){control.value=beforeExample?.[k]??'';control.readOnly=false;control.disabled=false;}
+ beforeExample=null;
+ refresh();
+ saved.textContent='Modo de exemplo encerrado. As alternativas da tela foram mantidas.';
+});
 function selectionCode(){
  const code=(arr,options)=>arr.map(x=>Math.max(0,options.indexOf(x)+1)).join('');
  const s=snapshot();
@@ -109,13 +137,20 @@ function selectionCode(){
 }
 async function syncTest(){
  const f=cloudConnection;
- if(!f){saved.textContent='Caixa de teste indisponível. O rascunho ficou apenas neste navegador.';return;}
+ if(!f){saved.textContent=activeExample?'Caixa de teste indisponível. O exemplo permanece na tela, mas não foi gravado.':'Caixa de teste indisponível. O rascunho ficou apenas neste navegador.';return;}
  try{
   const code=selectionCode();
   if(!/^F49:[0-2]{22}:[0-4]{150}$/.test(code))throw Error('Formato inesperado');
   saved.textContent='Verificando o salvamento no Firebase…';
-  await f(code);if(f===cloudConnection)saved.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
- }catch{if(f===cloudConnection)saved.textContent='O Firebase não confirmou o salvamento. O rascunho local continua separado.';}
+  const id=activeExample;
+  if(id){
+   const header=Object.fromEntries(Object.entries(fixtureFields).map(([k,control])=>[k,control.value]));
+   header.unidade='Hospital Family';
+   if(!Object.keys(fixtures[id]).every(k=>header[k]===fixtures[id][k]))throw Error('Exemplo alterado');
+   await f({...header,respostas:code},id);
+  }else await f(code);
+  if(f===cloudConnection)saved.textContent=id?'Rascunho completo '+id+' guardado e conferido no Firebase. Nada foi enviado ao Interact.':'Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
+ }catch{if(f===cloudConnection)saved.textContent='O Firebase não confirmou o salvamento. O formulário continua aberto.';}
 }
 window.portalRascunhoTeste=Object.freeze({
  connect(fn){cloudConnection=fn;},
@@ -123,10 +158,10 @@ window.portalRascunhoTeste=Object.freeze({
 });
 const wipe=el('div');
 button(summary,'Limpar rascunho…',()=>{
- wipe.replaceChildren(el('p','Excluir as respostas deste navegador e começar de novo?'));
+ wipe.replaceChildren(el('p',activeExample?'Limpar as alternativas na tela, sem apagar os exemplos já guardados no Firebase?':'Excluir as respostas deste navegador e começar de novo?'));
  button(wipe,'Excluir rascunho',()=>{
-  try{localStorage.removeItem(key);}catch{saved.textContent='Não foi possível excluir o rascunho.';return;}
-  for(const s of [...basic,initials,birth,visit,occurrence,description])s.value='';
+  try{if(!activeExample)localStorage.removeItem(key);}catch{saved.textContent='Não foi possível excluir o rascunho.';return;}
+  if(!activeExample)for(const s of [...basic,initials,birth,visit,occurrence,description])s.value='';
   for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
   for(const x of all)x.s.value='';
   wipe.replaceChildren();refresh();saved.textContent='Rascunho excluído.';

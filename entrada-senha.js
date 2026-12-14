@@ -358,18 +358,24 @@
       {
         let token = signed.body.idToken, renewal = signed.body.refreshToken;
         let expires = Date.now()+Math.max(0,(Number(signed.body.expiresIn)||3600)-90)*1000;
-        const readWriteTest = async (value) => {
+        const readWriteTest = async (value,example) => {
           if(session!==thermSession)throw Error('Sessão encerrada');
-          if(value!==undefined&&!/^F49:[0-2]{22}:[0-4]{150}$/.test(value))throw Error('Formato de teste inválido');
+          if(example!==undefined&&!/^[AB]$/.test(example))throw Error('Exemplo inválido');
+          if(!/^F49:[0-2]{22}:[0-4]{150}$/.test(example?value?.respostas:value))throw Error('Formato de teste inválido');
           if(Date.now()>=expires && renewal){
             const result=await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:renewal}).toString()});
             if(session!==thermSession||!result.response.ok||!result.body?.id_token)throw Error('Sessão expirada');
             token=result.body.id_token;renewal=result.body.refresh_token||renewal;
             expires=Date.now()+Math.max(0,(Number(result.body.expires_in)||3600)-90)*1000;
           }
-          const dest=new URL('/rascunhosMetasTeste/ultimo.json',base);dest.searchParams.set('auth',token);
+          const dest=new URL(example?'/rascunhosMetasCompletosTeste/'+example+'.json':'/rascunhosMetasTeste/ultimo.json',base);dest.searchParams.set('auth',token);
           const x=await request(dest,value===undefined?{method:'GET'}:{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
-          if(session!==thermSession||!x.response.ok||(value!==undefined&&x.body!==value))throw Error('Firebase não confirmou');
+          if(session!==thermSession||!x.response.ok||(!example&&x.body!==value))throw Error('Firebase não confirmou');
+          if(example){
+            const same=body=>body&&Object.keys(body).length===Object.keys(value).length&&Object.keys(value).every(k=>body[k]===value[k]);
+            const back=await request(dest,{method:'GET'});
+            if(session!==thermSession||!back.response.ok||!same(back.body))throw Error('Leitura do rascunho não confirmada');
+          }
           return x.body;
         };
         window.portalRascunhoTeste?.connect(readWriteTest);

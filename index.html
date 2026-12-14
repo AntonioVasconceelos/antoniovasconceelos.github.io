@@ -18,6 +18,12 @@
 #mpMount .metas-save-primary:hover{background:#0c4a6e}
 #mpMount .metas-save-primary:focus-visible{outline:3px solid #0284c7;outline-offset:3px}
 .idoso-impact{margin:.65rem 0;padding:.6rem .85rem;border-left:3px solid #24649e;background:#f4f8fc;border-radius:.35rem}.idoso-impact h4{margin:.15rem 0 .4rem}.idoso-impact p{margin:.35rem 0}
+#metasNotificacoes .nf-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 1rem;padding:clamp(1rem,3vw,1.65rem);background:#eef4f8;border:1px solid #cbdce9;border-left:5px solid #286578;border-radius:.8rem;color:#24465b}
+#metasNotificacoes .nf-heading h1{font-size:clamp(1.55rem,4vw,2.25rem);margin:.28rem 0 .33rem;color:#153552;letter-spacing:-.025em}
+.nf-heading p{margin:0}.nf-kicker,.nf-badge{font-weight:700;font-size:.82rem}.nf-badge{color:#25536a;background:#fff;border:1px solid #b9cfdd;padding:.3rem .62rem;border-radius:2rem;white-space:nowrap}
+#mpMount .nf-test{background:#f2f7f8;border:1px solid #c8dce0;border-radius:.65rem;padding:.85rem 1rem;margin-bottom:1rem}#mpMount .nf-test h2{font-size:1.08rem;margin:0;color:#153552}#mpMount .nf-test p{margin:.32rem 0 .62rem}
+#mpMount .nf-test-actions{display:flex;gap:.45rem;flex-wrap:wrap}#mpMount .nf-test-actions button{min-height:44px;color:#184b63;background:white;border:1px solid #abc3d1}
+#mpMount>details>summary{font-weight:750;color:#184b63}
 </style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./menu-compacto.css?v=1"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"><link rel="stylesheet" href="./gestao1.css?v=26"><link rel="stylesheet" href="./gestao-casos.css?v=36"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
@@ -187,8 +193,8 @@
  </div>
 </section>
 <section id="metasNotificacoes" aria-labelledby="metasNotifTitulo" hidden>
-  <header class="thermo-heading"><div><h1 id="metasNotifTitulo">Metas de Segurança, Notificações</h1><p class="section-intro">Hospital Family · Notificações Interact</p></div></header>
-  <div id="mpMount" class="panel"></div><script defer src="preview-auditoria.js?v=53"></script>
+  <div class="nf-heading"><div><p class="nf-kicker">Hospital Family · Segurança do paciente</p><h1 id="metasNotifTitulo">Notificações Interact</h1><p>Auditoria de metas de segurança</p></div><span class="nf-badge">Modo de teste</span></div>
+  <div id="mpMount" class="panel"></div><script defer src="preview-auditoria.js?v=54"></script>
 </section>
 <section id="idoso" aria-labelledby="idoso-titulo" hidden>
   <div class="thermo-heading">
@@ -828,6 +834,6 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=50" defer></script>
+</script><script src="./entrada-senha.js?v=54" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 
