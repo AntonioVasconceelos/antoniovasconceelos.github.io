@@ -12,7 +12,7 @@ const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListene
 const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[], groups=[], key='family.metas.rascunho.v1';
 const testBox=el('section'), testButtons=el('div');
 testBox.className='nf-test';testButtons.className='nf-test-actions';
-testBox.append(el('h2','Formulário de teste'),el('p','Abra o Exemplo A para começar com o formulário em branco. Use somente dados fictícios. Ao confirmar que o exemplo é fictício, o formulário completo vai para a caixa privada de teste. Nada é enviado ao Interact.'),testButtons);
+testBox.append(el('h2','Formulário de teste'),el('p','Abra o Exemplo A para começar com o formulário em branco. Use somente dados fictícios. Para guardar todos os campos, use Salvar exemplo completo no fim da página. Você pode usar o formulário já preenchido, sem limpá-lo. Nada é enviado ao Interact.'),testButtons);
 mount.append(testBox);
 const gen=box(mount,'Informações gerais',true);
 const occurrence=input(gen,'Ocorrência');occurrence.required=true;occurrence.maxLength=240;
@@ -87,7 +87,8 @@ function restore(){
    refresh();saved.textContent='Rascunho restaurado deste navegador. Nenhum envio feito.';
  }catch{saved.textContent='Não foi possível recuperar o rascunho neste navegador.';}
 }
-const saveButton=button(summary,'Salvar rascunho',()=>{
+function reviewDraft(mode){
+ activeExample=mode;
  review.replaceChildren();
  let fict=null;
  if(activeExample){
@@ -113,10 +114,12 @@ const saveButton=button(summary,'Salvar rascunho',()=>{
  const b=button(review,'Confirmar conformes e salvar',()=>{if(!check.checked||(fict&&!fict.checked))return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';defaultProtocols();refresh();save();void syncTest();});b.disabled=true;
  const canSave=()=>b.disabled=!check.checked||(fict&&!fict.checked);check.addEventListener('change',canSave);fict?.addEventListener('change',canSave);
  button(review,'Voltar ao formulário',()=>{review.replaceChildren();saveButton.focus();});
-});
-saveButton.classList.add('metas-save-primary');
+}
+const saveButton=button(summary,'Salvar rascunho',()=>reviewDraft(null));
+const completeButton=button(summary,'Salvar exemplo completo',()=>reviewDraft('A'));
+completeButton.classList.add('metas-save-primary');
 
-summary.append(el('p','Salvar mantém as respostas neste navegador. Fora do Exemplo A, o Firebase recebe apenas as alternativas. O salvamento não envia ao Interact nem limpa a tela.'));
+summary.append(el('p','Salvar mantém as respostas neste navegador. Salvar rascunho envia só as alternativas. Salvar exemplo completo pede confirmação de que os dados são fictícios e grava todos os campos na caixa privada. O salvamento não envia ao Interact nem limpa a tela.'));
 let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null;
 const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
 button(testButtons,'Exemplo A',()=>{
