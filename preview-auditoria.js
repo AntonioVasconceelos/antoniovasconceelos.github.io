@@ -39,6 +39,7 @@ const birth=input(ident,'Data de nascimento','date');
 const visit=input(ident,'Número do atendimento');visit.maxLength=32;visit.setAttribute('inputmode','numeric');visit.spellcheck=false;
 
 const prot=box(cls,'PROTOCOLOS HAPVIDA/NDI APLICÁVEIS AO PACIENTE'), metas=box(cls,'AUDITORIA DE METAS DE SEGURANÇA - PACIENTE + PRONTUÁRIO',true);
+prot.append(el('p','Ao salvar, só os protocolos não selecionados ficam como Não. Protocolos marcados como Sim e as respostas dos itens são preservados.'));
 box(mount,'Anexos').append(el('p','Anexos somente no Interact.'));
 const summary=box(mount,'Revisão e rascunho',true), stat=el('p'), review=el('div'), saved=el('p');saved.setAttribute('role','status');
 stat.setAttribute('role','status');summary.append(stat,review);
@@ -46,7 +47,7 @@ const visible=o=>o.parents.every(x=>x.value==='Sim'), pool=()=>all.filter(visibl
 function refresh(){const a=pool();stat.textContent=a.length+' itens aplicáveis · '+a.filter(x=>!x.s.value).length+' pendentes de conformidade · '+groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!x.s.value).length+' campos de Sim/Não sem resposta.';review.replaceChildren();saved.textContent='Alterações ainda não salvas.';}
 function group(p,name,items){
  const g=box(p,name), gate=select(g,name,yes), body=el('div');g.append(body);body.hidden=true;
- const entry={name,gate,body,binary:[{s:gate,text:name,parents:[]}]};groups.push(entry);
+ const entry={name,gate,body,isProtocol:p===prot,binary:[{s:gate,text:name,parents:[]}]};groups.push(entry);
  gate.addEventListener('change',()=>{body.hidden=gate.value!=='Sim';refresh();});
  let sub=body,parents=[gate];for(const text of items.split('|')){
   if(text.startsWith('@')){const phase=select(body,text.slice(1),yes);entry.binary.push({s:phase,text:text.slice(1),parents:[gate]});phase.addEventListener('change',refresh);}
@@ -61,6 +62,9 @@ const optionsFor=s=>Array.from(s.options||[]).map(o=>o.value);
 for(const s of [...basic,auditor,occurrence,description])s.addEventListener('change',refresh);
 function snapshot(){
  return {layout,basic:basic.map(s=>s.value),auditor:cleanAuditor(auditor.value),gates:groups.map(g=>g.gate.value),binary:groups.flatMap(g=>g.binary.slice(1)).map(x=>visible(x)?x.s.value:''),ratings:all.map(x=>visible(x)?x.s.value:'')};
+}
+function defaultProtocols(){
+ for(const g of groups)if(g.isProtocol&&!g.gate.value){g.gate.value='Não';g.body.hidden=true;}
 }
 function save(){
  try{localStorage.setItem(key,JSON.stringify(snapshot()));saved.textContent='Rascunho salvo neste navegador. Nada foi enviado ao Interact.';}
@@ -78,7 +82,7 @@ function restore(){
  }catch{saved.textContent='Não foi possível recuperar o rascunho neste navegador.';}
 }
 button(summary,'Salvar rascunho',()=>{
- review.replaceChildren();
+ defaultProtocols();refresh();
  const pending=pool().filter(x=>!x.s.value);
  save();
  if(!pending.length)return;
@@ -103,7 +107,7 @@ function showPrepared(){
  }catch{reqStatus.textContent='Não foi possível abrir o pedido salvo neste navegador.';}
 }
 button(req,'Salvar e solicitar lançamento',()=>{
- const missing=groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!yes.includes(x.s.value));
+ const missing=groups.flatMap(g=>g.isProtocol?g.binary.slice(1):g.binary).filter(x=>visible(x)&&!yes.includes(x.s.value));
  if(!occurrence.value.trim()||!description.value.trim()){
   reqStatus.textContent='Preencha Ocorrência e Descrição antes de preparar o pedido.';
   (occurrence.value.trim()?description:occurrence).focus();return;
@@ -117,11 +121,13 @@ button(req,'Salvar e solicitar lançamento',()=>{
  try{
   const unanswered=pool().filter(x=>!x.s.value);
   const data=snapshot();
+  data.gates=groups.map(g=>g.isProtocol&&!g.gate.value?'Não':g.gate.value);
   data.ratings=all.map(x=>visible(x)?(x.s.value||'Conforme'):'');
   const previous=JSON.parse(localStorage.getItem(requestKey)||'null');
   const unchanged=previous?.layout===layout&&JSON.stringify(previous.payload)===JSON.stringify(data);
   const id=unchanged?previous.id:'SOL-'+crypto.randomUUID().toUpperCase();
   localStorage.setItem(requestKey,JSON.stringify({layout,id,payload:data}));
+  defaultProtocols();
   for(const x of unanswered)x.s.value='Conforme';
   refresh();save();showPrepared();
  }catch{reqStatus.textContent='Não foi possível preparar o pedido neste navegador. Nada foi enviado.';}
