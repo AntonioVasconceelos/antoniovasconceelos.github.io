@@ -61,8 +61,9 @@
     if(probable)box.append(el('p','','Consequências possíveis: '+probable));
     return box;
   }
+  const hasPlan=item=>valid(item?.sim,100)&&item.sim<80;
   function plans(item){
-    const x=item.plano;
+    const x=window.portalPlanosIdoso80?.get(item)??item.plano;
     if(!x||!Object.keys(fields).every(k=>typeof x[k]==='string'&&x[k].trim()))return el('p','sub','Plano específico pendente de validação.');
     const grid=el('dl','metas-plano-fields');
     for(const [k,label] of Object.entries(fields)){
@@ -102,14 +103,14 @@
     if(results.length)evaluation.append(window.portalDados.table('Distribuição por público',['Público','Formulários','Sim','Não','Não sei'],results.map(x=>[x.rotulo,formSample(x),pct(x.sim),pct(x.nao),pct(x.naoSei)])),window.portalDados.method([
       ['Resultado','Distribuição original das respostas aos itens por público. Não é uma nota de conformidade.'],
       ['Como foi calculado','Formulários mostram quantas pessoas responderam em cada público. Os percentuais do quadro contam respostas aos itens, não pessoas.'],
-      ['O que fazer','Filtre os itens do formulário e abra o plano 5W2H. Em perguntas sobre discriminação, a resposta Sim é um alerta.']
+      ['O que fazer','O 5W2H aparece apenas quando Sim fica abaixo de 80%. Em discriminação, Sim é um alerta e o plano não busca elevar esse percentual.']
     ]));
-    const breakdown=section('Resultados por item','Normalmente, “Não” e “Não sei” são sinais de atenção. Nas perguntas sobre discriminação, o alerta é “Sim” ou “Não sei”. A avaliação acima mantém a distribuição original do BI.');
+    const breakdown=section('Resultados por item','Normalmente, “Não” e “Não sei” são sinais de atenção. Nas perguntas sobre discriminação, o alerta é “Sim” ou “Não sei”. A avaliação acima mantém a distribuição original do BI. O 5W2H usa o corte de Sim abaixo de 80% por item e formulário.');
     const controls=el('div','tools noprint'); const profileLabel=el('label','','Formulário');
     const profile=el('select');for(const [k,v] of [['todos','Todos'],...Object.entries(profiles)]){const option=el('option','',v);option.value=k;profile.append(option);}
     profile.id='idosoFormulario';profileLabel.htmlFor=profile.id;
     const priorityLabel=el('label','','Exibir');const priority=el('select');
-    for(const [k,v] of [['detratores','Detratores e alertas'],['todos','Todos os itens']]){const option=el('option','',v);option.value=k;priority.append(option);}
+    for(const [k,v] of [['planos','Com 5W2H (Sim abaixo de 80%)'],['detratores','Detratores e alertas'],['todos','Todos os itens']]){const option=el('option','',v);option.value=k;priority.append(option);}
     priority.id='idosoTipoItem';priorityLabel.htmlFor=priority.id;
     const group=(label,select)=>{const a=el('div','idoso-select');a.append(label,select);return a;};
     controls.append(group(profileLabel,profile),group(priorityLabel,priority));
@@ -117,14 +118,14 @@
     const rows=Array.isArray(data.itens)?data.itens.filter(x=>x&&Object.hasOwn(profiles,x.formulario)&&typeof x.item==='string'):[];
     const draw=()=>{
       const selected=rows.filter(x=>profile.value==='todos'||x.formulario===profile.value);
-      const picks=selected.filter(x=>priority.value==='todos'||isDetractor(x));
+      const picks=selected.filter(x=>priority.value==='todos'||(priority.value==='planos'?hasPlan(x):isDetractor(x)));
       const impact=x=>evaluationFor(x)?.percentage??-1;
-      picks.sort((a,b)=>impact(b)-impact(a)||a.item.localeCompare(b.item,'pt-BR',{numeric:true}));
+      picks.sort((a,b)=>(priority.value==='planos'?Number(!!a.sinalInvertido)-Number(!!b.sinalInvertido)||a.sim-b.sim:impact(b)-impact(a))||a.item.localeCompare(b.item,'pt-BR',{numeric:true}));
       const detractors=selected.filter(x=>!x.sinalInvertido&&isDetractor(x)).length;
       const alerts=selected.filter(x=>x.sinalInvertido&&isDetractor(x)).length;
-      report.textContent=selected.length?selected.length+' itens · '+detractors+' com detratores'+(alerts?' · '+alerts+' com alerta de discriminação':'')+'.':'Sem dados por item neste recorte.';
+      report.textContent=selected.length?selected.length+' itens · '+selected.filter(hasPlan).length+' com 5W2H · '+detractors+' com detratores'+(alerts?' · '+alerts+' com alerta de discriminação':'')+'.':'Sem dados por item neste recorte.';
       list.replaceChildren();
-      if(!picks.length&&selected.length)list.append(el('p','empty','Nenhum detrator nos percentuais disponíveis neste recorte.'));
+      if(!picks.length&&selected.length)list.append(el('p','empty',priority.value==='planos'?'Nenhum item com Sim abaixo de 80% neste formulário.':'Nenhum detrator nos percentuais disponíveis neste recorte.'));
       for(const item of picks){
         const row=el('article','idoso-item');row.append(el('p','idoso-eyebrow',profiles[item.formulario]),el('h3','',item.item));
         if(item.sinalInvertido)row.append(el('p','tag bad','Alerta neste item: Sim ou Não sei'));
@@ -133,8 +134,15 @@
         row.append(legend(item));
         const assessment=evaluationFor(item);
         if(assessment)row.append(el('p','sub',(item.sinalInvertido?'Alerta de discriminação (Sim + Não sei): ':'Respostas detratoras (Não + Não sei): ')+pct(assessment.percentage)+(assessment.total!=null?' · '+count(assessment.total)+'/'+count(assessment.n):'')));
-        if(isDetractor(item)){
-          const disclosure=el('details');disclosure.append(el('summary','','Ver impactos e plano 5W2H'),impactBlock(item),plans(item));row.append(disclosure);
+        if(isDetractor(item)||hasPlan(item)){
+          const disclosure=el('details'), eligible=hasPlan(item);
+          disclosure.append(el('summary','',eligible?'Ver impactos e plano 5W2H':'Ver impactos'));
+          if(isDetractor(item))disclosure.append(impactBlock(item));
+          if(eligible){
+            if(item.sinalInvertido)disclosure.append(el('p','hint','Este item entra pelo corte numérico. Aqui Sim é alerta, não resultado desejado.'));
+            disclosure.append(plans(item));
+          }
+          row.append(disclosure);
         }
         list.append(row);
       }
