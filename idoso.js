@@ -31,7 +31,7 @@
     return list;
   }
   const evaluationFor=item=>{
-    const keys=[item?.sinalInvertido?'sim':'nao','naoSei'];
+    const keys=[inverted(item)?'sim':'nao','naoSei'];
     const shown=Object.keys(answers).some(k=>valid(item?.[k],100));
     if(!shown)return null;
     if(!keys.every(k=>valid(item[k],100)) && !(Math.abs(Object.keys(answers).reduce((sum,k)=>sum+(valid(item[k],100)?item[k]:0),0)-100)<=0.03))return null;
@@ -58,10 +58,28 @@
     const base=assessment?.total!=null?' ('+count(assessment.total)+' de '+count(assessment.n)+' respostas)':'';
     const probable=window.portalImpactosIdoso?.get(item);
     if(probable)box.append(el('p','',probable));
-    box.append(el('p','hint','BI: '+pct(assessment?.percentage)+' em “'+(item.sinalInvertido?'Sim” ou “Não sei':'Não” ou “Não sei')+'”'+base+'.'));
+    box.append(el('p','hint','BI: '+pct(assessment?.percentage)+' em “'+(inverted(item)?'Sim” ou “Não sei':'Não” ou “Não sei')+'”'+base+'.'));
     return box;
   }
-  const hasPlan=item=>valid(item?.sim,100)&&item.sim<80;
+  const inverted=item=>item?.sinalInvertido===true || /discrimina[cç][aã]o/i.test(item?.item??'');
+  const favorable=item=>inverted(item)?item?.nao:item?.sim;
+  const hasPlan=item=>{
+    const f=favorable(item);
+    if(!valid(f,100)||f>=80)return false;
+    if(!inverted(item))return true;
+    const alert=evaluationFor(item);
+    return !!alert && alert.percentage>=f;
+  };
+  const uniqueItems=rows=>{
+    const seen=new Set();
+    return rows.filter(item=>{
+      const title=item.item.replace(/^\s*\d+\s*[.)·:-]?\s*/,'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const key=item.formulario+'|'+title;
+      if(seen.has(key))return false;
+      seen.add(key);
+      return true;
+    });
+  };
   const situationByProfile={
   "acompanhante": {
     "7": "Houve acompanhantes que relataram ter presenciado discriminação por idade na unidade.",
@@ -136,44 +154,44 @@
     if(results.length)evaluation.append(window.portalDados.table('Distribuição por público',['Público','Formulários','Sim','Não','Não sei'],results.map(x=>[x.rotulo,formSample(x),pct(x.sim),pct(x.nao),pct(x.naoSei)])),window.portalDados.method([
       ['Resultado','Distribuição original das respostas aos itens por público. Não é uma nota de conformidade.'],
       ['Como foi calculado','Formulários mostram quantas pessoas responderam em cada público. Os percentuais do quadro contam respostas aos itens, não pessoas.'],
-      ['O que fazer','O 5W2H aparece apenas quando Sim fica abaixo de 80%. Em discriminação, Sim é um alerta e o plano não busca elevar esse percentual.']
+      ['O que fazer','Nos itens comuns, o 5W2H aparece quando “Sim” fica abaixo de 80%. Em discriminação, “Não” é favorável e, se predomina sobre os alertas, não gera 5W2H.']
     ]));
-    const breakdown=section('Resultados por item','Normalmente, “Não” e “Não sei” são sinais de atenção. Nas perguntas sobre discriminação, o alerta é “Sim” ou “Não sei”. A avaliação acima mantém a distribuição original do BI. O 5W2H usa o corte de Sim abaixo de 80% por item e formulário.');
+    const breakdown=section('Resultados por item','Normalmente, “Não” e “Não sei” são sinais de atenção. Nas perguntas sobre discriminação, o alerta é “Sim” ou “Não sei”. A avaliação acima mantém a distribuição original do BI. Nos itens comuns, a meta é 80% de “Sim”. Em discriminação, “Não” é favorável: só há 5W2H se “Não” estiver abaixo de 80% e os alertas juntos igualarem ou superarem “Não”.');
     const controls=el('div','tools noprint'); const profileLabel=el('label','','Formulário');
     const profile=el('select');for(const [k,v] of [['todos','Todos'],...Object.entries(profiles)]){const option=el('option','',v);option.value=k;profile.append(option);}
     profile.id='idosoFormulario';profileLabel.htmlFor=profile.id;
     const priorityLabel=el('label','','Exibir');const priority=el('select');
-    for(const [k,v] of [['planos','Com 5W2H (Sim abaixo de 80%)'],['detratores','Detratores e alertas'],['todos','Todos os itens']]){const option=el('option','',v);option.value=k;priority.append(option);}
+    for(const [k,v] of [['planos','Com 5W2H'],['detratores','Detratores e alertas'],['todos','Todos os itens']]){const option=el('option','',v);option.value=k;priority.append(option);}
     priority.id='idosoTipoItem';priorityLabel.htmlFor=priority.id;
     const group=(label,select)=>{const a=el('div','idoso-select');a.append(label,select);return a;};
     controls.append(group(profileLabel,profile),group(priorityLabel,priority));
     const list=el('div','idoso-items'), report=el('p','sub');report.setAttribute('aria-live','polite');
-    const rows=Array.isArray(data.itens)?data.itens.filter(x=>x&&Object.hasOwn(profiles,x.formulario)&&typeof x.item==='string'):[];
+    const rows=Array.isArray(data.itens)?uniqueItems(data.itens.filter(x=>x&&Object.hasOwn(profiles,x.formulario)&&typeof x.item==='string')):[];
     const draw=()=>{
       const selected=rows.filter(x=>profile.value==='todos'||x.formulario===profile.value);
       const picks=selected.filter(x=>priority.value==='todos'||(priority.value==='planos'?hasPlan(x):isDetractor(x)));
       const impact=x=>evaluationFor(x)?.percentage??-1;
-      picks.sort((a,b)=>(priority.value==='planos'?Number(!!a.sinalInvertido)-Number(!!b.sinalInvertido)||a.sim-b.sim:impact(b)-impact(a))||a.item.localeCompare(b.item,'pt-BR',{numeric:true}));
-      const detractors=selected.filter(x=>!x.sinalInvertido&&isDetractor(x)).length;
-      const alerts=selected.filter(x=>x.sinalInvertido&&isDetractor(x)).length;
+      picks.sort((a,b)=>(priority.value==='planos'?Number(inverted(a))-Number(inverted(b))||favorable(a)-favorable(b):impact(b)-impact(a))||a.item.localeCompare(b.item,'pt-BR',{numeric:true}));
+      const detractors=selected.filter(x=>!inverted(x)&&isDetractor(x)).length;
+      const alerts=selected.filter(x=>inverted(x)&&isDetractor(x)).length;
       report.textContent=selected.length?selected.length+' itens · '+selected.filter(hasPlan).length+' com 5W2H · '+detractors+' com detratores'+(alerts?' · '+alerts+' com alerta de discriminação':'')+'.':'Sem dados por item neste recorte.';
       list.replaceChildren();
-      if(!picks.length&&selected.length)list.append(el('p','empty',priority.value==='planos'?'Nenhum item com Sim abaixo de 80% neste formulário.':'Nenhum detrator nos percentuais disponíveis neste recorte.'));
+      if(!picks.length&&selected.length)list.append(el('p','empty',priority.value==='planos'?'Nenhum item atende ao critério para 5W2H neste formulário.':'Nenhum detrator nos percentuais disponíveis neste recorte.'));
       for(const item of picks){
         const row=el('article','idoso-item');row.append(el('p','idoso-eyebrow',profiles[item.formulario]),el('h3','',item.item));
-        if(item.sinalInvertido)row.append(el('p','tag bad','Alerta neste item: Sim ou Não sei'));
+        if(inverted(item))row.append(el('p','tag bad','Resposta favorável: Não · Alerta: Sim ou Não sei'));
         if(Number.isSafeInteger(item.aplicados)&&item.aplicados>=0)row.append(el('p','sub','Respostas consideradas: '+count(item.aplicados)));
         if(Object.keys(answers).some(k=>valid(item[k],100)))row.append(bars(item));
         row.append(legend(item));
         const assessment=evaluationFor(item);
-        if(assessment)row.append(el('p','sub',(item.sinalInvertido?'Alerta de discriminação (Sim + Não sei): ':'Respostas detratoras (Não + Não sei): ')+pct(assessment.percentage)+(assessment.total!=null?' · '+count(assessment.total)+'/'+count(assessment.n):'')));
+        if(assessment)row.append(el('p','sub',(inverted(item)?'Alerta de discriminação (Sim + Não sei): ':'Respostas detratoras (Não + Não sei): ')+pct(assessment.percentage)+(assessment.total!=null?' · '+count(assessment.total)+'/'+count(assessment.n):'')));
         if(isDetractor(item)||hasPlan(item)){
           const disclosure=el('details'), eligible=hasPlan(item);
           disclosure.append(el('summary','',eligible?'Ver situação atual, impactos e plano 5W2H':'Ver impactos'));
           if(eligible)disclosure.append(situationBlock(item));
           if(isDetractor(item))disclosure.append(impactBlock(item));
           if(eligible){
-            if(item.sinalInvertido)disclosure.append(el('p','hint','Este item entra pelo corte numérico. Aqui Sim é alerta, não resultado desejado.'));
+            if(inverted(item))disclosure.append(el('p','hint','Neste item, “Não” é a resposta favorável. “Sim” e “Não sei” são sinais de atenção.'));
             disclosure.append(plans(item));
           }
           row.append(disclosure);
