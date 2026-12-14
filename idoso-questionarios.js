@@ -145,62 +145,48 @@
   }
 
   const history=make("section",null,{class:"panel",id:"selo-notificacoes-enviadas"});
-  history.append(make("h3","Notificações enviadas"));
-  history.append(make("p","Só entram aqui notificações confirmadas no Interact. Salvar um rascunho não envia nem conta no gráfico.",{class:"section-intro"}));
-  const state=make("p","Entre no painel para consultar as notificações.",{role:"status"});
-  const draftBox=make("details",null,{class:"module-disclosure"});
-  const draftSum=make("summary","Rascunhos salvos");
-  const draftList=make("ul",null,{class:"items"});
-  draftBox.append(draftSum,draftList);
-  const reload=make("button","Atualizar histórico",{type:"button",class:"quiet-action"});
+  const state=make("p","Entre no painel para consultar os rascunhos.",{role:"status"});
+  const draftList=make("div",null);
+  const reload=make("button","Atualizar rascunhos",{type:"button",class:"quiet-action"});
   const filter=make("select",null,{"aria-label":"Tipo de questionário"});
   filter.append(make("option","Todos os tipos",{value:""}),...groups.map(([k,l])=>make("option",l,{value:k})));
-  const graph=make("div",null),listing=make("div",null,{class:"scroll"});
   const buttons=make("div",null,{class:"selo-actions"});buttons.append(filter,reload);
-  history.append(state,draftBox,buttons,graph,listing);root.append(history);
-  let all=[], savedDrafts=[], receipts=new Map();
-  const own = (obj,k)=>Object.hasOwn(obj,k);
-  function entries(x){return x && typeof x==='object'?Object.entries(x):[];}
-  function showDrafts(){
-    const rows=savedDrafts.filter(([,x])=>!filter.value||x.tipo===filter.value);
-    const pending=rows.filter(([id])=>!receipts.has(id)).length;
-    draftSum.textContent="Rascunhos ("+rows.length+") · "+pending+" pendente"+(pending===1?"":"s");
-    draftList.replaceChildren(...rows.map(([key,x])=>{const sent=receipts.get(key);return make("li",typeName[x.tipo]+" · "+fmt(x.data)+" · "+key.slice(0,8)+" · "+(sent?"Enviado em "+fmt(sent.data)+(sent.numero==="TESTE INTERNO"?" (teste)":""):"Pendente"));}));
-  }
+  history.append(make("h3","Rascunhos do Selo"),state,buttons,draftList);root.append(history);
+  let savedDrafts=[], receipts=new Map(), ready=false;
+  const own=(obj,k)=>Object.hasOwn(obj,k);
+  function entries(x){return x && typeof x==="object"?Object.entries(x):[];}
   function show(){
-    showDrafts();
-    graph.replaceChildren();listing.replaceChildren();
-    if(!all.length)return;
-    const rows=all.filter(x=>!filter.value||x.tipo===filter.value);
-    if(!rows.length){listing.append(make("p","Nenhuma notificação confirmada para este tipo."));return;}
-    const byDate=new Map();
-    for(const x of rows)byDate.set(x.data,(byDate.get(x.data)||0)+1);
-    const days=[...byDate].sort(([a],[b])=>b.localeCompare(a)).slice(0,14).reverse(), max=Math.max(...days.map(([,v])=>v));
-    graph.append(make("h4","Notificações por dia"),make("p","Até 14 datas com registros confirmados. Dias sem registro não aparecem.",{class:"section-intro"}));
-    for(const [day,v] of days){
-      const line=make("div"),bar=make("meter",null,{min:"0",max:String(max),value:String(v),"aria-hidden":"true"});
-      bar.style.width="50%";line.append(make("span",fmt(day)+" · "+v+(v===1?" notificação ":" notificações ")),bar);graph.append(line);
-    }
+    draftList.replaceChildren();
+    if(!ready)return;
+    const visible=savedDrafts.filter(([,x])=>!filter.value||x.tipo===filter.value);
+    const pending=visible.filter(([id])=>!receipts.has(id)).length;
+    state.textContent=visible.length+" rascunhos: "+pending+" pendentes e "+(visible.length-pending)+" enviados.";
     for(const [type,label] of groups){
-      const groupRows=rows.filter(x=>x.tipo===type).sort((a,b)=>b.data.localeCompare(a.data));
-      if(!groupRows.length)continue;
-      const block=make("section",null,{"aria-labelledby":"selo-envios-"+type});
-      const table=make("table",null), head=make("thead",null), tr=make("tr",null);
-      ["Data da notificação","Tipo da notificação"].forEach(x=>tr.append(make("th",x,{scope:"col"})));
-      head.append(tr);
-      const tbody=make("tbody",null);
-      for(const row of groupRows){
-        const line=make("tr",null);
-        line.append(make("td",fmt(row.data)),make("td",label));tbody.append(line);
+      if(filter.value&&filter.value!==type)continue;
+      const section=make("section",null,{"aria-labelledby":"selo-rascunhos-"+type});
+      section.append(make("h4",label,{id:"selo-rascunhos-"+type}));
+      const grid=make("div",null,{class:"selo-status-grid"});
+      const options=visible.filter(([,x])=>x.tipo===type);
+      for(const sent of [false,true]){
+        const list=options.filter(([id])=>receipts.has(id)===sent);
+        if(sent) list.sort(([a],[b])=>receipts.get(b).data.localeCompare(receipts.get(a).data));
+        const col=make("div",null,{class:"selo-status-col "+(sent?"selo-sent":"selo-pending")});
+        col.append(make("h5",(sent?"Enviados":"Pendentes")+" ("+list.length+")"));
+        const ul=make("ul",null,{class:"items"});
+        for(const [key,x] of list){
+          const receipt=receipts.get(key);
+          ul.append(make("li",(receipt?"Enviado em "+fmt(receipt.data)+(receipt.numero==="TESTE INTERNO"?" (teste)":""):"Rascunho de "+fmt(x.data))+" · "+key.slice(0,8)));
+        }
+        col.append(list.length?ul:make("p",sent?"Nenhum envio confirmado.":"Nenhum rascunho pendente."));
+        grid.append(col);
       }
-      table.append(head,tbody);
-      block.append(make("h4",label,{id:"selo-envios-"+type}),table);listing.append(block);
+      section.append(grid);draftList.append(section);
     }
   }
   async function refresh(){
     if(!access)return false;
     const here=epoch, thisCall=++refreshId;
-    state.textContent="Consultando a base privada…";
+    ready=false;show();state.textContent="Consultando a base privada…";
     try{
       const [draft,done]=await Promise.all([access("rascunhos"),access("enviadas")]);
       if(here!==epoch||thisCall!==refreshId)return false;
@@ -209,8 +195,7 @@
       const byId=new Map(drafts);
       receipts=new Map(confirmed.filter(([key,x])=>byId.get(key)?.tipo===x.tipo));
       savedDrafts=drafts;
-      all=confirmed.map(([,x])=>x).filter(x=>x.numero!=="TESTE INTERNO").sort((a,b)=>b.data.localeCompare(a.data));
-      state.textContent=all.length?all.length+" notificações confirmadas no histórico.":"Nenhuma notificação confirmada no histórico.";
+      ready=true;
       show();return true;
     }catch{
       if(here===epoch&&thisCall===refreshId)state.textContent="Não foi possível atualizar a base privada. Tente novamente.";
@@ -222,9 +207,8 @@
   window.portalSeloQuestionarios=Object.freeze({
     connect(fn){access=fn;epoch++;void refresh();},
     disconnect(){
-      access=null;epoch++;all=[];savedDrafts=[];receipts.clear();show();
-      state.textContent="Entre no painel para consultar as notificações.";
-      draftSum.textContent="Rascunhos salvos";draftList.replaceChildren();
+      access=null;epoch++;ready=false;savedDrafts=[];receipts.clear();show();
+      state.textContent="Entre no painel para consultar os rascunhos.";
       resets.forEach(fn=>fn());
     }
   });
