@@ -12,12 +12,12 @@ const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListene
 const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[], groups=[], key='family.metas.rascunho.v1';
 const testBox=el('section'), testButtons=el('div');
 testBox.className='nf-test';testButtons.className='nf-test-actions';
-testBox.append(el('h2','Rascunho completo de teste'),el('p','Carregue o exemplo A ou B, ajuste apenas as alternativas e salve. Os dois exemplos têm registros separados. Para preencher por conta própria, abra o exemplo em branco: só as alternativas serão gravadas no Firebase. Não use dados reais; nada é enviado ao Interact.'),testButtons);
+testBox.append(el('h2','Formulário de teste'),el('p','Abra o Exemplo A para começar com o formulário em branco. Use somente dados fictícios. Ao salvar, apenas as alternativas são enviadas ao Firebase. Nada é enviado ao Interact.'),testButtons);
 mount.append(testBox);
 const gen=box(mount,'Informações gerais',true);
 const occurrence=input(gen,'Ocorrência');occurrence.required=true;occurrence.maxLength=240;
 const description=field(gen,'Descrição',el('textarea'));description.required=true;description.rows=4;description.maxLength=4000;description.autocomplete='off';
-gen.append(el('p','Ocorrência e Descrição são obrigatórias no Interact. Neste painel, a gravação completa aceita só os textos dos exemplos de teste acima.'));
+gen.append(el('p','Ocorrência e Descrição são obrigatórias no Interact. Neste teste, os textos não são gravados no Firebase.'));
 const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
 fixed(st,'Unidade auditada','Hospital Family');
 const sector=select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
@@ -106,14 +106,14 @@ const saveButton=button(summary,'Salvar rascunho',()=>{
 });
 saveButton.classList.add('metas-save-primary');
 
-summary.append(el('p','Salvar mantém as respostas neste navegador. Um exemplo A ou B, com seus dados fictícios intactos, é guardado completo no Firebase. O salvamento não envia ao Interact nem limpa a tela.'));
+summary.append(el('p','Salvar mantém as respostas neste navegador. O Firebase recebe apenas as alternativas do teste. O salvamento não envia ao Interact nem limpa a tela.'));
 let cloudConnection=null, activeExample=null, beforeExample=null;
 const fixtures=Object.freeze({
  A:Object.freeze({ocorrencia:'TESTE A - Revisao de pulseira',descricao:'Exemplo ficticio A: auditoria de identificacao do paciente.',unidade:'Hospital Family',setor:'UNIDADE DE INTERNAÇÃO CLINICA',perfil:'Clínico',dataAuditoria:'2026-12-01',auditor:'Auditor Teste A',iniciais:'TA',nascimento:'1980-01-01',atendimento:'000000001'}),
  B:Object.freeze({ocorrencia:'TESTE B - Revisao de cirurgia',descricao:'Exemplo ficticio B: auditoria de cirurgia segura.',unidade:'Hospital Family',setor:'CENTRO CIRURGICO',perfil:'Cirúrgico',dataAuditoria:'2026-12-02',auditor:'Auditor Teste B',iniciais:'TB',nascimento:'1981-02-02',atendimento:'000000002'})
 });
 const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
-button(testButtons,'Abrir exemplo em branco',()=>{
+button(testButtons,'Exemplo A',()=>{
  if(!window.confirm('Abrir um exemplo em branco? Isso limpa a tela atual sem excluir o último rascunho salvo. Use apenas dados fictícios.'))return;
  activeExample=null;beforeExample=null;
  for(const control of Object.values(fixtureFields)){control.value='';control.readOnly=false;control.disabled=false;}
@@ -122,23 +122,6 @@ button(testButtons,'Abrir exemplo em branco',()=>{
  refresh();
  saved.textContent='Exemplo em branco aberto. Preencha apenas dados fictícios. O Firebase recebe somente as alternativas.';
  occurrence.focus();
-});
-for(const id of Object.keys(fixtures)){
- button(testButtons,'Carregar exemplo '+id,()=>{
-  if(!activeExample)beforeExample=Object.fromEntries(Object.entries(fixtureFields).map(([k,c])=>[k,c.value]));
-  activeExample=id;
-  for(const [k,control] of Object.entries(fixtureFields)){control.value=fixtures[id][k];control.readOnly=!control.options;control.disabled=!!control.options;}
-  refresh();
-  saved.textContent='Exemplo '+id+' carregado. As alternativas da tela foram mantidas.';
- });
-}
-button(testButtons,'Sair do modo de exemplo',()=>{
- if(!activeExample)return;
- activeExample=null;
- for(const [k,control] of Object.entries(fixtureFields)){control.value=beforeExample?.[k]??'';control.readOnly=false;control.disabled=false;}
- beforeExample=null;
- refresh();
- saved.textContent='Modo de exemplo encerrado. As alternativas da tela foram mantidas.';
 });
 function selectionCode(){
  const code=(arr,options)=>arr.map(x=>Math.max(0,options.indexOf(x)+1)).join('');
