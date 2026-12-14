@@ -30,7 +30,37 @@
     }
     return list;
   }
-  const isDetractor=item=>[item?.sinalInvertido?'sim':'nao','naoSei'].some(k=>valid(item?.[k],100)&&item[k]>0);
+  const evaluationFor=item=>{
+    const keys=[item?.sinalInvertido?'sim':'nao','naoSei'];
+    const shown=Object.keys(answers).some(k=>valid(item?.[k],100));
+    if(!shown)return null;
+    if(!keys.every(k=>valid(item[k],100)) && !(Math.abs(Object.keys(answers).reduce((sum,k)=>sum+(valid(item[k],100)?item[k]:0),0)-100)<=0.03))return null;
+    const values=keys.map(k=>valid(item[k],100)?item[k]:0);
+    // Table percentages are rounded to 2 decimals; only recover counts if all three
+    // percentages fit the displayed per-item denominator and exhaust the responses.
+    const n=item.aplicados;
+    if(Number.isSafeInteger(n)&&n>0&&n<=185){
+      const parts=Object.fromEntries(Object.keys(answers).map(k=>[k,Math.round((valid(item[k],100)?item[k]:0)*n/100)]));
+      if(Object.values(parts).reduce((a,b)=>a+b,0)===n &&
+        Object.keys(answers).every(k=>Math.abs(100*parts[k]/n-(valid(item[k],100)?item[k]:0))<=0.00501)){
+        const total=keys.reduce((a,k)=>a+parts[k],0);
+        return {percentage:100*total/n,total,n};
+      }
+    }
+    return {percentage:Math.min(100,values[0]+values[1]),total:null,n:null};
+  };
+  const isDetractor=item=>(evaluationFor(item)?.percentage??0)>0;
+  function impactBlock(item){
+    const box=el('section','idoso-impact');
+    box.append(el('h4','','Qual/quais impactos observados?'));
+    box.append(el('p','hint','Quais consequências o problema identificado causa ou pode causar?'));
+    const assessment=evaluationFor(item);
+    const base=assessment?.total!=null?' ('+count(assessment.total)+' de '+count(assessment.n)+' respostas)':'';
+    box.append(el('p','','Sinal observado no BI: '+pct(assessment?.percentage)+' em “'+(item.sinalInvertido?'Sim” ou “Não sei':'Não” ou “Não sei')+'”'+base+'. Isso não comprova ocorrência de dano.'));
+    const probable=window.portalImpactosIdoso?.get(item);
+    if(probable)box.append(el('p','','Consequências possíveis: '+probable));
+    return box;
+  }
   function plans(item){
     const x=item.plano;
     if(!x||!Object.keys(fields).every(k=>typeof x[k]==='string'&&x[k].trim()))return el('p','sub','Plano específico pendente de validação.');
@@ -79,7 +109,7 @@
     const profile=el('select');for(const [k,v] of [['todos','Todos'],...Object.entries(profiles)]){const option=el('option','',v);option.value=k;profile.append(option);}
     profile.id='idosoFormulario';profileLabel.htmlFor=profile.id;
     const priorityLabel=el('label','','Exibir');const priority=el('select');
-    for(const [k,v] of [['detratores','Apenas detratores'],['todos','Todos os itens']]){const option=el('option','',v);option.value=k;priority.append(option);}
+    for(const [k,v] of [['detratores','Detratores e alertas'],['todos','Todos os itens']]){const option=el('option','',v);option.value=k;priority.append(option);}
     priority.id='idosoTipoItem';priorityLabel.htmlFor=priority.id;
     const group=(label,select)=>{const a=el('div','idoso-select');a.append(label,select);return a;};
     controls.append(group(profileLabel,profile),group(priorityLabel,priority));
@@ -88,9 +118,11 @@
     const draw=()=>{
       const selected=rows.filter(x=>profile.value==='todos'||x.formulario===profile.value);
       const picks=selected.filter(x=>priority.value==='todos'||isDetractor(x));
-      const impact=x=>[x.sinalInvertido?'sim':'nao','naoSei'].reduce((n,k)=>n+(valid(x[k],100)?x[k]:0),0);
+      const impact=x=>evaluationFor(x)?.percentage??-1;
       picks.sort((a,b)=>impact(b)-impact(a)||a.item.localeCompare(b.item,'pt-BR',{numeric:true}));
-      report.textContent=selected.length?selected.filter(isDetractor).length+' de '+selected.length+' itens com detratores neste recorte.':'Sem dados por item neste recorte.';
+      const detractors=selected.filter(x=>!x.sinalInvertido&&isDetractor(x)).length;
+      const alerts=selected.filter(x=>x.sinalInvertido&&isDetractor(x)).length;
+      report.textContent=selected.length?selected.length+' itens · '+detractors+' com detratores'+(alerts?' · '+alerts+' com alerta de discriminação':'')+'.':'Sem dados por item neste recorte.';
       list.replaceChildren();
       if(!picks.length&&selected.length)list.append(el('p','empty','Nenhum detrator nos percentuais disponíveis neste recorte.'));
       for(const item of picks){
@@ -99,8 +131,10 @@
         if(Number.isSafeInteger(item.aplicados)&&item.aplicados>=0)row.append(el('p','sub','Respostas consideradas: '+count(item.aplicados)));
         if(Object.keys(answers).some(k=>valid(item[k],100)))row.append(bars(item));
         row.append(legend(item));
+        const assessment=evaluationFor(item);
+        if(assessment)row.append(el('p','sub',(item.sinalInvertido?'Alerta de discriminação (Sim + Não sei): ':'Respostas detratoras (Não + Não sei): ')+pct(assessment.percentage)+(assessment.total!=null?' · '+count(assessment.total)+'/'+count(assessment.n):'')));
         if(isDetractor(item)){
-          const disclosure=el('details');disclosure.append(el('summary','','Ver análise e plano 5W2H'),plans(item));row.append(disclosure);
+          const disclosure=el('details');disclosure.append(el('summary','','Ver impactos e plano 5W2H'),impactBlock(item),plans(item));row.append(disclosure);
         }
         list.append(row);
       }
