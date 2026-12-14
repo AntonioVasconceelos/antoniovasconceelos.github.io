@@ -75,6 +75,38 @@ button(summary,'Salvar rascunho',()=>{
  const b=button(review,'Confirmar conformes e salvar',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';refresh();save();});b.disabled=true;
  check.addEventListener('change',()=>b.disabled=!check.checked);
 });
+
+const requestKey='family.metas.solicitacao.v1';
+const req=box(mount,'Solicitar lançamento no Interact',true);
+req.append(el('p','Ao clicar em Salvar e solicitar lançamento, você confirma que conferiu os itens aplicáveis deixados em branco e que todos estão conformes. As exceções serão preservadas. O pedido fica neste navegador e ainda não avisa a Lizzie nem envia ao Interact.'));
+const reqStatus=el('p');reqStatus.setAttribute('role','status');
+function showPrepared(){
+ try{
+  const x=JSON.parse(localStorage.getItem(requestKey)||'null');
+  if(x?.layout===layout && /^SOL-[A-F0-9-]{36}$/.test(x.id))reqStatus.textContent='Último pedido preparado neste navegador: '+x.id+'. Ainda não enviado. Abra o ChatGPT e informe esse código à Lizzie para combinar o lançamento nesta sessão.';
+ }catch{reqStatus.textContent='Não foi possível abrir o pedido salvo neste navegador.';}
+}
+button(req,'Salvar e solicitar lançamento',()=>{
+ const missing=groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!yes.includes(x.s.value));
+ if(!month.value||!sector.value||!profile.value){
+  reqStatus.textContent='Selecione o mês de referência, o setor e o perfil antes de preparar o pedido.';return;
+ }
+ if(missing.length){
+  reqStatus.textContent='Responda Sim ou Não aos campos obrigatórios: '+missing.map(x=>x.text).join(' · ');return;
+ }
+ try{
+  const unanswered=pool().filter(x=>!x.s.value);
+  const data=snapshot();
+  data.ratings=all.map(x=>visible(x)?(x.s.value||'Conforme'):'');
+  const previous=JSON.parse(localStorage.getItem(requestKey)||'null');
+  const unchanged=previous?.layout===layout&&JSON.stringify(previous.payload)===JSON.stringify(data);
+  const id=unchanged?previous.id:'SOL-'+crypto.randomUUID().toUpperCase();
+  localStorage.setItem(requestKey,JSON.stringify({layout,id,payload:data}));
+  for(const x of unanswered)x.s.value='Conforme';
+  refresh();save();showPrepared();
+ }catch{reqStatus.textContent='Não foi possível preparar o pedido neste navegador. Nada foi enviado.';}
+});
+req.append(reqStatus);showPrepared();
 const wipe=el('div');
 button(summary,'Limpar rascunho…',()=>{
  wipe.replaceChildren(el('p','Excluir as respostas deste navegador e começar de novo?'));
