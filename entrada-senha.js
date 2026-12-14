@@ -401,6 +401,7 @@
         };
         window.portalSeloQuestionarios?.connect(privateFormsAccess('seloQuestionariosV1'));
         window.portalRiscosMensal?.connect(privateFormsAccess('riscosMensalV1'));
+        window.portalRascunhoTeste?.connectFull(privateFormsAccess('metasExemploEditavelV1'));
 
       }
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
