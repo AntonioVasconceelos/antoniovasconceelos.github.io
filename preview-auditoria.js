@@ -90,5 +90,42 @@ button(summary,'Limpar rascunho…',()=>{
 summary.append(saved,wipe);
 const link=el('a','Abrir o Interact');link.href='https://hapvida.interact.com.br/sa/custom/webtickets/intranet/access.jsp';link.target='_blank';link.rel='noopener noreferrer';summary.append(link);
 summary.append(el('p','Transfira somente depois da revisão. O código oficial é emitido pelo Interact após o envio.'));
+
+const historyKey='family.metas.enviadas.v1';
+const sent=box(mount,'Notificações enviadas',true);
+sent.append(el('p','Registre somente o número oficial e a data de envio confirmados no Interact. O histórico fica neste navegador e não inclui dados de pacientes.'));
+const ticket=input(sent,'Número da notificação');ticket.maxLength=32;ticket.setAttribute('inputmode','numeric');
+const sentDate=input(sent,'Data de envio','date');
+const msg=el('p');msg.setAttribute('role','status');
+const results=el('div');
+const validNumber=/^[0-9]{1,32}$/;
+const validDate=/^\d{4}-\d{2}-\d{2}$/;
+function receipts(){
+ const data=JSON.parse(localStorage.getItem(historyKey)||'[]');
+ return Array.isArray(data)?data.filter(x=>x && typeof x.n==='string' && typeof x.d==='string' && validNumber.test(x.n) && validDate.test(x.d)):[];
+}
+function renderReceipts(){
+ results.replaceChildren();
+ try{
+  const data=receipts().sort((a,b)=>b.d.localeCompare(a.d));
+  if(!data.length){results.append(el('p','Nenhuma notificação registrada neste navegador.'));return;}
+  const table=el('table'), cap=el('caption','Histórico de notificações enviadas'), head=el('thead'), h=el('tr'), body=el('tbody');
+  for(const name of ['Número','Data de envio']){const th=el('th',name);th.scope='col';h.append(th);}
+  head.append(h);
+  for(const x of data){const row=el('tr');row.append(el('td',x.n),el('td',x.d.split('-').reverse().join('/')));body.append(row);}
+  table.append(cap,head,body);results.append(table);
+ }catch{results.append(el('p','Não foi possível abrir o histórico neste navegador.'));}
+}
+button(sent,'Registrar número oficial',()=>{
+ const n=ticket.value.trim(), d=sentDate.value;
+ if(!validNumber.test(n)||!validDate.test(d)){msg.textContent='Informe o número oficial em dígitos e a data de envio.';return;}
+ try{
+  const data=receipts();
+  if(data.some(x=>x.n===n)){msg.textContent='Esse número já está no histórico.';return;}
+  localStorage.setItem(historyKey,JSON.stringify([...data,{n,d}]));
+  ticket.value='';sentDate.value='';msg.textContent='Número oficial e data registrados neste navegador.';renderReceipts();
+ }catch{msg.textContent='Não foi possível gravar o histórico neste navegador.';}
+});
+sent.append(msg,results);renderReceipts();
 refresh();saved.textContent='Nenhum rascunho salvo neste navegador.';restore();
 })();
