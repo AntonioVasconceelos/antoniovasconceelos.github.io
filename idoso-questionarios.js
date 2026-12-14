@@ -59,7 +59,8 @@
     const actions = make("div",null,{class:"selo-actions"});
     const reviewButton = make("button","Salvar rascunho",{type:"button",class:"primary selo-primary"});
     const official = make("a","Abrir original no Interact",{href:urls[i],target:"_blank",rel:"noopener noreferrer"});
-    actions.append(reviewButton,official);
+    const clearButton = make("button","Limpar rascunho",{type:"button",class:"quiet-action"});
+    actions.append(reviewButton,clearButton,official);
     const status = make("p",null,{role:"status",class:"selo-status"});
     const review = make("div",null,{class:"selo-review",hidden:"",tabindex:"-1",role:"region","aria-label":"Revisão do rascunho"});
     const confirm = make("button","Confirmar e salvar",{type:"button",class:"primary selo-primary"});
@@ -96,6 +97,14 @@
       review.focus();
     });
     back.addEventListener("click",closeReview);
+    clearButton.addEventListener("click",()=>{
+      if(saving)return;
+      if(pending&&!confirmed){status.textContent="Confirme a gravação pendente antes de limpar.";return;}
+      form.reset();review.hidden=true;blanks.replaceChildren();pending=null;confirmed=false;
+      try{localStorage.removeItem(storageKey);}catch{}
+      status.textContent="Formulário limpo. Os rascunhos já salvos foram mantidos.";
+      date.focus();
+    });
     confirm.addEventListener("click",async()=>{
       if(!access||saving||review.hidden||!idDate(date.value)||selects.some((sel,j)=>explicit[j]&&!sel.value))return;
       const values=currentValues(), signature=JSON.stringify(values);
@@ -103,14 +112,14 @@
       if(pending.signature!==signature)return;
       const here=epoch, saved=pending;
       saving=true;
-      const inputs=[date,comment,...selects,reviewButton,confirm,back];
+      const inputs=[date,comment,...selects,reviewButton,clearButton,confirm,back];
       inputs.forEach(el=>el.disabled=true);status.textContent="Confirmando a gravação na base privada…";
       try {
         await access("rascunhos",saved.id,saved.payload);
         if(here!==epoch)return;
         confirmed=true;
-        form.reset();review.hidden=true;
-        status.textContent="Rascunho salvo na base privada. Nada foi enviado ao Interact.";
+        review.hidden=true;
+        status.textContent="Rascunho salvo na base privada. As respostas continuam na tela. Nada foi enviado ao Interact.";
         try{localStorage.removeItem(storageKey);}catch{}
         void refresh();
       } catch {
@@ -120,7 +129,7 @@
         if(here===epoch){saving=false;inputs.forEach(el=>el.disabled=false);}
       }
     });
-    resets.push(()=>{form.reset();review.hidden=true;status.textContent="";saving=false;pending=null;confirmed=false;[date,comment,...selects,reviewButton,confirm,back].forEach(el=>el.disabled=false);});
+    resets.push(()=>{form.reset();review.hidden=true;status.textContent="";saving=false;pending=null;confirmed=false;[date,comment,...selects,reviewButton,clearButton,confirm,back].forEach(el=>el.disabled=false);});
     try {
       const saved=JSON.parse(localStorage.getItem(storageKey) || "null");
       if (saved && Array.isArray(saved.answers) && saved.answers.length===selects.length) {
