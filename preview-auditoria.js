@@ -96,48 +96,7 @@ button(summary,'Salvar rascunho',()=>{
  check.addEventListener('change',()=>b.disabled=!check.checked);
 });
 
-const requestKey='family.metas.solicitacao.v1';
-const req=box(mount,'Solicitar lançamento no Interact',true);
-req.append(el('p','Ao clicar em Salvar e solicitar lançamento, você confirma que conferiu os itens aplicáveis deixados em branco e que todos estão conformes. As exceções serão preservadas. O pedido fica neste navegador e ainda não avisa a Lizzie nem envia ao Interact.'));
-const reqStatus=el('p');reqStatus.setAttribute('role','status');
-function showPrepared(){
- try{
-  const x=JSON.parse(localStorage.getItem(requestKey)||'null');
-  if(x?.layout===layout && /^SOL-[A-F0-9-]{36}$/.test(x.id))reqStatus.textContent='Último pedido preparado neste navegador: '+x.id+'. Ainda não enviado. Abra o ChatGPT e informe esse código à Lizzie para combinar o lançamento nesta sessão.';
- }catch{reqStatus.textContent='Não foi possível abrir o pedido salvo neste navegador.';}
-}
-button(req,'Salvar e solicitar lançamento',()=>{
- const missing=groups.flatMap(g=>g.isProtocol?g.binary.slice(1):g.binary).filter(x=>visible(x)&&!yes.includes(x.s.value));
- if(!occurrence.value.trim()||!description.value.trim()){
-  reqStatus.textContent='Preencha Ocorrência e Descrição antes de preparar o pedido.';
-  (occurrence.value.trim()?description:occurrence).focus();return;
- }
- if(!sector.value||!profile.value||!date.value||!cleanAuditor(auditor.value)){
-  reqStatus.textContent='Preencha o setor, o perfil, a data da auditoria e o auditor antes de preparar o pedido.';return;
- }
- if(missing.length){
-  reqStatus.textContent='Responda Sim ou Não aos campos obrigatórios: '+missing.map(x=>x.text).join(' · ');return;
- }
- try{
-  const unanswered=pool().filter(x=>!x.s.value);
-  const data=snapshot();
-  data.gates=groups.map(g=>g.isProtocol&&!g.gate.value?'Não':g.gate.value);
-  data.ratings=all.map(x=>visible(x)?(x.s.value||'Conforme'):'');
-  const previous=JSON.parse(localStorage.getItem(requestKey)||'null');
-  const unchanged=previous?.layout===layout&&JSON.stringify(previous.payload)===JSON.stringify(data);
-  const id=unchanged?previous.id:'SOL-'+crypto.randomUUID().toUpperCase();
-  localStorage.setItem(requestKey,JSON.stringify({layout,id,payload:data}));
-  defaultProtocols();
-  for(const x of unanswered)x.s.value='Conforme';
-  refresh();save();showPrepared();
- }catch{reqStatus.textContent='Não foi possível preparar o pedido neste navegador. Nada foi enviado.';}
-});
-req.append(reqStatus);showPrepared();
-
-const cloud=box(mount,'Caixa privada de rascunhos · teste',true);
-cloud.append(el('p','Esta caixa guarda somente as alternativas selecionadas do último teste. Não inclui nomes, datas, descrições ou dados de pacientes. Não envia nada ao Interact.'));
-cloud.append(el('p','Use somente um rascunho fictício. Ao tocar em Salvar rascunho, as alternativas também são guardadas na caixa privada do Firebase, se o salvamento for confirmado.'));
-const cloudStatus=el('p');cloudStatus.setAttribute('role','status');cloud.append(cloudStatus);
+summary.append(el('p','Salvar rascunho guarda as respostas neste navegador e as alternativas na caixa privada do Firebase para teste. Não envia ao Interact nem limpa o formulário. Use dados fictícios.'));
 let cloudConnection=null;
 function selectionCode(){
  const code=(arr,options)=>arr.map(x=>Math.max(0,options.indexOf(x)+1)).join('');
@@ -146,17 +105,17 @@ function selectionCode(){
 }
 async function syncTest(){
  const f=cloudConnection;
- if(!f){cloudStatus.textContent=saved.textContent='Caixa de teste indisponível. O rascunho ficou apenas neste navegador.';return;}
+ if(!f){saved.textContent='Caixa de teste indisponível. O rascunho ficou apenas neste navegador.';return;}
  try{
   const code=selectionCode();
   if(!/^F49:[0-2]{22}:[0-4]{150}$/.test(code))throw Error('Formato inesperado');
-  cloudStatus.textContent=saved.textContent='Verificando o salvamento no Firebase…';
-  await f(code);if(f===cloudConnection)cloudStatus.textContent=saved.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
- }catch{if(f===cloudConnection)cloudStatus.textContent=saved.textContent='O Firebase não confirmou o salvamento. O rascunho local continua separado.';}
+  saved.textContent='Verificando o salvamento no Firebase…';
+  await f(code);if(f===cloudConnection)saved.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
+ }catch{if(f===cloudConnection)saved.textContent='O Firebase não confirmou o salvamento. O rascunho local continua separado.';}
 }
 window.portalRascunhoTeste=Object.freeze({
  connect(fn){cloudConnection=fn;},
- disconnect(){cloudConnection=null;cloudStatus.textContent='';}
+ disconnect(){cloudConnection=null;}
 });
 const wipe=el('div');
 button(summary,'Limpar rascunho…',()=>{
