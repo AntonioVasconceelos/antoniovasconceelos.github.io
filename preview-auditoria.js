@@ -13,7 +13,7 @@ const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','N�
 const gen=box(mount,'Informações gerais',true);
 const month=input(gen,'Mês de referência','month');
 const origin=select(gen,'Origem da auditoria (controle do painel)',['Auditoria programada','Auditoria de acompanhamento','Outra']);
-const date=input(gen,'Data da auditoria','date');
+
 const occurrence=el('p');gen.append(occurrence);
 function title(){const [y,m]=month.value.split('-');return m?'Auditoria de metas de segurança | '+m+'/'+y:'Auditoria de metas de segurança';}
 function updateTitle(){occurrence.textContent='Ocorrência sugerida: '+title();}
@@ -22,6 +22,19 @@ const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
 fixed(st,'Unidade auditada','Hospital Family');
 const sector=select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
 const profile=select(st,'Perfil do paciente',['Clínico','Cirúrgico']);
+const date=input(st,'Data da auditoria','date');
+const auditor=input(st,'Auditores');auditor.maxLength=120;auditor.placeholder='Nome completo do auditor';
+const auditorKey='family.metas.auditor.v1';
+const auditorStatus=el('p');auditorStatus.setAttribute('role','status');
+function cleanAuditor(s){return (typeof s==='string'?s:'').trim().replace(/\s+/g,' ').slice(0,120);}
+try{auditor.value=cleanAuditor(localStorage.getItem(auditorKey));}catch{}
+button(st,'Lembrar meu nome neste navegador',()=>{
+ const name=cleanAuditor(auditor.value);
+ if(!name){auditorStatus.textContent='Digite seu nome completo em Auditores.';return;}
+ try{localStorage.setItem(auditorKey,name);auditorStatus.textContent='Nome preenchido automaticamente nas próximas visitas neste navegador.';}
+ catch{auditorStatus.textContent='Não foi possível lembrar o nome neste navegador.';}
+});
+st.append(auditorStatus);
 
 const ident=box(st,'Identificação do paciente · teste',true);
 ident.append(el('p','Use dados fictícios. Estes três campos não entram no rascunho nem na solicitação. Os valores somem ao recarregar ou fechar esta aba.'));
@@ -49,9 +62,9 @@ for(const [k,v] of Object.entries(catalog.metas))group(metas,k,v);
 
 const layout='metas-interact-40', basic=[month,origin,date,sector,profile];
 const optionsFor=s=>Array.from(s.options||[]).map(o=>o.value);
-for(const s of basic)s.addEventListener('change',refresh);
+for(const s of [...basic,auditor])s.addEventListener('change',refresh);
 function snapshot(){
- return {layout,basic:basic.map(s=>s.value),gates:groups.map(g=>g.gate.value),binary:groups.flatMap(g=>g.binary.slice(1)).map(x=>visible(x)?x.s.value:''),ratings:all.map(x=>visible(x)?x.s.value:'')};
+ return {layout,basic:basic.map(s=>s.value),auditor:cleanAuditor(auditor.value),gates:groups.map(g=>g.gate.value),binary:groups.flatMap(g=>g.binary.slice(1)).map(x=>visible(x)?x.s.value:''),ratings:all.map(x=>visible(x)?x.s.value:'')};
 }
 function save(){
  try{localStorage.setItem(key,JSON.stringify(snapshot()));saved.textContent='Rascunho salvo neste navegador. Nada foi enviado ao Interact.';}
@@ -61,6 +74,7 @@ function restore(){
  try{const raw=localStorage.getItem(key);if(!raw)return;const d=JSON.parse(raw);if(d.layout!==layout)return;
    const parsed=(list,i)=>Array.isArray(list)&&typeof list[i]==='string'?list[i]:'';
    basic.forEach((s,i)=>{const v=parsed(d.basic,i);if(optionsFor(s).includes(v)||s.type==='month'&&/^\d{4}-\d{2}$/.test(v)||s.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(v))s.value=v;});
+   if(!auditor.value)auditor.value=cleanAuditor(d.auditor);
    groups.forEach((g,i)=>{g.gate.value=yes.includes(parsed(d.gates,i))?d.gates[i]:'';g.body.hidden=g.gate.value!=='Sim';if(!g.body.hidden)g.body.parentElement.open=true;});
    groups.flatMap(g=>g.binary.slice(1)).forEach((x,i)=>{const v=parsed(d.binary,i);if(visible(x)&&yes.includes(v))x.s.value=v;});
    all.forEach((x,i)=>{const v=parsed(d.ratings,i);if(visible(x)&&ratings.includes(v))x.s.value=v;});
@@ -94,8 +108,8 @@ function showPrepared(){
 }
 button(req,'Salvar e solicitar lançamento',()=>{
  const missing=groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!yes.includes(x.s.value));
- if(!month.value||!sector.value||!profile.value){
-  reqStatus.textContent='Selecione o mês de referência, o setor e o perfil antes de preparar o pedido.';return;
+ if(!month.value||!sector.value||!profile.value||!date.value||!cleanAuditor(auditor.value)){
+  reqStatus.textContent='Preencha o mês, o setor, o perfil, a data da auditoria e o auditor antes de preparar o pedido.';return;
  }
  if(missing.length){
   reqStatus.textContent='Responda Sim ou Não aos campos obrigatórios: '+missing.map(x=>x.text).join(' · ');return;
