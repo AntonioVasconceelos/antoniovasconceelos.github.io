@@ -16,6 +16,11 @@
     if (value) el.textContent = value;
     return el;
   };
+  let access=null, epoch=0, refreshId=0;
+  const resets=[];
+  const typeName=Object.fromEntries(groups.map(([k,l])=>[k,l]));
+  const fmt=d=>d.split('-').reverse().join('/');
+  const idDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"");
   for (const [i, [key, label, original]] of groups.entries()) {
     const id = "selo-" + key;
     const storageKey = "hf:selo-questionario:1:" + key;
@@ -40,16 +45,17 @@
       field("Data *",date)
     );
     form.append(general);
-    const selects = questions[i].map(text => {
-      const select = make("select",null,{required:""});
-      select.append(make("option","Selecione",{value:"",disabled:"",selected:""}));
+    const explicit = questions[i].map(text=>/discriminaç/i.test(text));
+    const selects = questions[i].map((text,j) => {
+      const select = make("select",null,explicit[j]?{required:""}:{});
+      select.append(make("option",explicit[j]?"Selecione":"Em branco · Sim após confirmação",{value:"",selected:""}));
       for (const option of options) select.append(make("option",option,{value:option}));
       form.append(field(text + " *",select));
       return select;
     });
-    const comment = make("textarea",null,{rows:"4","aria-describedby":id+"-nota"});
+    const comment = make("textarea",null,{rows:"4",maxlength:"2000","aria-describedby":id+"-nota"});
     form.append(field("SUGESTÕES / MELHORIAS:", comment));
-    form.append(make("p","Use apenas dados fictícios na prévia. O rascunho guarda a data e as alternativas neste navegador; sugestões não são salvas. Para registrar uma resposta oficial, use o Interact.",{class:"section-intro",id:id+"-nota"}));
+    form.append(make("p","Não inclua nomes, prontuários ou outros identificadores em sugestões. Salvar guarda o rascunho na base privada, mas não registra nada no Interact.",{class:"section-intro",id:id+"-nota"}));
     const actions = make("div",null,{class:"selo-actions"});
     const reviewButton = make("button","Salvar rascunho",{type:"button",class:"primary selo-primary"});
     const official = make("a","Abrir original no Interact",{href:urls[i],target:"_blank",rel:"noopener noreferrer"});
@@ -62,38 +68,171 @@
     const reviewButtons = make("div",null,{class:"selo-actions"});
     reviewButtons.append(confirm,back);
     review.append(make("h4","Revisar rascunho"),reviewText,reviewButtons);
+    const blanks = make("ul",null,{class:"items"});
+    review.insertBefore(blanks,reviewButtons);
     const closeReview = () => {review.hidden=true;reviewButton.focus();};
+    let saving=false, pending=null, confirmed=false;
+    const currentValues=()=>({tipo:key,data:date.value,
+      respostas:selects.map(sel=>({"Sim":"S","Não":"N","Não sei":"I","":"S"})[sel.value]).join(""),sugestoes:comment.value});
+    function newId(){
+      return crypto.randomUUID();
+    }
     form.addEventListener("submit",event=>event.preventDefault());
-    form.addEventListener("input",()=>{review.hidden=true;status.textContent="";});
+    form.addEventListener("input",()=>{if(!saving){review.hidden=true;status.textContent="";}});
     reviewButton.addEventListener("click",()=>{
-      const filled=selects.filter(s=>options.includes(s.value)).length;
-      reviewText.textContent = filled+" de "+selects.length+" perguntas respondidas."
-        + (date.value ? " Data informada." : " Data ainda em branco.")
-        + " Campos em branco continuam pendentes. Nada será enviado ao Interact.";
+      if(!access){status.textContent="Entre no painel para salvar na base privada.";return;}
+      if(!idDate(date.value)||!date.checkValidity()){date.reportValidity();return;}
+      const missing=selects.findIndex((sel,j)=>explicit[j]&&!sel.value);
+      if(missing>=0){status.textContent="Responda explicitamente à pergunta sobre discriminação.";selects[missing].focus();return;}
+      const items=questions[i].filter((_,j)=>!selects[j].value);
+      blanks.replaceChildren(...items.map(x=>make("li",x)));
+      reviewText.textContent=items.length?"Confirme apenas se o respondente realmente respondeu Sim aos "+items.length+" itens em branco listados abaixo. Nos demais itens, volte e marque a resposta real.":"O rascunho será salvo com as respostas e sugestões exibidas no formulário.";
+      confirm.textContent=items.length?"Confirmar esses Sim e salvar":"Confirmar e salvar";
+      if(pending && !confirmed && pending.signature!==JSON.stringify(currentValues())){
+        reviewText.textContent="A gravação anterior ainda não foi confirmada. Retome os valores anteriores para conferir o mesmo rascunho sem duplicar.";
+        confirm.disabled=true;
+      } else confirm.disabled=false;
       review.hidden=false;
       review.focus();
     });
     back.addEventListener("click",closeReview);
-    confirm.addEventListener("click",()=>{
+    confirm.addEventListener("click",async()=>{
+      if(!access||saving||review.hidden||!idDate(date.value)||selects.some((sel,j)=>explicit[j]&&!sel.value))return;
+      const values=currentValues(), signature=JSON.stringify(values);
+      if(!pending||confirmed){pending={signature,id:newId(),payload:{...values,salvoEm:Date.now()}};confirmed=false;}
+      if(pending.signature!==signature)return;
+      const here=epoch, saved=pending;
+      saving=true;
+      const inputs=[date,comment,...selects,reviewButton,confirm,back];
+      inputs.forEach(el=>el.disabled=true);status.textContent="Confirmando a gravação na base privada…";
       try {
-        localStorage.setItem(storageKey,JSON.stringify({date:date.value,answers:selects.map(s=>s.value)}));
-        status.textContent="Rascunho salvo neste navegador. Nada foi enviado ao Interact.";
+        await access("rascunhos",saved.id,saved.payload);
+        if(here!==epoch)return;
+        confirmed=true;
+        form.reset();review.hidden=true;
+        status.textContent="Rascunho salvo na base privada. Nada foi enviado ao Interact.";
+        try{localStorage.removeItem(storageKey);}catch{}
+        void refresh();
       } catch {
-        status.textContent="Não foi possível gravar neste navegador. Suas respostas continuam nesta tela.";
+        if(here!==epoch)return;
+        status.textContent="Não consegui confirmar a gravação. As respostas continuam aqui. Use Confirmar e salvar novamente para conferir o mesmo rascunho.";
+      } finally{
+        if(here===epoch){saving=false;inputs.forEach(el=>el.disabled=false);}
       }
-      closeReview();
     });
+    resets.push(()=>{form.reset();review.hidden=true;status.textContent="";saving=false;pending=null;confirmed=false;[date,comment,...selects,reviewButton,confirm,back].forEach(el=>el.disabled=false);});
     try {
       const saved=JSON.parse(localStorage.getItem(storageKey) || "null");
       if (saved && Array.isArray(saved.answers) && saved.answers.length===selects.length) {
-        if (typeof saved.date==="string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.date)) date.value=saved.date;
+        if (idDate(saved.date)) date.value=saved.date;
         saved.answers.forEach((answer,j)=>{if(options.includes(answer)) selects[j].value=answer;});
-        status.textContent="Rascunho recuperado deste navegador.";
+        status.textContent="Rascunho anterior recuperado deste navegador.";
       }
-    } catch { /* The questionnaire still opens if draft storage is unavailable. */ }
+    } catch {}
     form.append(actions,review,status);
     body.append(form);
     details.append(body);
     root.append(details);
   }
+
+  const history=make("section",null,{class:"panel",id:"selo-notificacoes-enviadas"});
+  history.append(make("h3","Notificações enviadas"));
+  history.append(make("p","Só entram aqui notificações confirmadas no Interact. Salvar um rascunho não envia nem conta no gráfico.",{class:"section-intro"}));
+  const state=make("p","Entre no painel para consultar as notificações.",{role:"status"});
+  const draftBox=make("details",null,{class:"module-disclosure"});
+  const draftSum=make("summary","Rascunhos salvos");
+  const draftList=make("ul",null,{class:"items"});
+  draftBox.append(draftSum,draftList);
+  const reload=make("button","Atualizar histórico",{type:"button",class:"quiet-action"});
+  const filter=make("select",null,{"aria-label":"Tipo de questionário"});
+  filter.append(make("option","Todos os tipos",{value:""}),...groups.map(([k,l])=>make("option",l,{value:k})));
+  const graph=make("div",null),listing=make("div",null,{class:"scroll"});
+  const buttons=make("div",null,{class:"selo-actions"});buttons.append(filter,reload);
+  const register=make("details",null,{class:"module-disclosure"});
+  register.append(make("summary","Registrar número confirmado no Interact"));
+  const regForm=make("form",null,{autocomplete:"off",class:"selo-general"});
+  const typ=make("select",null,{required:"","aria-label":"Tipo de questionário do registro"});
+  typ.append(make("option","Selecione o tipo",{value:""}),...groups.map(([k,l])=>make("option",l,{value:k})));
+  const dia=make("input",null,{type:"date",required:"","aria-label":"Data do registro no Interact"});
+  const numero=make("input",null,{type:"text",maxlength:"70",required:"","aria-label":"Número oficial do Interact",placeholder:"Número oficial"});
+  const add=make("button","Registrar confirmação",{type:"submit",class:"primary"});
+  const att=make("input",null,{type:"checkbox",required:""});
+  const attLabel=make("label",null);attLabel.append(att,make("span"," Confirmo que o Interact registrou esta notificação."));
+  const regStatus=make("p",null,{role:"status"});
+  regForm.append(typ,dia,numero,attLabel,add);register.append(regForm,regStatus);
+  history.append(state,draftBox,buttons,graph,listing,register);root.append(history);
+  let all=[], pendingRecord=null;
+  const own = (obj,k)=>Object.hasOwn(obj,k);
+  function entries(x){return x && typeof x==='object'?Object.entries(x):[];}
+  function show(){
+    graph.replaceChildren();listing.replaceChildren();
+    if(!all.length)return;
+    const rows=all.filter(x=>!filter.value||x.tipo===filter.value);
+    if(!rows.length){listing.append(make("p","Nenhuma notificação confirmada para este tipo."));return;}
+    const byDate=new Map();
+    for(const x of rows)byDate.set(x.data,(byDate.get(x.data)||0)+1);
+    const days=[...byDate].sort(([a],[b])=>b.localeCompare(a)).slice(0,14).reverse(), max=Math.max(...days.map(([,v])=>v));
+    graph.append(make("h4","Notificações por dia"),make("p","Até 14 datas com registros confirmados. Dias sem registro não aparecem.",{class:"section-intro"}));
+    for(const [day,v] of days){
+      const line=make("div"),bar=make("meter",null,{min:"0",max:String(max),value:String(v),"aria-hidden":"true"});
+      bar.style.width="50%";line.append(make("span",fmt(day)+" · "+v+(v===1?" notificação ":" notificações ")),bar);graph.append(line);
+    }
+    const table=make("table",null), head=make("thead",null), tr=make("tr",null);
+    ["Número da notificação","Data da notificação","Tipo"].forEach(x=>tr.append(make("th",x,{scope:"col"})));head.append(tr);
+    const tbody=make("tbody",null);
+    for(const row of rows){const tr=make("tr",null);tr.append(make("td",row.numero),make("td",fmt(row.data)),make("td",typeName[row.tipo]));tbody.append(tr);}
+    table.append(head,tbody);listing.append(table);
+  }
+  async function refresh(){
+    if(!access)return false;
+    const here=epoch, thisCall=++refreshId;
+    state.textContent="Consultando a base privada…";
+    try{
+      const [draft,done]=await Promise.all([access("rascunhos"),access("enviadas")]);
+      if(here!==epoch||thisCall!==refreshId)return false;
+      const drafts=entries(draft).filter(([,d])=>d&&own(typeName,d.tipo)&&idDate(d.data)).sort(([,a],[,b])=>b.salvoEm-a.salvoEm);
+      all=entries(done).map(([,x])=>x).filter(x=>x&&own(typeName,x.tipo)&&idDate(x.data)&&typeof x.numero==="string").sort((a,b)=>b.data.localeCompare(a.data));
+      draftSum.textContent="Rascunhos salvos ("+drafts.length+")";
+      draftList.replaceChildren(...drafts.map(([key,x])=>make("li",typeName[x.tipo]+" · "+fmt(x.data)+" · "+key.slice(0,8))));
+      state.textContent=all.length?all.length+" notificações confirmadas no histórico.":"Nenhuma notificação confirmada no histórico.";
+      show();return true;
+    }catch{
+      if(here===epoch&&thisCall===refreshId)state.textContent="Não foi possível atualizar a base privada. Tente novamente.";
+      return false;
+    }
+  }
+  reload.addEventListener("click",()=>void refresh());
+  filter.addEventListener("change",show);
+  regForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const v=numero.value.trim();
+    if(!access||!att.checked||!own(typeName,typ.value)||!idDate(dia.value)||! /^[A-Za-z0-9][A-Za-z0-9 _/-]{0,69}$/.test(v)){
+      regStatus.textContent="Confira a data, o tipo e o número oficial antes de registrar.";return;
+    }
+    const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v.toLowerCase()));
+    const id="n-"+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+    if(!access||add.disabled)return;
+    const here=epoch;
+    add.disabled=true;
+    try{
+      if(pendingRecord&&pendingRecord!==id)throw Error("Ainda há uma gravação a confirmar.");
+      pendingRecord=id;
+      await access("enviadas",id,{tipo:typ.value,data:dia.value,numero:v});
+      if(here!==epoch)return;
+      pendingRecord=null;
+      regForm.reset();regStatus.textContent="Confirmação registrada no histórico.";void refresh();
+    }catch{
+      if(here===epoch){pendingRecord=null;regStatus.textContent="Não foi possível registrar. Confira se o número já existe e tente novamente.";}
+    }finally{if(here===epoch)add.disabled=false;}
+  });
+  window.portalSeloQuestionarios=Object.freeze({
+    connect(fn){access=fn;epoch++;void refresh();},
+    disconnect(){
+      access=null;epoch++;pendingRecord=null;all=[];show();
+      state.textContent="Entre no painel para consultar as notificações.";
+      draftSum.textContent="Rascunhos salvos";draftList.replaceChildren();
+      regForm.reset();regStatus.textContent="";add.disabled=false;regForm.style.display="";
+      resets.forEach(fn=>fn());
+    }
+  });
 })();
