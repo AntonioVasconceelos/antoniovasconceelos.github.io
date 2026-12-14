@@ -181,11 +181,21 @@
       const line=make("div"),bar=make("meter",null,{min:"0",max:String(max),value:String(v),"aria-hidden":"true"});
       bar.style.width="50%";line.append(make("span",fmt(day)+" · "+v+(v===1?" notificação ":" notificações ")),bar);graph.append(line);
     }
-    const table=make("table",null), head=make("thead",null), tr=make("tr",null);
-    ["Número da notificação","Data da notificação","Tipo"].forEach(x=>tr.append(make("th",x,{scope:"col"})));head.append(tr);
-    const tbody=make("tbody",null);
-    for(const row of rows){const tr=make("tr",null);tr.append(make("td",row.numero==="Sem protocolo"?"Não exibido pelo Interact":row.numero),make("td",fmt(row.data)),make("td",typeName[row.tipo]));tbody.append(tr);}
-    table.append(head,tbody);listing.append(table);
+    for(const [type,label] of groups){
+      const groupRows=rows.filter(x=>x.tipo===type).sort((a,b)=>b.data.localeCompare(a.data));
+      if(!groupRows.length)continue;
+      const block=make("section",null,{"aria-labelledby":"selo-envios-"+type});
+      const table=make("table",null), head=make("thead",null), tr=make("tr",null);
+      ["Data da notificação","Tipo da notificação"].forEach(x=>tr.append(make("th",x,{scope:"col"})));
+      head.append(tr);
+      const tbody=make("tbody",null);
+      for(const row of groupRows){
+        const line=make("tr",null);
+        line.append(make("td",fmt(row.data)),make("td",label));tbody.append(line);
+      }
+      table.append(head,tbody);
+      block.append(make("h4",label,{id:"selo-envios-"+type}),table);listing.append(block);
+    }
   }
   async function refresh(){
     if(!access)return false;
