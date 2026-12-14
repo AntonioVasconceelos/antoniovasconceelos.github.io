@@ -136,7 +136,7 @@ req.append(reqStatus);showPrepared();
 
 const cloud=box(mount,'Caixa privada de rascunhos · teste',true);
 cloud.append(el('p','Esta caixa guarda somente as alternativas selecionadas do último teste. Não inclui nomes, datas, descrições ou dados de pacientes. Não envia nada ao Interact.'));
-const labelCloud=el('label'), optCloud=el('input');optCloud.type='checkbox';labelCloud.append(optCloud,el('span',' Neste rascunho fictício, guardar as seleções no Firebase ao tocar em Salvar rascunho.'));cloud.append(labelCloud);
+cloud.append(el('p','Use somente um rascunho fictício. Ao tocar em Salvar rascunho, as alternativas também são guardadas na caixa privada do Firebase, se o salvamento for confirmado.'));
 const cloudStatus=el('p');cloudStatus.setAttribute('role','status');cloud.append(cloudStatus);
 let cloudConnection=null;
 function selectionCode(){
@@ -146,18 +146,17 @@ function selectionCode(){
 }
 async function syncTest(){
  const f=cloudConnection;
- if(!optCloud.checked)return;
- if(!f){cloudStatus.textContent='A caixa não está conectada. O rascunho ficou apenas neste navegador.';return;}
+ if(!f){cloudStatus.textContent=saved.textContent='Caixa de teste indisponível. O rascunho ficou apenas neste navegador.';return;}
  try{
   const code=selectionCode();
   if(!/^F49:[0-2]{22}:[0-4]{150}$/.test(code))throw Error('Formato inesperado');
-  cloudStatus.textContent='Verificando o salvamento no Firebase…';
-  await f(code);if(f===cloudConnection)cloudStatus.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
- }catch{if(f===cloudConnection)cloudStatus.textContent='O Firebase não confirmou o salvamento. O rascunho ficou apenas neste navegador.';}
+  cloudStatus.textContent=saved.textContent='Verificando o salvamento no Firebase…';
+  await f(code);if(f===cloudConnection)cloudStatus.textContent=saved.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
+ }catch{if(f===cloudConnection)cloudStatus.textContent=saved.textContent='O Firebase não confirmou o salvamento. O rascunho local continua separado.';}
 }
 window.portalRascunhoTeste=Object.freeze({
  connect(fn){cloudConnection=fn;},
- disconnect(){cloudConnection=null;optCloud.checked=false;cloudStatus.textContent='';}
+ disconnect(){cloudConnection=null;cloudStatus.textContent='';}
 });
 const wipe=el('div');
 button(summary,'Limpar rascunho…',()=>{
