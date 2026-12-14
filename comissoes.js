@@ -20,6 +20,19 @@
     const readme=box('Como ler este painel','Janeiro a agosto: atas por mês da reunião. Setembro a dezembro: farol por mês de referência. Os dois critérios não são diretamente comparáveis.');
     if(source)source.textContent='Fonte: Power BI · Atualizado em '+data.atualizado;
     readme.append(legend,el('p','hint','Dezembro é parcial. “Sem ata registrada” descreve o BI, não comprova que havia obrigação de reunião ou que ela não aconteceu.'));
+    const review=box('Revisão dos lançamentos','Hospital Family · Conferência em 14/12/2026, com dados do BI atualizados em 10/12/2026.');
+    if(data.atualizado==='10/12/2026'){
+      const list=el('ul','items');
+      for(const t of [
+        'Junho: 18 lançamentos, mas 17 comissões com ata. Protocolos Clínicos tem dois registros no mês.',
+        'Janeiro: um registro do Comitê Transfusional tem título de dezembro de 2025. Confirme o período da ata no Interact.',
+        'Há registros que o BI lista sem anexo. Lançamento registrado não comprova a validade da ata ou do anexo.',
+        'TEV e Equipe Multiprofissional de Terapia Antineoplásica: nenhum lançamento no recorte revisado. Confirme a aplicabilidade à unidade antes de classificar como descumprimento.',
+        'Novembro: 12 comissões sem lançamento no BI. Dezembro: mês parcial, sem lançamento na atualização consultada.'
+      ])list.append(el('li','',t));
+      const bi=el('a','','Abrir relatório de origem no Power BI');bi.href='https://app.powerbi.com/groups/me/reports/e5198fac-75dd-4775-9da3-a80eaf33d3cf/3bc3effd791934503cd4?ctid=77d68323-6f4b-460f-8aae-d32c654ec490&experience=power-bi';bi.target='_blank';bi.rel='noopener noreferrer';
+      review.append(list,bi);
+    }else{review.replaceChildren();}
     const chart=box('Entregas por mês','Toque em um mês no gráfico para abrir a lista. Cada barra representa '+entries.length+' comissões e comitês.');
     const scroll=el('div','scroll com-chart-scroll'),bars=el('div','com-bars');
     const matrix=box('Mapa anual por comissão','Deslize para os lados para ver o ano inteiro ou use o filtro de trimestre. Toque numa célula para abrir o mês.');
@@ -80,7 +93,7 @@
     mapDisclosure.append(el('summary','','Mapa anual por comissão'),matrix);
     const notes=el('details','module-disclosure com-context');notes.append(el('summary','','Critérios e legenda'),readme);
     goMonth=i=>{if(Number.isInteger(i)&&i>=0&&i<12)choose(i);};
-    output.replaceChildren(chart,detail,notes,mapDisclosure);status.hidden=true;output.hidden=false;drawMap();choose(chosen);
+    output.replaceChildren(chart,detail,...(review.childElementCount?[review]:[]),notes,mapDisclosure);status.hidden=true;output.hidden=false;drawMap();choose(chosen);
   }
   window.portalComissoes=Object.freeze({
     openMonth:i=>goMonth?.(i),

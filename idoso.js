@@ -62,6 +62,39 @@
     return box;
   }
   const hasPlan=item=>valid(item?.sim,100)&&item.sim<80;
+  const situationByProfile={
+  "acompanhante": {
+    "7": "Houve acompanhantes que relataram ter presenciado discriminação por idade na unidade.",
+    "9": "Parte dos acompanhantes não considera a sinalização legível ou compreensível, ou não soube avaliá-la.",
+    "16": "Parte dos acompanhantes não recebeu ou não reconheceu orientações para o tratamento em casa antes da alta.",
+    "17": "Parte dos acompanhantes não recebeu ou não soube confirmar orientações sobre retornos e encaminhamentos antes da alta."
+  },
+  "idoso": {
+    "6": "Houve pessoas idosas que relataram ter presenciado ou sofrido discriminação por idade na unidade.",
+    "10": "Parte das pessoas idosas não percebeu disponibilidade de cadeira de rodas ou maca, ou não soube informar.",
+    "16": "Parte das pessoas idosas não recebeu ou não soube confirmar orientações para o tratamento em casa durante a internação.",
+    "17": "Parte das pessoas idosas não recebeu ou não soube confirmar orientações para retornos ou encaminhamentos."
+  },
+  "profissional": {
+    "8": "Houve profissionais que responderam ter presenciado ou participado de situações de discriminação por idade.",
+    "9": "Parte dos profissionais informa que não há ações educativas para pessoas idosas ou não sabe se são oferecidas.",
+    "10": "Parte dos profissionais informa que não há capacitação para cuidadores ou não sabe se ela é oferecida.",
+    "11": "Parte dos profissionais não confirma a realização da capacitação citada neste item. O formulário usa a expressão “idosos profissionais”; o público-alvo precisa ser confirmado.",
+    "15": "Parte dos profissionais não percebe disponibilidade ou facilidade de acesso a cadeiras de rodas e macas para transporte.",
+    "19": "Parte dos profissionais não reconhece a atuação da equipe multiprofissional ou não sabe avaliá-la.",
+    "20": "Parte dos profissionais informou que a avaliação multidimensional com instrumento validado não é realizada ou não soube confirmar sua aplicação.",
+    "23": "Parte dos profissionais não sabe se existe protocolo para prevenir perda funcional durante a internação.",
+    "25": "Parte dos profissionais não sabe se existem protocolos ou outras ações para prevenir iatrogenias."
+  }
+};
+  function situationBlock(item){
+    const box=el('section','idoso-impact'), id=Number(/^\s*(\d+)\s*\./.exec(item.item)?.[1]);
+    box.append(el('h4','','Descrever de forma objetiva o problema/oportunidade de melhoria relacionada ao cuidado da pessoa idosa'));
+    box.append(el('p','hint','Descreva a situação atual que precisa ser melhorada.'));
+    const answer=situationByProfile[item.formulario]?.[id];
+    box.append(el('p','',answer||'O atributo registrou '+pct(item.sim)+' de respostas “Sim”. Confira a situação com o público deste formulário antes de definir a melhoria.'));
+    return box;
+  }
   function plans(item){
     const x=window.portalPlanosIdoso80?.get(item)??item.plano;
     if(!x||!Object.keys(fields).every(k=>typeof x[k]==='string'&&x[k].trim()))return el('p','sub','Plano específico pendente de validação.');
@@ -136,7 +169,8 @@
         if(assessment)row.append(el('p','sub',(item.sinalInvertido?'Alerta de discriminação (Sim + Não sei): ':'Respostas detratoras (Não + Não sei): ')+pct(assessment.percentage)+(assessment.total!=null?' · '+count(assessment.total)+'/'+count(assessment.n):'')));
         if(isDetractor(item)||hasPlan(item)){
           const disclosure=el('details'), eligible=hasPlan(item);
-          disclosure.append(el('summary','',eligible?'Ver impactos e plano 5W2H':'Ver impactos'));
+          disclosure.append(el('summary','',eligible?'Ver situação atual, impactos e plano 5W2H':'Ver impactos'));
+          if(eligible)disclosure.append(situationBlock(item));
           if(isDetractor(item))disclosure.append(impactBlock(item));
           if(eligible){
             if(item.sinalInvertido)disclosure.append(el('p','hint','Este item entra pelo corte numérico. Aqui Sim é alerta, não resultado desejado.'));
