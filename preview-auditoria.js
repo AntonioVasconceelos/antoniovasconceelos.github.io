@@ -115,11 +115,10 @@ function reviewDraft(mode){
  const canSave=()=>b.disabled=!check.checked||(fict&&!fict.checked);check.addEventListener('change',canSave);fict?.addEventListener('change',canSave);
  button(review,'Voltar ao formulário',()=>{review.replaceChildren();saveButton.focus();});
 }
-const saveButton=button(summary,'Salvar rascunho',()=>reviewDraft(null));
-const completeButton=button(summary,'Salvar exemplo completo',()=>reviewDraft('A'));
-completeButton.classList.add('metas-save-primary');
+const saveButton=button(summary,'Salvar exemplo completo',()=>reviewDraft('A'));
+saveButton.classList.add('metas-save-primary');
 
-summary.append(el('p','Salvar mantém as respostas neste navegador. Salvar rascunho envia só as alternativas. Salvar exemplo completo pede confirmação de que os dados são fictícios e grava todos os campos na caixa privada. O salvamento não envia ao Interact nem limpa a tela.'));
+summary.append(el('p','Salvar mantém as respostas neste navegador. Salvar exemplo completo pede confirmação de que os dados são fictícios e grava todos os campos na caixa privada. O salvamento não envia ao Interact nem limpa a tela.'));
 let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null;
 const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
 button(testButtons,'Exemplo A',()=>{
