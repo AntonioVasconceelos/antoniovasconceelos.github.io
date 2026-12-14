@@ -17,12 +17,18 @@ const date=input(gen,'Data da auditoria','date');
 const occurrence=el('p');gen.append(occurrence);
 function title(){const [y,m]=month.value.split('-');return m?'Auditoria de metas de segurança | '+m+'/'+y:'Auditoria de metas de segurança';}
 function updateTitle(){occurrence.textContent='Ocorrência sugerida: '+title();}
-fixed(gen,'Descrição e identificação do paciente','Preencher somente no Interact');
+fixed(gen,'Descrição','Preencher somente no Interact');
 const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
 fixed(st,'Unidade auditada','Hospital Family');
 const sector=select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
 const profile=select(st,'Perfil do paciente',['Clínico','Cirúrgico']);
-for(const t of ['Iniciais do paciente','Data de nascimento','Número do atendimento'])fixed(st,t,'Preencher apenas no Interact');
+
+const ident=box(st,'Identificação do paciente · teste',true);
+ident.append(el('p','Use dados fictícios. Estes três campos não entram no rascunho nem na solicitação. Os valores somem ao recarregar ou fechar esta aba.'));
+const initials=input(ident,'Iniciais do paciente');initials.maxLength=24;initials.spellcheck=false;
+const birth=input(ident,'Data de nascimento','date');
+const visit=input(ident,'Número do atendimento');visit.maxLength=32;visit.setAttribute('inputmode','numeric');visit.spellcheck=false;
+
 const prot=box(cls,'PROTOCOLOS HAPVIDA/NDI APLICÁVEIS AO PACIENTE'), metas=box(cls,'AUDITORIA DE METAS DE SEGURANÇA - PACIENTE + PRONTUÁRIO',true);
 box(mount,'Anexos').append(el('p','Anexos somente no Interact.'));
 const summary=box(mount,'Revisão e rascunho',true), stat=el('p'), review=el('div'), saved=el('p');saved.setAttribute('role','status');
@@ -112,7 +118,7 @@ button(summary,'Limpar rascunho…',()=>{
  wipe.replaceChildren(el('p','Excluir as respostas deste navegador e começar de novo?'));
  button(wipe,'Excluir rascunho',()=>{
   try{localStorage.removeItem(key);}catch{saved.textContent='Não foi possível excluir o rascunho.';return;}
-  for(const s of basic)s.value='';
+  for(const s of [...basic,initials,birth,visit])s.value='';
   for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
   for(const x of all)x.s.value='';
   wipe.replaceChildren();refresh();saved.textContent='Rascunho excluído.';
