@@ -12,6 +12,11 @@
 @media(max-width:680px){.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}}
 @media print{.kpi{break-inside:avoid}}
 [id=entrarSenha],[id=criarSenha]{max-width:62rem;margin:.45rem 0}.firebase-controls input{max-width:100%;border:1px solid #9eb6ce;padding:.5rem .65rem;border-radius:.45rem;background:#fff}
+
+@supports selector(body:has(#metasNotificacoes:not([hidden]))){body:has(#metasNotificacoes:not([hidden])) .tools-search-launch{display:none!important}}
+#mpMount .metas-save-primary{background:#075985;color:#fff;border:1px solid #075985;border-radius:.65rem;font-weight:700;padding:.75rem 1.25rem;min-height:44px}
+#mpMount .metas-save-primary:hover{background:#0c4a6e}
+#mpMount .metas-save-primary:focus-visible{outline:3px solid #0284c7;outline-offset:3px}
 </style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"><link rel="stylesheet" href="./gestao1.css?v=26"><link rel="stylesheet" href="./gestao-casos.css?v=36"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
@@ -181,8 +186,8 @@
  </div>
 </section>
 <section id="metasNotificacoes" aria-labelledby="metasNotifTitulo" hidden>
-  <header class="thermo-heading"><div><h1 id="metasNotifTitulo">Metas de Segurança, Notificações</h1><p class="section-intro">Hospital Family · Preparação de notificações</p></div></header>
-  <section class="panel"><h2>Rascunho de auditoria</h2><p class="hint">Só as respostas e os campos de seleção ficam salvos neste navegador. Os campos de identificação são para teste: não são salvos nem enviados. Ocorrência e Descrição são obrigatórias para testar o pedido e não ficam salvas. Os anexos ficam no Interact. Salvar aqui não gera número oficial.</p><div id="mpMount"></div></section><script defer src="preview-auditoria.js?v=52"></script>
+  <header class="thermo-heading"><div><h1 id="metasNotifTitulo">Metas de Segurança, Notificações</h1><p class="section-intro">Hospital Family · Notificações Interact</p></div></header>
+  <div id="mpMount" class="panel"></div><script defer src="preview-auditoria.js?v=53"></script>
 </section>
 <section id="idoso" aria-labelledby="idoso-titulo" hidden>
   <div class="thermo-heading">
@@ -264,7 +269,7 @@ window.addEventListener('portal-origens',()=>{
 <script src="./dados-acessiveis.js?v=22"></script>
 <script src="./insights.js?v=22"></script>
 <script src="./acoes-hub.js?v=22"></script>
-<script src="./tools-panel.js?v=22"></script>
+<script src="./tools-panel.js?v=53"></script>
 <script src="./protocolos-acoes.js?v=2"></script>
 <script src="./protocolos.js?v=3"></script>
 <script src="./notificacoes.js?v=recorte1"></script>

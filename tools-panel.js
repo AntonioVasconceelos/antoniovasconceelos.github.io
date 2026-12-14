@@ -20,6 +20,7 @@
    if(locked()||typeof pane.showModal!=='function')return;
    previous=document.activeElement;filter.value='';renderSearch();renderFavs();pane.showModal();filter.focus({preventScroll:true});
  });
+ launch.classList.add('tools-search-launch');
  const favorite=btn('Salvar recorte favorito',()=>{const c=window.portalRecorte?.context(),hash=activeHash();if(!c||!allowed.has(hash))return;
    const href=window.portalRecorte.share(hash,c),u=parse(href);if(!u)return;
    const keys=read().filter(x=>x!==u);keys.unshift(u);if(write(keys.slice(0,8)))bridge.textContent='Recorte salvo neste navegador.';else bridge.textContent='Não foi possível salvar o favorito neste navegador.';

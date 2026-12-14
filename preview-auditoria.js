@@ -81,20 +81,24 @@ function restore(){
    refresh();saved.textContent='Rascunho restaurado deste navegador. Nenhum envio feito.';
  }catch{saved.textContent='Não foi possível recuperar o rascunho neste navegador.';}
 }
-button(summary,'Salvar rascunho',()=>{
- defaultProtocols();refresh();
+const saveButton=button(summary,'Salvar rascunho',()=>{
+ review.replaceChildren();
  const pending=pool().filter(x=>!x.s.value);
- save();void syncTest();
- if(!pending.length)return;
- review.append(el('p','O rascunho foi mantido sem presumir respostas. Se todos os itens abaixo foram conferidos e estão conformes, confirme em lote:'));
+ if(!pending.length){
+  review.append(el('p','Não há itens de conformidade em branco. Os protocolos não selecionados serão marcados como Não.'));
+  button(review,'Confirmar e salvar',()=>{defaultProtocols();refresh();save();void syncTest();}).focus();return;
+ }
+ review.append(el('p','Revise os itens em branco antes de salvar. Confirme em lote só se todos os itens abaixo foram conferidos e estão conformes.'));
  const list=el('ul');
  for(const x of pending)list.append(el('li',x.name+' · '+x.text));
  const check=el('input');check.type='checkbox';
  const label=el('label');label.append(check,el('span',' Conferi todos os itens listados e todos estão conformes.'));
  review.append(list,label);
- const b=button(review,'Confirmar conformes e salvar',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';refresh();save();void syncTest();});b.disabled=true;
+ const b=button(review,'Confirmar conformes e salvar',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';defaultProtocols();refresh();save();void syncTest();});b.disabled=true;
  check.addEventListener('change',()=>b.disabled=!check.checked);
+ button(review,'Voltar ao formulário',()=>{review.replaceChildren();saveButton.focus();});
 });
+saveButton.classList.add('metas-save-primary');
 
 summary.append(el('p','Salvar rascunho guarda as respostas neste navegador e as alternativas na caixa privada do Firebase para teste. Não envia ao Interact nem limpa o formulário. Use dados fictícios.'));
 let cloudConnection=null;
