@@ -10,18 +10,18 @@ const input=(p,t,type='text')=>{const a=el('input');a.type=type;a.autocomplete='
 const fixed=(p,t,txt)=>{const a=el('input');a.value=txt;a.disabled=true;return field(p,t,a);};
 const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListener('click',fn);p.append(b);return b;};
 const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[], groups=[], key='family.metas.rascunho.v1';
-const testBox=el('section'), testButtons=el('div');
-testBox.className='nf-test';testButtons.className='nf-test-actions';
-testBox.append(el('h2','Formulário de teste'),el('p','Abra o Exemplo A para começar com o formulário em branco. Use somente dados fictícios. Para guardar todos os campos, use Salvar exemplo completo no fim da página. Você pode usar o formulário já preenchido, sem limpá-lo. Nada é enviado ao Interact.'),testButtons);
+const testBox=el('section');testBox.className='nf-test';
+testBox.append(el('h2','Auditoria de Metas de Segurança'),el('p','O formulário começa em branco, com Hospital Family como unidade. O salvamento completo ainda é apenas para dados fictícios. Nada é enviado ao Interact.'));
 mount.append(testBox);
 const gen=box(mount,'Informações gerais',true);
 const occurrence=input(gen,'Ocorrência');occurrence.required=true;occurrence.maxLength=240;
 const description=field(gen,'Descrição',el('textarea'));description.required=true;description.rows=4;description.maxLength=4000;description.autocomplete='off';
-gen.append(el('p','Ocorrência e Descrição são obrigatórias no Interact. No Exemplo A, use somente textos fictícios.'));
+gen.append(el('p','Ocorrência e Descrição são obrigatórias no Interact. Nesta versão de teste, use somente textos fictícios.'));
 const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
 fixed(st,'Unidade auditada','Hospital Family');
 const sector=select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
 const profile=select(st,'Perfil do paciente',['Clínico','Cirúrgico']);
+const tipoAuditoria=select(st,'Tipo de auditoria',['Observacional do Paciente e Prontuário','Somente Prontuário Eletrônico']);tipoAuditoria.required=true;
 const date=input(st,'Data da auditoria','date');
 const auditor=input(st,'Auditores');auditor.maxLength=120;auditor.placeholder='Nome completo do auditor';
 const auditorKey='family.metas.auditor.v1';
@@ -94,11 +94,11 @@ function reviewDraft(mode){
  if(activeExample){
   const controls=Object.values(fixtureFields);
   if(controls.some(c=>!c.value.trim())||!/^[0-9]{1,32}$/.test(visit.value.trim())){
-   review.append(el('p','Preencha os campos do Exemplo A com dados fictícios. Digite um número de atendimento fictício, com até 32 dígitos.'));
+   review.append(el('p','Preencha os campos do teste com dados fictícios, inclusive Tipo de auditoria. Use um número de atendimento fictício, com até 32 dígitos.'));
    (controls.find(c=>!c.value.trim())||visit).focus();return;
   }
   fict=el('input');fict.type='checkbox';
-  const fiction=el('label');fiction.append(fict,el('span',' Confirmo que todos os dados do Exemplo A são fictícios e podem ser gravados na caixa de teste.'));review.append(fiction);
+  const fiction=el('label');fiction.append(fict,el('span',' Confirmo que todos os dados do rascunho de teste são fictícios e podem ser gravados na caixa de teste.'));review.append(fiction);
  }
  const pending=pool().filter(x=>!x.s.value);
  if(!pending.length){
@@ -120,17 +120,7 @@ saveButton.classList.add('metas-save-primary');
 
 summary.append(el('p','Salvar mantém as respostas neste navegador. Salvar exemplo completo pede confirmação de que os dados são fictícios e grava todos os campos na caixa privada. O salvamento não envia ao Interact nem limpa a tela.'));
 let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null;
-const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
-button(testButtons,'Exemplo A',()=>{
- if(!window.confirm('Abrir um exemplo em branco? Isso limpa a tela atual sem excluir o último rascunho salvo. Use apenas dados fictícios.'))return;
- activeExample='A';exampleRecord=null;
- for(const control of Object.values(fixtureFields)){control.value='';control.readOnly=false;control.disabled=false;}
- for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
- for(const x of all)x.s.value='';
- refresh();
- saved.textContent='Exemplo em branco aberto. Preencha apenas dados fictícios.';
- occurrence.focus();
-});
+const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,tipoAuditoria,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
 function selectionCode(){
  const code=(arr,options)=>arr.map(x=>Math.max(0,options.indexOf(x)+1)).join('');
  const s=snapshot();
@@ -151,7 +141,7 @@ async function syncTest(){
    const record=exampleRecord;
    const got=await f('rascunhos',record.id,record.payload);
    if(got?.campos!==campos)throw Error('Leitura divergente');
-   if(f===fullTestConnection)saved.textContent='Exemplo A completo guardado e conferido no Firebase. Nada foi enviado ao Interact.';
+   if(f===fullTestConnection)saved.textContent='Rascunho de teste completo guardado e conferido no Firebase. Nada foi enviado ao Interact.';
   }else{
    await f(code);
    if(f===cloudConnection)saved.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
@@ -168,7 +158,7 @@ button(summary,'Limpar rascunho…',()=>{
  wipe.replaceChildren(el('p',activeExample?'Limpar os campos da tela, sem apagar os exemplos já gravados no Firebase?':'Excluir as respostas deste navegador e começar de novo?'));
  button(wipe,'Excluir rascunho',()=>{
   try{if(!activeExample)localStorage.removeItem(key);}catch{saved.textContent='Não foi possível excluir o rascunho.';return;}
-  for(const s of [...basic,auditor,initials,birth,visit,occurrence,description])s.value='';exampleRecord=null;
+  for(const s of [...basic,tipoAuditoria,auditor,initials,birth,visit,occurrence,description])s.value='';exampleRecord=null;
   for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
   for(const x of all)x.s.value='';
   wipe.replaceChildren();refresh();saved.textContent='Rascunho excluído.';
@@ -215,5 +205,5 @@ button(sent,'Registrar número oficial',()=>{
  }catch{msg.textContent='Não foi possível gravar o histórico neste navegador.';}
 });
 sent.append(msg,results);renderReceipts();
-refresh();saved.textContent='Nenhum rascunho salvo neste navegador.';restore();
+refresh();saved.textContent='Formulário pronto para preencher. Nenhuma alteração salva nesta sessão.';
 })();
