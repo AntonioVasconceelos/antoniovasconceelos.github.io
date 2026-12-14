@@ -6,6 +6,7 @@ const PORTAL_SECTIONS = Object.freeze([
  {id:'pendenciasNotificacoes', href:'#pendencias-notificacoes', title:'Pendências de notificações', description:'Acompanhamento das pendências'},
  {id:'metas', href:'#metas', title:'Metas de Segurança', description:'Resumo Novo · Auditorias do paciente'},
  {id:'metasNotificacoes', href:'#metas-notificacoes', title:'Metas de Segurança, Notificações', description:'Preparação de notificações no Interact'},
+ {id:'riscosMensal', href:'#riscos-mensal', title:'Mensal de Riscos Assistenciais', description:'Auditoria e notificações no Interact'},
  {id:'idoso', href:'#idoso', title:'Selo Amigo do Idoso', description:'Formulários, detratores e melhorias'},
  {id:'comissoes', href:'#comissoes', title:'Comissões obrigatórias', description:'Atas por comissão e por mês'},
  {id:'protocolos', href:'#protocolos', title:'Protocolos clínicos', description:'Sepse, HPP, dor torácica e TEV'},
@@ -41,3 +42,4 @@ function mountPortalMenu(){
  window.addEventListener('hashchange',route);
 }
 mountPortalMenu();
+

@@ -25,6 +25,8 @@
 #mpMount .nf-test-actions{display:flex;gap:.45rem;flex-wrap:wrap}#mpMount .nf-test-actions button{min-height:44px;color:#184b63;background:white;border:1px solid #abc3d1}
 #mpMount>details>summary{font-weight:750;color:#184b63}
 .selo-questionarios{margin:1rem 0 1.2rem;padding:clamp(.85rem,3vw,1.25rem);border:1px solid var(--line);border-radius:1rem;background:#fff}.selo-questionarios h2,.selo-body h3{margin:.1rem 0 .4rem;color:var(--navy)}#idosoQuestionarios{display:grid;gap:.55rem;margin-top:.75rem}.selo-card{border:1px solid var(--line);border-radius:.7rem;background:#f7faff}.selo-card summary{cursor:pointer;color:var(--navy);font-weight:700;padding:.72rem .85rem}.selo-badge{display:inline-block;margin-left:.7rem;background:#e7f0fb;color:#16457a;padding:.15rem .55rem;font-size:.82rem;border-radius:1rem}.selo-body{padding:.8rem;background:white;border-top:1px solid var(--line);border-radius:0 0 .7rem .7rem}.selo-general{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:0 .75rem;margin-bottom:1rem;padding:.6rem;background:#f0f5fb;border-radius:.55rem}.selo-field{display:grid;gap:.3rem;margin:.55rem 0;font-weight:550}.selo-field input,.selo-field select,.selo-field textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:.52rem .62rem;border-radius:.4rem;border:1px solid #8fa5be;background:#fff;color:var(--ink);font:inherit}.selo-field input[readonly]{background:#f7fbff}.selo-field textarea{resize:vertical}.selo-actions{display:flex;gap:.7rem 1rem;flex-wrap:wrap;align-items:center;margin:.7rem 0}.selo-primary{color:#fff;background:#174f87;border:1px solid #174f87;border-radius:.5rem;font:inherit;font-weight:700;padding:.55rem .75rem;cursor:pointer}.selo-actions a{color:#16457a;text-decoration:underline}.selo-status{font-size:.92rem;color:#245074}.selo-review{padding:.75rem;border:1px solid #94b5da;border-radius:.5rem;background:#f2f7fd}.selo-review[hidden]{display:none}.selo-review h4{margin:0}
+
+#riscosMensal .rm-tablist{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}#riscosMensal .rm-tablist button[aria-selected=true]{background:#17466b;color:#fff}#riscosMensal .rm-form fieldset{border:0;margin:0;padding:0;min-inline-size:0}#riscosMensal .rm-form textarea{resize:vertical}#riscosMensal .rm-status{min-height:1.4em}#riscosMensal .rm-row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem;padding:.65rem 0;border-bottom:1px solid var(--line,#d8e2eb)}#riscosMensal .rm-row:last-child{border-bottom:0}#riscosMensal .rm-controls{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}#riscosMensal dialog{max-width:min(90vw,42rem);border:1px solid var(--line);border-radius:1rem;padding:1.3rem}#riscosMensal dialog::backdrop{background:#13283c66}
 </style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./menu-compacto.css?v=1"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"><link rel="stylesheet" href="./gestao1.css?v=26"><link rel="stylesheet" href="./gestao-casos.css?v=36"></head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
@@ -193,6 +195,10 @@
   <section id="metasPlanos" class="panel"></section>
  </div>
 </section>
+<section id="riscosMensal" aria-labelledby="riscos-titulo" hidden>
+  <header class="panel"><p class="section-intro">Hospital Family · Interact</p><h1 id="riscos-titulo">Mensal de Riscos Assistenciais</h1><p>Prepare a auditoria, salve um rascunho e confira o histórico de envios.</p></header>
+  <div id="riscosMensalApp"></div>
+</section>
 <section id="metasNotificacoes" aria-labelledby="metasNotifTitulo" hidden>
   <div class="nf-heading"><div><p class="nf-kicker">Hospital Family · Segurança do paciente</p><h1 id="metasNotifTitulo">Notificações Interact</h1><p>Auditoria de metas de segurança</p></div><span class="nf-badge">Modo de teste</span></div>
   <div id="mpMount" class="panel"></div><script defer src="preview-auditoria.js?v=54"></script>
@@ -262,7 +268,7 @@
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
 <script src="./recorte.js?v=22"></script>
-<script src="./portal.js?v=menu1"></script>
+<script src="./portal.js?v=riscos1"></script>
 <script src="./gestao-casos.js?v=36"></script>
 <script src="./portal-ux.js?v=36"></script>
 <script src="./prioridades.js?v=farol1214"></script>
@@ -293,6 +299,7 @@ window.addEventListener('portal-origens',()=>{
 <script src="./planos80.js?v=1"></script>
 <script src="./idoso.js?v=criterio2"></script>
 <script src="./idoso-questionarios.js?v=rascunhos2"></script>
+<script src="./riscos-mensal.js?v=1"></script>
 <script src="./termometro.js?v=leitura1"></script>
 <script>
 function makeXlsx(sheets) {
@@ -841,6 +848,7 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=selo2" defer></script>
+</script><script src="./entrada-senha.js?v=riscos1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
+
 

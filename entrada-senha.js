@@ -82,7 +82,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalSeloQuestionarios?.disconnect();window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRiscosMensal?.disconnect();window.portalSeloQuestionarios?.disconnect();window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -379,7 +379,7 @@
           return x.body;
         };
         window.portalRascunhoTeste?.connect(readWriteTest);
-        const seloAccess=async (collection,id,value)=>{
+        const privateFormsAccess=group=>async (collection,id,value)=>{
           if(session!==thermSession||!['rascunhos','enviadas'].includes(collection))throw Error('Sessão inválida');
           if(id!==undefined&&!/^[a-z0-9-]{1,142}$/.test(id))throw Error('Registro inválido');
           if(value!==undefined&&!id)throw Error('Registro inválido');
@@ -390,7 +390,7 @@
             token=t.body.id_token;renewal=t.body.refresh_token||renewal;
             expires=Date.now()+Math.max(0,(Number(t.body.expires_in)||3600)-90)*1000;
           }
-          const dest=new URL('/seloQuestionariosV1/'+collection+(id?'/'+id:'')+'.json',base);dest.searchParams.set('auth',token);
+          const dest=new URL('/'+group+'/'+collection+(id?'/'+id:'')+'.json',base);dest.searchParams.set('auth',token);
           if(value!==undefined){
             try{await request(dest,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});}catch{}
           }
@@ -399,7 +399,8 @@
           if(value!==undefined&&(!back.body||Object.keys(value).length!==Object.keys(back.body).length||Object.keys(value).some(k=>value[k]!==back.body[k])))throw Error('Firebase não confirmou');
           return back.body;
         };
-        window.portalSeloQuestionarios?.connect(seloAccess);
+        window.portalSeloQuestionarios?.connect(privateFormsAccess('seloQuestionariosV1'));
+        window.portalRiscosMensal?.connect(privateFormsAccess('riscosMensalV1'));
 
       }
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
@@ -420,3 +421,4 @@
   form.dataset.ready='true';
   button.disabled=false;
 })();
+
