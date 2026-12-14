@@ -56,9 +56,9 @@
     box.append(el('p','hint','Quais consequências o problema identificado causa ou pode causar?'));
     const assessment=evaluationFor(item);
     const base=assessment?.total!=null?' ('+count(assessment.total)+' de '+count(assessment.n)+' respostas)':'';
-    box.append(el('p','','Sinal observado no BI: '+pct(assessment?.percentage)+' em “'+(item.sinalInvertido?'Sim” ou “Não sei':'Não” ou “Não sei')+'”'+base+'. Isso não comprova ocorrência de dano.'));
     const probable=window.portalImpactosIdoso?.get(item);
-    if(probable)box.append(el('p','','Consequências possíveis: '+probable));
+    if(probable)box.append(el('p','',probable));
+    box.append(el('p','hint','BI: '+pct(assessment?.percentage)+' em “'+(item.sinalInvertido?'Sim” ou “Não sei':'Não” ou “Não sei')+'”'+base+'.'));
     return box;
   }
   const hasPlan=item=>valid(item?.sim,100)&&item.sim<80;
