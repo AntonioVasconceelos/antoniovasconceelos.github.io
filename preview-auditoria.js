@@ -9,40 +9,86 @@ const select=(p,t,op)=>{const s=el('select'),initial=el('option','Selecione…')
 const input=(p,t,type='text')=>{const a=el('input');a.type=type;a.autocomplete='off';return field(p,t,a);};
 const fixed=(p,t,txt)=>{const a=el('input');a.value=txt;a.disabled=true;return field(p,t,a);};
 const button=(p,t,fn)=>{const b=el('button',t);b.type='button';b.addEventListener('click',fn);p.append(b);return b;};
-const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[];
+const yes=['Sim','Não'],ratings=['Conforme','Não conforme','Não avaliado','Não se aplica'], all=[], groups=[], key='family.metas.rascunho.v1';
 const gen=box(mount,'Informações gerais',true);
-const month=input(gen,'Mês de referência','month');input(gen,'Origem da auditoria (fictícia)');
-fixed(gen,'Autor, departamento/setor e data da ocorrência','Definidos no Interact');
-const title=input(gen,'Ocorrência');input(gen,'Aceitar até','date');
-const desc=field(gen,'Descrição (fictícia)',el('textarea'));desc.maxLength=4000;desc.rows=3;
-let edited=false;title.addEventListener('input',()=>{edited=title.value.trim()!=='';});
-month.addEventListener('change',()=>{if(edited)return;const [y,m]=month.value.split('-');title.value=m?'Auditoria de metas de segurança | '+m+'/'+y:'';});
+const month=input(gen,'Mês de referência','month');
+const origin=select(gen,'Origem da auditoria (controle do painel)',['Auditoria programada','Auditoria de acompanhamento','Outra']);
+const date=input(gen,'Data da auditoria','date');
+const occurrence=el('p');gen.append(occurrence);
+function title(){const [y,m]=month.value.split('-');return m?'Auditoria de metas de segurança | '+m+'/'+y:'Auditoria de metas de segurança';}
+function updateTitle(){occurrence.textContent='Ocorrência sugerida: '+title();}
+fixed(gen,'Descrição e identificação do paciente','Preencher somente no Interact');
 const cls=box(mount,'Classificação',true),st=box(cls,'Padrão',true);
 fixed(st,'Unidade auditada','Hospital Family');
-select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
-select(st,'Perfil do paciente',['Clínico','Cirúrgico']);input(st,'Data da auditoria','date');input(st,'Auditores (nomes fictícios)');
+const sector=select(st,'Setor auditado',['ALOJAMENTO CONJUNTO','CENTRO CIRURGICO','EMERGÊNCIA ADULTO','EMERGÊNCIA OBSTETRICIA','EMERGÊNCIA PEDIATRICO','ENDOSCOPIA/ COLONO','HEMODINÂMICA','ONCOLOGIA','OUTRO','POSTO DE INDUÇÃO','PPP','TOMOGRAFIA/RX/US','UNIDADE DE INTERNAÇÃO CIRURGICA','UNIDADE DE INTERNAÇÃO CLINICA','UNIDADE DE INTERNAÇÃO PEDIATRICA','UTI ADULTO','UTI NEO','UTI PEDIATRICA']);
+const profile=select(st,'Perfil do paciente',['Clínico','Cirúrgico']);
 for(const t of ['Iniciais do paciente','Data de nascimento','Número do atendimento'])fixed(st,t,'Preencher apenas no Interact');
 const prot=box(cls,'PROTOCOLOS HAPVIDA/NDI APLICÁVEIS AO PACIENTE'), metas=box(cls,'AUDITORIA DE METAS DE SEGURANÇA - PACIENTE + PRONTUÁRIO',true);
 box(mount,'Anexos').append(el('p','Anexos somente no Interact.'));
-const summary=box(mount,'Revisão e código da notificação',true), stat=el('p'), review=el('div');
+const summary=box(mount,'Revisão e rascunho',true), stat=el('p'), review=el('div'), saved=el('p');saved.setAttribute('role','status');
 stat.setAttribute('role','status');summary.append(stat,review);
 const visible=o=>o.parents.every(x=>x.value==='Sim'), pool=()=>all.filter(visible);
-function refresh(){const a=pool();stat.textContent=a.length+' itens aplicáveis na prévia · '+a.filter(x=>!x.s.value).length+' pendentes.';review.replaceChildren();}
+function refresh(){const a=pool();stat.textContent=a.length+' itens aplicáveis · '+a.filter(x=>!x.s.value).length+' pendentes de conformidade · '+groups.flatMap(g=>g.binary).filter(x=>visible(x)&&!x.s.value).length+' campos de Sim/Não sem resposta.';review.replaceChildren();saved.textContent='Alterações ainda não salvas.';updateTitle();}
 function group(p,name,items){
  const g=box(p,name), gate=select(g,name,yes), body=el('div');g.append(body);body.hidden=true;
+ const entry={name,gate,body,binary:[{s:gate,text:name,parents:[]}]};groups.push(entry);
  gate.addEventListener('change',()=>{body.hidden=gate.value!=='Sim';refresh();});
  let sub=body,parents=[gate];for(const text of items.split('|')){
-  if(text.startsWith('@')){const phase=select(body,text.slice(1),yes);phase.addEventListener('change',refresh);}
+  if(text.startsWith('@')){const phase=select(body,text.slice(1),yes);entry.binary.push({s:phase,text:text.slice(1),parents:[gate]});phase.addEventListener('change',refresh);}
   else {const s=select(sub,text,ratings);all.push({s,parents:parents.slice(),text,name});s.addEventListener('change',refresh);}
  }
 }
 for(const [k,v] of Object.entries(catalog.protocolos))group(prot,k,v);
 for(const [k,v] of Object.entries(catalog.metas))group(metas,k,v);
-button(summary,'Revisar itens pendentes',()=>{review.replaceChildren();const pending=pool().filter(x=>!x.s.value);
- if(!pending.length){review.append(el('p','Não há itens aplicáveis pendentes na tela.'));return;}
- const list=el('ul');for(const x of pending)list.append(el('li',x.name+' · '+x.text));const check=el('input');check.type='checkbox';const label=el('label');label.append(check,el('span',' Neste exemplo fictício, conferi os itens listados e todos estão conformes.'));review.append(list,label);
- const b=button(review,'Marcar itens listados como conformes (simulação)',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';refresh();});b.disabled=true;check.addEventListener('change',()=>b.disabled=!check.checked);
+
+const layout='metas-interact-40', basic=[month,origin,date,sector,profile];
+const optionsFor=s=>Array.from(s.options||[]).map(o=>o.value);
+for(const s of basic)s.addEventListener('change',refresh);
+function snapshot(){
+ return {layout,basic:basic.map(s=>s.value),gates:groups.map(g=>g.gate.value),binary:groups.flatMap(g=>g.binary.slice(1)).map(x=>visible(x)?x.s.value:''),ratings:all.map(x=>visible(x)?x.s.value:'')};
+}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(snapshot()));saved.textContent='Rascunho salvo neste navegador. Nada foi enviado ao Interact.';}
+ catch{saved.textContent='Não foi possível salvar neste navegador. As respostas continuam abertas nesta tela.';}
+}
+function restore(){
+ try{const raw=localStorage.getItem(key);if(!raw)return;const d=JSON.parse(raw);if(d.layout!==layout)return;
+   const parsed=(list,i)=>Array.isArray(list)&&typeof list[i]==='string'?list[i]:'';
+   basic.forEach((s,i)=>{const v=parsed(d.basic,i);if(optionsFor(s).includes(v)||s.type==='month'&&/^\d{4}-\d{2}$/.test(v)||s.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(v))s.value=v;});
+   groups.forEach((g,i)=>{g.gate.value=yes.includes(parsed(d.gates,i))?d.gates[i]:'';g.body.hidden=g.gate.value!=='Sim';if(!g.body.hidden)g.body.parentElement.open=true;});
+   groups.flatMap(g=>g.binary.slice(1)).forEach((x,i)=>{const v=parsed(d.binary,i);if(visible(x)&&yes.includes(v))x.s.value=v;});
+   all.forEach((x,i)=>{const v=parsed(d.ratings,i);if(visible(x)&&ratings.includes(v))x.s.value=v;});
+   refresh();saved.textContent='Rascunho restaurado deste navegador. Nenhum envio feito.';
+ }catch{saved.textContent='Não foi possível recuperar o rascunho neste navegador.';}
+}
+button(summary,'Salvar rascunho',()=>{
+ review.replaceChildren();
+ const pending=pool().filter(x=>!x.s.value);
+ save();
+ if(!pending.length)return;
+ review.append(el('p','O rascunho foi mantido sem presumir respostas. Se todos os itens abaixo foram conferidos e estão conformes, confirme em lote:'));
+ const list=el('ul');
+ for(const x of pending)list.append(el('li',x.name+' · '+x.text));
+ const check=el('input');check.type='checkbox';
+ const label=el('label');label.append(check,el('span',' Conferi todos os itens listados e todos estão conformes.'));
+ review.append(list,label);
+ const b=button(review,'Confirmar conformes e salvar',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';refresh();save();});b.disabled=true;
+ check.addEventListener('change',()=>b.disabled=!check.checked);
 });
-summary.append(el('p','Status: prévia não enviada. Código oficial: somente após confirmação no Interact.'));
-refresh();
+const wipe=el('div');
+button(summary,'Limpar rascunho…',()=>{
+ wipe.replaceChildren(el('p','Excluir as respostas deste navegador e começar de novo?'));
+ button(wipe,'Excluir rascunho',()=>{
+  try{localStorage.removeItem(key);}catch{saved.textContent='Não foi possível excluir o rascunho.';return;}
+  for(const s of basic)s.value='';
+  for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
+  for(const x of all)x.s.value='';
+  wipe.replaceChildren();refresh();saved.textContent='Rascunho excluído.';
+ });
+ button(wipe,'Cancelar',()=>wipe.replaceChildren());
+});
+summary.append(saved,wipe);
+const link=el('a','Abrir o Interact');link.href='https://hapvida.interact.com.br/sa/custom/webtickets/intranet/access.jsp';link.target='_blank';link.rel='noopener noreferrer';summary.append(link);
+summary.append(el('p','Transfira somente depois da revisão. O código oficial é emitido pelo Interact após o envio.'));
+refresh();saved.textContent='Nenhum rascunho salvo neste navegador.';restore();
 })();
