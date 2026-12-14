@@ -20,6 +20,8 @@
     const readme=box('Como ler este painel','Janeiro a agosto: atas por mês da reunião. Setembro a dezembro: farol por mês de referência. Os dois critérios não são diretamente comparáveis.');
     if(source)source.textContent='Fonte: Power BI · Atualizado em '+data.atualizado;
     readme.append(legend,el('p','hint','Dezembro é parcial. “Sem ata registrada” descreve o BI, não comprova que havia obrigação de reunião ou que ela não aconteceu.'));
+    const publications=data.atualizado==='10/12/2026'?[16,15,15,16,17,18,16,15,14,15,16,null]:null;
+    const novemberDays=[['11/11',2],['17/11',1],['18/11',3],['19/11',1],['23/11',2],['24/11',3],['25/11',4]];
     const review=box('Revisão dos lançamentos','Hospital Family · Conferência em 14/12/2026, com dados do BI atualizados em 10/12/2026.');
     if(data.atualizado==='10/12/2026'){
       const list=el('ul','items');
@@ -28,12 +30,13 @@
         'Janeiro: um registro do Comitê Transfusional tem título de dezembro de 2025. Confirme o período da ata no Interact.',
         'Há registros que o BI lista sem anexo. Lançamento registrado não comprova a validade da ata ou do anexo.',
         'TEV e Equipe Multiprofissional de Terapia Antineoplásica: nenhum lançamento no recorte revisado. Confirme a aplicabilidade à unidade antes de classificar como descumprimento.',
-        'Novembro: 12 comissões sem lançamento no BI. Dezembro: mês parcial, sem lançamento na atualização consultada.'
+        'Novembro: 16 atas por mês da reunião e 7 comissões com ata na competência novembro. As 12 restantes estão sem ata nessa competência, o que não significa ausência de lançamento por mês da reunião.',
+        'Dezembro é parcial. Na matriz por competência, nenhuma comissão tinha ata na atualização consultada.'
       ])list.append(el('li','',t));
       const bi=el('a','','Abrir relatório de origem no Power BI');bi.href='https://app.powerbi.com/groups/me/reports/e5198fac-75dd-4775-9da3-a80eaf33d3cf/3bc3effd791934503cd4?ctid=77d68323-6f4b-460f-8aae-d32c654ec490&experience=power-bi';bi.target='_blank';bi.rel='noopener noreferrer';
       review.append(list,bi);
     }else{review.replaceChildren();}
-    const chart=box('Entregas por mês','Toque em um mês no gráfico para abrir a lista. Cada barra representa '+entries.length+' comissões e comitês.');
+    const chart=box('Comissões com ata por mês','Toque em um mês no gráfico para abrir a lista. Cada barra representa '+entries.length+' comissões e comitês.');
     const scroll=el('div','scroll com-chart-scroll'),bars=el('div','com-bars');
     const matrix=box('Mapa anual por comissão','Deslize para os lados para ver o ano inteiro ou use o filtro de trimestre. Toque numa célula para abrir o mês.');
     const toolbar=el('div','tools noprint'), group=el('div','idoso-select'), select=el('select'), label=el('label','','Trimestre');
@@ -45,12 +48,22 @@
     const choice=el('div','idoso-select noprint'), ml=el('label','','Mês'), ms=el('select');ms.id='comMes';ml.htmlFor=ms.id;
     months.forEach((m,i)=>{const o=el('option','',m);o.value=String(i);ms.append(o);});choice.append(ml,ms);
     const caption=el('p','sub'), columns=el('div','com-details');caption.setAttribute('aria-live','polite');
-    detail.append(choice,caption,columns);
+    const byMeeting=el('div');detail.append(choice,caption,byMeeting,columns);
     const statusEls=[];let chosen=10;
     function choose(i,go=false){
       chosen=i;ms.value=String(i);
       statusEls.forEach((e,j)=>e.setAttribute('aria-pressed',String(j===chosen)));
       const t=tallies[i];caption.textContent=months[i]+(i===11?' · parcial até '+data.atualizado:'')+' · '+t.S+' com ata · '+t.N+' sem ata · '+t['-']+' sem informação.';
+      byMeeting.replaceChildren();
+      if(publications && Number.isInteger(publications[i])){
+        byMeeting.append(el('p','tag neutral',publications[i]+' atas por mês da reunião'));
+        if(i===10){
+          const d=el('details','module-disclosure');
+          d.append(el('summary','','Ver a distribuição das 16 atas por data de reunião'));
+          d.append(window.portalDados.table('Reuniões de novembro',['Data da reunião','Atas publicadas'],novemberDays));
+          byMeeting.append(d);
+        }
+      }
       columns.replaceChildren();
       for(const k of Object.keys(labels)){
         const col=el('div','com-detail '+cls[k]),list=el('ul','items');col.append(el('h3','',labels[k]+' ('+t[k]+')'));
@@ -87,7 +100,8 @@
       b.append(el('strong','',String(t.S)),track,el('small','',m.slice(0,3)+(i===11?'*':'')));b.onclick=()=>choose(i,true);bars.append(b);statusEls.push(b);
     });
     scroll.append(bars);chart.append(scroll,el('p','hint','Jan–Ago: mês da reunião · Set–Dez: mês de referência · * parcial.'));
-    chart.append(window.portalDados.table('Situação das atas por mês',['Mês','Ata registrada','Sem ata registrada','Sem informação','Critério'],months.map((m,i)=>[m+(i===11?' · parcial':''),tallies[i].S,tallies[i].N,tallies[i]['-'],i<8?'Mês da reunião':'Mês de referência'])));
+    chart.append(window.portalDados.table('Situação das atas por mês',['Mês','Comissões com ata','Comissões sem ata','Sem informação','Critério da matriz','Atas por mês da reunião'],months.map((m,i)=>[m+(i===11?' · parcial':''),tallies[i].S,tallies[i].N,tallies[i]['-'],i<8?'Mês da reunião':'Mês de referência',publications?.[i]??'—'])));
+    if (publications) chart.append(el('p','hint','Atas por mês da reunião: contagem de registros na página de lançamentos do BI, mesmo quando a competência diverge. —: sem valor exibido.'));
     ms.onchange=()=>choose(Number(ms.value));select.onchange=drawMap;
     const mapDisclosure=el('details','module-disclosure module-map-disclosure');mapDisclosure.open=!matchMedia('(max-width:650px)').matches;
     mapDisclosure.append(el('summary','','Mapa anual por comissão'),matrix);
