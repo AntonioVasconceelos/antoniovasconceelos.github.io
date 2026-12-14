@@ -38,7 +38,7 @@ button(st,'Lembrar meu nome neste navegador',()=>{
 st.append(auditorStatus);
 
 const ident=box(st,'Identificação do paciente · teste',true);
-ident.append(el('p','Use apenas iniciais e data inventadas. No número de atendimento, use um código de teste de nove dígitos iniciado por 000000, como 000000001.'));
+ident.append(el('p','Use somente iniciais, data e número de atendimento fictícios. O número de atendimento aceita até 32 dígitos, sem prefixo obrigatório.'));
 const initials=input(ident,'Iniciais do paciente');initials.maxLength=24;initials.spellcheck=false;
 const birth=input(ident,'Data de nascimento','date');
 const visit=input(ident,'Número do atendimento');visit.maxLength=32;visit.setAttribute('inputmode','numeric');visit.spellcheck=false;
@@ -93,8 +93,8 @@ function reviewDraft(mode){
  let fict=null;
  if(activeExample){
   const controls=Object.values(fixtureFields);
-  if(controls.some(c=>!c.value.trim())||!/^000000[0-9]{3}$/.test(visit.value)){
-   review.append(el('p','Preencha os campos do Exemplo A com dados fictícios. Use um atendimento de teste como 000000001.'));
+  if(controls.some(c=>!c.value.trim())||!/^[0-9]{1,32}$/.test(visit.value.trim())){
+   review.append(el('p','Preencha os campos do Exemplo A com dados fictícios. Digite um número de atendimento fictício, com até 32 dígitos.'));
    (controls.find(c=>!c.value.trim())||visit).focus();return;
   }
   fict=el('input');fict.type='checkbox';
@@ -145,7 +145,7 @@ async function syncTest(){
   saved.textContent='Verificando o salvamento no Firebase…';
   if(full){
    const header=Object.fromEntries(Object.entries(fixtureFields).map(([k,c])=>[k,c.value]));
-   if(Object.values(header).some(v=>!v.trim())||!/^000000[0-9]{3}$/.test(header.atendimento))throw Error('Campos de teste incompletos');
+   if(Object.values(header).some(v=>!v.trim())||!/^[0-9]{1,32}$/.test(header.atendimento.trim()))throw Error('Campos de teste incompletos');
    const campos=JSON.stringify({...header,unidade:'Hospital Family',respostas:code});
    if(!exampleRecord||exampleRecord.payload.campos!==campos)exampleRecord={id:crypto.randomUUID(),payload:{versao:1,salvoEm:Date.now(),campos}};
    const record=exampleRecord;
