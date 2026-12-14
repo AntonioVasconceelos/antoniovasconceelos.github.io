@@ -84,7 +84,7 @@ function restore(){
 button(summary,'Salvar rascunho',()=>{
  defaultProtocols();refresh();
  const pending=pool().filter(x=>!x.s.value);
- save();
+ save();void syncTest();
  if(!pending.length)return;
  review.append(el('p','O rascunho foi mantido sem presumir respostas. Se todos os itens abaixo foram conferidos e estão conformes, confirme em lote:'));
  const list=el('ul');
@@ -92,7 +92,7 @@ button(summary,'Salvar rascunho',()=>{
  const check=el('input');check.type='checkbox';
  const label=el('label');label.append(check,el('span',' Conferi todos os itens listados e todos estão conformes.'));
  review.append(list,label);
- const b=button(review,'Confirmar conformes e salvar',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';refresh();save();});b.disabled=true;
+ const b=button(review,'Confirmar conformes e salvar',()=>{if(!check.checked)return;for(const x of pending)if(visible(x)&&!x.s.value)x.s.value='Conforme';refresh();save();void syncTest();});b.disabled=true;
  check.addEventListener('change',()=>b.disabled=!check.checked);
 });
 
@@ -133,6 +133,32 @@ button(req,'Salvar e solicitar lançamento',()=>{
  }catch{reqStatus.textContent='Não foi possível preparar o pedido neste navegador. Nada foi enviado.';}
 });
 req.append(reqStatus);showPrepared();
+
+const cloud=box(mount,'Caixa privada de rascunhos · teste',true);
+cloud.append(el('p','Esta caixa guarda somente as alternativas selecionadas do último teste. Não inclui nomes, datas, descrições ou dados de pacientes. Não envia nada ao Interact.'));
+const labelCloud=el('label'), optCloud=el('input');optCloud.type='checkbox';labelCloud.append(optCloud,el('span',' Neste rascunho fictício, guardar as seleções no Firebase ao tocar em Salvar rascunho.'));cloud.append(labelCloud);
+const cloudStatus=el('p');cloudStatus.setAttribute('role','status');cloud.append(cloudStatus);
+let cloudConnection=null;
+function selectionCode(){
+ const code=(arr,options)=>arr.map(x=>Math.max(0,options.indexOf(x)+1)).join('');
+ const s=snapshot();
+ return 'F49:'+code([...s.gates,...s.binary],yes)+':'+code(s.ratings,ratings);
+}
+async function syncTest(){
+ const f=cloudConnection;
+ if(!optCloud.checked)return;
+ if(!f){cloudStatus.textContent='A caixa não está conectada. O rascunho ficou apenas neste navegador.';return;}
+ try{
+  const code=selectionCode();
+  if(!/^F49:[0-2]{22}:[0-4]{150}$/.test(code))throw Error('Formato inesperado');
+  cloudStatus.textContent='Verificando o salvamento no Firebase…';
+  await f(code);if(f===cloudConnection)cloudStatus.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
+ }catch{if(f===cloudConnection)cloudStatus.textContent='O Firebase não confirmou o salvamento. O rascunho ficou apenas neste navegador.';}
+}
+window.portalRascunhoTeste=Object.freeze({
+ connect(fn){cloudConnection=fn;},
+ disconnect(){cloudConnection=null;optCloud.checked=false;cloudStatus.textContent='';}
+});
 const wipe=el('div');
 button(summary,'Limpar rascunho…',()=>{
  wipe.replaceChildren(el('p','Excluir as respostas deste navegador e começar de novo?'));

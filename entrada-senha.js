@@ -82,7 +82,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -355,6 +355,25 @@
       void loadComissoes(signed.body.idToken,session);
       void loadProtocolos(signed.body,session);
       void loadMetasPlanos(signed.body,session);
+      {
+        let token = signed.body.idToken, renewal = signed.body.refreshToken;
+        let expires = Date.now()+Math.max(0,(Number(signed.body.expiresIn)||3600)-90)*1000;
+        const readWriteTest = async (value) => {
+          if(session!==thermSession)throw Error('Sessão encerrada');
+          if(value!==undefined&&!/^F49:[0-2]{22}:[0-4]{150}$/.test(value))throw Error('Formato de teste inválido');
+          if(Date.now()>=expires && renewal){
+            const result=await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:renewal}).toString()});
+            if(session!==thermSession||!result.response.ok||!result.body?.id_token)throw Error('Sessão expirada');
+            token=result.body.id_token;renewal=result.body.refresh_token||renewal;
+            expires=Date.now()+Math.max(0,(Number(result.body.expires_in)||3600)-90)*1000;
+          }
+          const dest=new URL('/rascunhosMetasTeste/ultimo.json',base);dest.searchParams.set('auth',token);
+          const x=await request(dest,value===undefined?{method:'GET'}:{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
+          if(session!==thermSession||!x.response.ok||(value!==undefined&&x.body!==value))throw Error('Firebase não confirmou');
+          return x.body;
+        };
+        window.portalRascunhoTeste?.connect(readWriteTest);
+      }
       ui('saida').textContent='Dados carregados da base privada, sem envio de arquivo.';
       status('');
     }catch{
