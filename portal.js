@@ -29,6 +29,12 @@ function mountPortalMenu(){
      if(pane)pane.hidden=!on;
      if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
    }
+   const current=links.find(({section})=>section.id===active)?.a;
+   if(current&&menu.clientHeight&&menu.scrollHeight>menu.clientHeight){
+     const item=current.getBoundingClientRect(), box=menu.getBoundingClientRect();
+     if(item.top<box.top+4)menu.scrollTop+=item.top-box.top-4;
+     else if(item.bottom>box.bottom-4)menu.scrollTop+=item.bottom-box.bottom+4;
+   }
    window.portalRecorte?.enter(active);
  }
  menu.replaceChildren(...links.map(({a})=>a));route();

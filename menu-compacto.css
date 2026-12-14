@@ -1,0 +1,20 @@
+/* Compact section navigation; only the list scrolls on desktop. */
+#indicePainel .portal-label{margin:0 0 .35rem;padding-inline:.25rem}
+#portal-menu{gap:.2rem}
+#portal-menu a{display:flex;align-items:center;min-height:42px;padding:.27rem .48rem;font-size:.9rem;line-height:1.24;overflow-wrap:anywhere}
+#portal-menu a small{display:none}
+#portal-menu a:focus-visible{outline:2px solid #184f85;outline-offset:-3px}
+@media (pointer:coarse){#portal-menu a{min-height:44px}}
+@media (min-width:831px){
+  #indicePainel:not([hidden]){display:flex;flex-direction:column;top:.55rem;max-height:calc(100vh - 1.1rem);max-height:calc(100dvh - 1.1rem);padding:.55rem}
+  #portal-menu{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-gutter:stable;scroll-padding-block:.25rem;padding:.25rem .15rem}
+}
+@media (max-width:830px){
+  #indicePainel:not([hidden]){padding:.45rem}
+  #portal-menu a{min-height:44px}
+}
+@media (min-width:721px) and (max-width:830px){
+  .ux-ready #indicePainel{display:none}
+  .ux-ready #atalhosPainel.ux-section-only{display:block}
+  .ux-ready #atalhosPainel .ux-sections{display:block;flex:1 0 100%;width:100%;min-height:44px}
+}
