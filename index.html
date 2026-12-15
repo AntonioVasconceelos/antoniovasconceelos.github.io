@@ -314,7 +314,7 @@
    file.addEventListener('change', () => {
      const selected = file.files[0];
      if (!selected) { clear(); return; }
-     if (!/\\.pdf$/i.test(selected.name) || (selected.type && selected.type !== 'application/pdf') || !selected.size) {
+     if (!/[.]pdf$/i.test(selected.name) || (selected.type && selected.type !== 'application/pdf') || !selected.size) {
        clear();
        status.textContent = 'Selecione um PDF válido e não vazio.';
        return;
