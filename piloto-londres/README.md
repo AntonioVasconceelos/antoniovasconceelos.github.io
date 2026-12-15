@@ -1,9 +1,24 @@
-# Piloto de análise do Protocolo de Londres
+# Piloto local de análise do Protocolo de Londres (Gemini)
 
-Este piloto separado não faz parte da publicação do painel. Rode apenas em ambiente local, com Node.js 20 ou superior, configurando PILOT_USER, PILOT_PASSWORD (mínimo de 24 caracteres), OPENAI_API_KEY e OPENAI_MODEL no ambiente. Não envie segredos ao repositório. Execute `node piloto-londres/server.mjs` e abra http://127.0.0.1:8787/ após iniciar. O piloto escuta apenas na interface local.
+Este piloto está separado do painel publicado e não usa o Firebase. Ele escuta apenas em 127.0.0.1. A interface não aceita uploads: a única entrada é um PDF de uma página, inteiramente fictício, gerado pelo servidor.
 
-O único PDF aceito é o exemplo sintético gerado pelo próprio servidor. Não há upload pelo navegador, persistência em Firebase, publicação ou envio ao Interact/Notivisa. A chamada com store:false não equivale a retenção zero; confira os controles de dados do serviço antes de qualquer uso institucional.
+## Teste no Mac
 
-Antes de implantar, validar com a Hapvida o serviço, a autenticação institucional, o tratamento de dados, a retenção, acesso, auditoria, custos e contrato. Não expor este piloto à internet. Para análise de documentos reais no futuro, implementar autenticação institucional, controles de acesso, validação de PDF e limites, rastreio de citações, revisão pelo NSP e política de retenção aprovada. Provar com PDFs sintéticos de múltiplas páginas e digitalizados antes de receber dados de pacientes.
+1. Use Node.js 20 ou mais recente.
+2. Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto pessoal de teste **sem faturamento ativado**. Não use a chave em código público, no chat ou em um arquivo versionado.
+3. No Terminal (zsh), dentro da cópia desta branch, execute:
 
-Critérios iniciais: fonte na página 1; diferenciar primeira ciência documentada de comunicação efetiva; não inventar prazo, desfecho, horários ou profissionais; não afirmar dano ou PPC confirmado só pelo intervalo.
+```zsh
+read -rs 'GEMINI_API_KEY?Chave Gemini (não aparece): '; printf '\n'
+export GEMINI_API_KEY
+export PILOT_USER=piloto
+export PILOT_PASSWORD="$(openssl rand -hex 18)"
+printf 'Senha local do piloto: %s\n' "$PILOT_PASSWORD"
+node piloto-londres/server.mjs
+```
+
+4. Abra http://127.0.0.1:8787/ no mesmo computador, entre com o usuário piloto e a senha local mostrada no Terminal. Clique em **Analisar exemplo fictício**. Encerre com Control+C; depois, use `unset GEMINI_API_KEY PILOT_PASSWORD`. A opção GEMINI_MODEL permite trocar o modelo; o padrão é gemini-3.1-flash-lite.
+
+Confira se a análise cita a página 1, distingue primeira ciência documentada de comunicação efetiva e não inventa prazo, dano, desfecho, horários ou profissional. Depois valide amostras sintéticas maiores e digitalizadas antes de decidir qualquer ampliação.
+
+O Google pode processar dados da faixa gratuita para melhorar seus serviços. Não use dados reais ou identificáveis neste piloto. Não há persistência de PDFs no Firebase nem envio para Interact ou Notivisa.
