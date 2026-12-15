@@ -36,7 +36,7 @@ const options=['Conforme','Não conforme','Não avaliado','Não se aplica'];
 const node=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
 const btn=(txt,cls='notifications-annual')=>{const e=node('button',txt,cls);e.type='button';return e;};
 const panel=(title,desc)=>{const e=node('section',null,'panel');e.append(node('h2',title));if(desc)e.append(node('p',desc,'sub'));return e;};
-const controls=new Map(), tabs=[];
+const controls=new Map(), tabs=[], assessmentKeys=new Set();
 const fixedHeader=Object.freeze({autor:'ANTONIO JOSÉ DE VASCONCELOS NETO',departamento:'HF - ADMINISTRACA / NDI / FAMILY HOSPITAL'});
 function field(container,key,label,{type='text',required=false,values,max,readOnly=false,row=3}={}){
  const lab=node('label',label+(required?' *':''),'selo-field');
@@ -79,12 +79,12 @@ field(basic,'data','Data:',{required:true,type:'date'});
 field(basic,'auditor','Auditor:',{required:true,max:200});
 for(const [key,title,questions] of groups){
  const page=tab(key,title);
- questions.forEach((q,i)=>field(page,key+(i+1),q,{required:true,values:options}));
+ questions.forEach((q,i)=>{const item=key+(i+1);assessmentKeys.add(item);field(page,item,q,{required:true,values:options});});
  field(page,key+'Obs','Observação:',{type:'area',max:2000});
 }
 const attachments=panel('Anexos','Anexe documentos diretamente no Interact no momento do lançamento. O rascunho privado não recebe arquivos.');
 const bar=node('div',null,'rm-controls');const save=btn('Salvar rascunho');save.type='submit';const fresh=btn('Novo rascunho');
-const status=node('p',null,'rm-status');status.setAttribute('role','status');bar.append(save,fresh);fields.append(general,classif,attachments,bar);form.append(fields,status);
+const status=node('p',null,'rm-status');status.setAttribute('role','status');bar.append(save,fresh);const saveHint=node('p','Marque só as exceções: itens de avaliação em branco serão salvos como Conforme. Salvar mantém o preenchimento na tela. Use Novo rascunho para limpar.','sub');fields.append(general,classif,attachments,saveHint,bar);form.append(fields,status);
 const saved=panel('Rascunhos pendentes','Cada salvamento guarda uma cópia separada. Depois que o Interact confirmar, o rascunho passa para Notificações enviadas.');
 const draftList=node('div'); const retry=btn('Atualizar lista');saved.append(draftList,retry);
 const sent=panel('Notificações enviadas','Somente registros com número oficial confirmado no Interact.');
@@ -99,7 +99,7 @@ const numOK=v=>/^[A-Za-z0-9][A-Za-z0-9 _/-]{0,69}$/.test(v);
 function today(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());}
 function fmt(value){return dateOK(value)?value.split('-').reverse().join('/'):'';}
 function nowLabel(value){try{return new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}).format(value);}catch{return '';}}
-function propose(){return Object.fromEntries([...controls].map(([k,{el}])=>[k,fixedHeader[k]??el.value]));}
+function propose(){return Object.fromEntries([...controls].map(([k,{el}])=>[k,fixedHeader[k]??(assessmentKeys.has(k)&&!el.value?'Conforme':el.value)]));}
 function reset(){
  form.reset();
  controls.get('dataOcorrencia').el.value=today();
@@ -168,10 +168,12 @@ form.onsubmit=e=>{
  e.preventDefault();
  if(!access||busy)return;
  const snapshot=propose(), payload=JSON.stringify(snapshot);
+ const defaulted=[...assessmentKeys].filter(k=>!controls.get(k).el.value).length;
  if(payload.length>24000){mark('O rascunho excede o tamanho permitido. Reduza os textos antes de salvar.');return;}
  const missing=[...controls].filter(([k,c])=>c.required&&!snapshot[k].trim());
  pending={campos:payload,revisao:revision};
  body.replaceChildren(node('p','Salvar não envia ao Interact. Não inclua dados que identifiquem pacientes.'));
+ if(defaulted)body.append(node('p',defaulted+' item(ns) de avaliação em branco serão salvos como Conforme. As exceções marcadas serão mantidas.'));
  if(missing.length)body.append(node('p',missing.length+' campo(s) obrigatório(s) ainda sem resposta. Você pode salvar como rascunho, mas não está pronto para envio.'));
  const list=node('dl');for(const [k,c] of controls){list.append(node('dt',c.label),node('dd',snapshot[k]?(c.el.type==='date'?fmt(snapshot[k]):snapshot[k]):'Em branco'));}
  const scroller=node('div');scroller.style.maxHeight='52vh';scroller.style.overflow='auto';scroller.append(list);body.append(scroller);
@@ -193,7 +195,7 @@ confirm.onclick=async()=>{
   if(got?.versao!==1||got.salvoEm!==record.payload.salvoEm||got.campos!==record.payload.campos)throw Error('Não verificado');
   retryRecord=null;draftRows={...draftRows,[record.id]:got};renderLists();
   if(c.revisao===revision)revision=0;
-  mark('Rascunho '+record.id.slice(0,8)+' salvo e conferido. Nada foi enviado ao Interact.');
+  mark('Rascunho '+record.id.slice(0,8)+' salvo e conferido. Os campos continuam preenchidos. Nada foi enviado ao Interact.');
  }catch{if(gen===generation)mark('Não consegui confirmar o salvamento. Os campos continuam no formulário; tente salvar novamente.');}
  finally{if(gen===generation){busy=false;fields.disabled=false;}}
 };
