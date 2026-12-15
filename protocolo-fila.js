@@ -71,15 +71,15 @@ async function saveDraft(protocol,example){
  const previous=v.retry?.value.campos===campos?v.retry:null;
  const record=previous||{key:protocol+'-'+crypto.randomUUID(),value:{versao:1,salvoEm:Date.now(),campos}};v.retry=record;
  const gen=sequence;writing=true;render();v.status.textContent='Salvando…';
- try{const got=await a('rascunhos',record.key,record.value);if(gen!==sequence)return;if(got?.versao!==1||got.salvoEm!==record.value.salvoEm||got.campos!==campos)throw Error('Gravação não confirmada');drafts={...drafts,[record.key]:got};v.retry=null;v.status.textContent='Rascunho salvo. Nada foi enviado ao Interact.';}
+ try{const got=await a('rascunhos',record.key,record.value);if(gen!==sequence)return;if(got?.versao!==1||got.salvoEm!==record.value.salvoEm||got.campos!==campos)throw Error('Gravação não confirmada');drafts={...drafts,[record.key]:got};v.retry=null;if(!lab){v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}v.status.textContent='Rascunho salvo. Nada foi enviado ao Interact.';}
  catch{if(gen===sequence)v.status.textContent='Não consegui confirmar o salvamento. O preenchimento continua na tela.';}
  finally{if(gen===sequence){writing=false;render();}}
 }
 window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function')return;access=fn;void refreshAll();},disconnect(){sequence++;access=null;ready=false;writing=false;drafts={};sent={};archives={};for(const v of Object.values(views)){v.retry=null;v.selected.clear();v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}render('Entre no painel para acessar a fila privada.');}});
 
-if(lab){
+{
  for(const v of Object.values(views)){
-  const google=mk('button','Conectar fila de teste com Google');google.type='button';google.className='quiet-action';
+  const google=mk('button',lab?'Conectar fila de teste com Google':'Conectar fila privada com Google');google.type='button';google.className='quiet-action';
   const ctr=v.labButtons;
   ctr.before(google);
   google.onclick=()=>void loginProtocolLab();
@@ -106,7 +106,7 @@ if(lab){
    const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
    const {user}=await sdk.signInWithPopup(auth,provider);
    if(gen!==sequence){await sdk.signOut(auth);return;}
-   const root='protocolosFilaLaboratorioV1/';
+   const root=lab?'protocolosFilaLaboratorioV1/':'protocolosNotificacoesV1/';
    await Promise.all(['rascunhos','arquivados','enviadas'].map(c=>sdk.get(sdk.ref(db,root+c))));
    if(gen!==sequence||auth.currentUser!==user)return;
    window.portalFilaProtocolos.connect(async(collection,id,value)=>{
@@ -128,5 +128,5 @@ if(lab){
   }
  }
 }
-render(lab?'Conecte a fila de teste. Somente os exemplos A e B podem ser gravados.':'Entre no painel para acessar a fila privada.');
+render(lab?'Conecte a fila de teste. Somente os exemplos A e B podem ser gravados.':'Conecte sua conta Google para salvar rascunhos de Protocolos. Salvar não envia ao Interact.');
 })();
