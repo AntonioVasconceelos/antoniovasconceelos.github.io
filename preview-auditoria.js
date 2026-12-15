@@ -119,8 +119,26 @@ const saveButton=button(summary,'Salvar exemplo completo',()=>reviewDraft('A'));
 saveButton.classList.add('metas-save-primary');
 
 summary.append(el('p','Salvar mantém as respostas neste navegador. Salvar exemplo completo pede confirmação de que os dados são fictícios e grava todos os campos na caixa privada. O salvamento não envia ao Interact nem limpa a tela.'));
-let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null;
+let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null, savingFull=false, queueEpoch=0;
 const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,tipoAuditoria,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
+const testQueue=box(mount,'Rascunhos salvos de Metas (teste)',true);
+const queueStatus=el('p','Entre no painel para consultar os rascunhos de teste.');
+queueStatus.setAttribute('role','status');
+const queueList=el('ul');testQueue.append(queueStatus,queueList);
+button(testQueue,'Atualizar lista',()=>void refreshTestQueue());
+async function refreshTestQueue(){
+ const f=fullTestConnection, n=++queueEpoch;
+ queueList.replaceChildren();
+ if(!f){queueStatus.textContent='Entre no painel para consultar os rascunhos de teste.';return;}
+ queueStatus.textContent='Consultando a caixa privada…';
+ try{
+  const data=await f('rascunhos');
+  if(n!==queueEpoch||f!==fullTestConnection)return;
+  const items=Object.entries(data||{}).filter(([id,x])=>/^[a-f0-9-]{36}$/.test(id)&&x?.versao===1&&Number.isFinite(x.salvoEm)).sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
+  queueStatus.textContent=items.length+' rascunho(s) de teste na caixa privada. Esta lista não confirma envio ao Interact.';
+  for(const [id,x] of items)queueList.append(el('li',new Date(x.salvoEm).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · '+id.slice(0,8)));
+ }catch{if(n===queueEpoch)queueStatus.textContent='Não foi possível consultar os rascunhos de teste.';}
+}
 function selectionCode(){
  const code=(arr,options)=>arr.map(x=>Math.max(0,options.indexOf(x)+1)).join('');
  const s=snapshot();
@@ -128,7 +146,9 @@ function selectionCode(){
 }
 async function syncTest(){
  const full=activeExample==='A', f=full?fullTestConnection:cloudConnection;
+ if(full&&savingFull)return;
  if(!f){saved.textContent=full?'Caixa de teste indisponível. O formulário continua aberto; não foi gravado.':'Caixa de teste indisponível. O rascunho ficou apenas neste navegador.';return;}
+ if(full){savingFull=true;saveButton.disabled=true;}
  try{
   const code=selectionCode();
   if(!/^F49:[0-2]{22}:[0-4]{150}$/.test(code))throw Error('Formato inesperado');
@@ -137,31 +157,35 @@ async function syncTest(){
    const header=Object.fromEntries(Object.entries(fixtureFields).map(([k,c])=>[k,c.value]));
    if(Object.values(header).some(v=>!v.trim())||!/^[0-9]{1,32}$/.test(header.atendimento.trim()))throw Error('Campos de teste incompletos');
    const campos=JSON.stringify({...header,unidade:'Hospital Family',respostas:code});
-   if(!exampleRecord||exampleRecord.payload.campos!==campos)exampleRecord={id:crypto.randomUUID(),payload:{versao:1,salvoEm:Date.now(),campos}};
+   if(exampleRecord&&exampleRecord.payload.campos!==campos)throw Error('Gravação anterior ainda não confirmada');
+   if(!exampleRecord)exampleRecord={id:crypto.randomUUID(),payload:{versao:1,salvoEm:Date.now(),campos}};
    const record=exampleRecord;
    const got=await f('rascunhos',record.id,record.payload);
    if(got?.campos!==campos)throw Error('Leitura divergente');
-   if(f===fullTestConnection)saved.textContent='Rascunho de teste completo guardado e conferido no Firebase. Nada foi enviado ao Interact.';
+   if(f===fullTestConnection){exampleRecord=null;review.replaceChildren();saved.textContent='Rascunho de teste salvo separadamente. Nenhum envio ao Interact.';void refreshTestQueue();}
   }else{
    await f(code);
    if(f===cloudConnection)saved.textContent='Seleções de teste guardadas no Firebase. Nada foi enviado ao Interact.';
   }
- }catch{saved.textContent='O Firebase não confirmou o salvamento. O formulário continua aberto.';}
+ }catch{saved.textContent='O Firebase não confirmou o salvamento. Retome os mesmos dados para conferir sem duplicar.';}
+ finally{if(full){savingFull=false;saveButton.disabled=false;}}
 }
 window.portalRascunhoTeste=Object.freeze({
  connect(fn){cloudConnection=fn;},
- connectFull(fn){fullTestConnection=fn;},
- disconnect(){cloudConnection=null;fullTestConnection=null;exampleRecord=null;}
+ connectFull(fn){fullTestConnection=fn;void refreshTestQueue();},
+ disconnect(){cloudConnection=null;fullTestConnection=null;exampleRecord=null;void refreshTestQueue();}
 });
 const wipe=el('div');
 button(summary,'Limpar rascunho…',()=>{
+ if(savingFull||exampleRecord){saved.textContent='Confirme primeiro a gravação pendente para evitar duplicidade.';return;}
  wipe.replaceChildren(el('p',activeExample?'Limpar os campos da tela, sem apagar os exemplos já gravados no Firebase?':'Excluir as respostas deste navegador e começar de novo?'));
- button(wipe,'Excluir rascunho',()=>{
+ button(wipe,'Limpar formulário',()=>{
+  if(savingFull||exampleRecord)return;
   try{if(!activeExample)localStorage.removeItem(key);}catch{saved.textContent='Não foi possível excluir o rascunho.';return;}
   for(const s of [...basic,tipoAuditoria,auditor,initials,birth,visit,occurrence,description])s.value='';exampleRecord=null;
   for(const g of groups){for(const x of g.binary)x.s.value='';g.body.hidden=true;}
   for(const x of all)x.s.value='';
-  wipe.replaceChildren();refresh();saved.textContent='Rascunho excluído.';
+  wipe.replaceChildren();refresh();saved.textContent='Formulário limpo. Os rascunhos gravados na caixa privada foram mantidos.';
  });
  button(wipe,'Cancelar',()=>wipe.replaceChildren());
 });
