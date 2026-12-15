@@ -86,13 +86,17 @@ const attachments=panel('Anexos','Anexe documentos diretamente no Interact no mo
 const bar=node('div',null,'rm-controls');const save=btn('Salvar rascunho');save.type='submit';const fresh=btn('Novo rascunho');
 const status=node('p',null,'rm-status');status.setAttribute('role','status');bar.append(save,fresh);const saveHint=node('p','Marque só as exceções: itens de avaliação em branco serão salvos como Conforme. Salvar mantém o preenchimento na tela. Use Novo rascunho para limpar.','sub');fields.append(general,classif,attachments,saveHint,bar);form.append(fields,status);
 const saved=panel('Rascunhos pendentes','Cada salvamento guarda uma cópia separada. Depois que o Interact confirmar, o rascunho passa para Notificações enviadas.');
-const draftList=node('div'); const retry=btn('Atualizar lista');saved.append(draftList,retry);
+const draftList=node('div'); const retry=btn('Atualizar lista');const archive=btn('Arquivar selecionados');archive.disabled=true;const archiveLogin=btn('Conectar arquivamento com Google');archiveLogin.disabled=true;const archiveState=node('p','Conecte o arquivamento para distinguir pendentes de arquivados.','sub');archiveState.setAttribute('role','status');saved.append(draftList,retry,archiveLogin,archive,archiveState);
+const archived=panel('Arquivados','As respostas são preservadas e não aparecem entre os pendentes.'), archiveList=node('div');archived.append(archiveList);
 const sent=panel('Notificações enviadas','Somente registros com número oficial confirmado no Interact.');
 const sentList=node('div');sent.append(sentList);
 const dialogs=node('div'), review=node('dialog'), body=node('div'), reviewTitle=node('h2','Revisar rascunho');reviewTitle.id='riscos-review-title';review.setAttribute('aria-labelledby',reviewTitle.id);
 const confirm=btn('Confirmar e salvar'), back=btn('Voltar e corrigir');review.append(reviewTitle,body,confirm,back);dialogs.append(review);
-host.replaceChildren(intro,form,saved,sent,dialogs);
-let initial={}, access=null, generation=0, busy=false, revision=0, draftRows={}, sentRows={}, pending=null, retryRecord=null;
+host.replaceChildren(intro,form,saved,sent,archived,dialogs);
+let initial={}, access=null, generation=0, busy=false, revision=0, draftRows={}, sentRows={}, pending=null, retryRecord=null, archiveRows={}, archiveReady=false, archiveBusy=false, archiveAccess=null;
+const selected=new Set();
+const isArchived=id=>Number.isFinite(archiveRows[id]?.arquivadoEm);
+const syncArchive=()=>{archive.disabled=!queueReady||!archiveReady||archiveBusy||selected.size===0;};
 const idOK=id=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 const dateOK=v=>/^\d{4}-\d{2}-\d{2}$/.test(v);
 const numOK=v=>/^[A-Za-z0-9][A-Za-z0-9 _/-]{0,69}$/.test(v);
@@ -125,11 +129,11 @@ function mark(m){status.textContent=m;}
 function safeReceipt(x){return x&&typeof x.numero==='string'&&numOK(x.numero)&&typeof x.data==='string'&&dateOK(x.data);}
 let queueReady=false;
 function renderLists(){
- draftList.replaceChildren();sentList.replaceChildren();
+ draftList.replaceChildren();sentList.replaceChildren();archiveList.replaceChildren();syncArchive();
  if(!access){draftList.append(node('p','Conecte-se para consultar seus rascunhos.'));sentList.append(node('p','Conecte-se para consultar o histórico.'));return;}
  if(!queueReady){draftList.append(node('p','Aguardando confirmação da fila privada.'));return;}
  const rows=Object.entries(draftRows).filter(([id,r])=>idOK(id)&&decode(r)).sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
- if(!rows.some(([id])=>!safeReceipt(sentRows[id])))draftList.append(node('p','Nenhum rascunho pendente.'));
+ if(!rows.some(([id])=>!safeReceipt(sentRows[id])&&!isArchived(id)))draftList.append(node('p','Nenhum rascunho pendente.'));
  for(const [id,r] of rows){
   const f=decode(r), item=node('div',null,'rm-row');
   item.append(node('strong',nowLabel(r.salvoEm)+(f.setor?' · '+f.setor:'')),node('small','Rascunho '+id.slice(0,8)));
@@ -143,8 +147,10 @@ function renderLists(){
   };
   item.append(open);const receipt=sentRows[id];
   if(safeReceipt(receipt)){item.append(node('span','Enviado · '+receipt.numero+' · '+fmt(receipt.data),'tag'));sentList.append(item);}
-  else{item.append(node('span','Pendente','tag'));draftList.append(item);}
+  else if(isArchived(id)){item.append(node('span','Arquivado','tag'));archiveList.append(item);}
+  else{const pick=node('input');pick.type='checkbox';pick.setAttribute('aria-label','Selecionar rascunho '+id.slice(0,8));pick.checked=selected.has(id);pick.disabled=!archiveReady||archiveBusy;pick.onchange=()=>{if(pick.checked)selected.add(id);else selected.delete(id);syncArchive();};item.prepend(pick);item.append(node('span',archiveReady?'Pendente':'Arquivamento não conferido','tag'));draftList.append(item);}
  }
+ if(!archiveList.children.length)archiveList.append(node('p',archiveReady?'Nenhum rascunho arquivado.':'Arquivamento indisponível nesta sessão.'));
  const receipts=Object.entries(sentRows).filter(([id,x])=>idOK(id)&&safeReceipt(x)).sort((a,b)=>b[1].data.localeCompare(a[1].data));
  if(!receipts.length)sentList.append(node('p','Nenhuma notificação confirmada.'));
  for(const [id,x] of receipts.filter(([id])=>!rows.some(([key])=>key===id))){const row=node('div',null,'rm-row');row.append(node('strong',x.numero),node('span',fmt(x.data)),node('small','Rascunho '+id.slice(0,8)));sentList.append(row);}
@@ -153,12 +159,23 @@ async function refresh(){
  const a=access;if(!a)return;const gen=generation;
  retry.disabled=true;
  try{
-  const [d,s]=await Promise.all([a('rascunhos'),a('enviadas')]);
-  if(gen!==generation)return;draftRows=safeObject(d);sentRows=safeObject(s);queueReady=true;renderLists();
+  const [d,s,z]=await Promise.all([a('rascunhos'),a('enviadas'),archiveAccess?archiveAccess().then(value=>({value}),()=>null):Promise.resolve(null)]);
+  if(gen!==generation)return;draftRows=safeObject(d);sentRows=safeObject(s);archiveReady=!!z;if(z){archiveRows=safeObject(z.value);}else if(archiveAccess){archiveAccess=null;archiveLogin.disabled=!archiveSdk;archiveState.textContent='A conexão do arquivamento expirou. Reconecte para confirmar quais rascunhos estão pendentes.';}for(const id of selected)if(!draftRows[id]||isArchived(id)||safeReceipt(sentRows[id]))selected.delete(id);queueReady=true;renderLists();
  }catch{if(gen===generation)mark('Não foi possível consultar os rascunhos e notificações. Tente atualizar a lista.');}
  finally{if(gen===generation)retry.disabled=false;}
 }
 retry.onclick=refresh;
+archive.onclick=async()=>{
+ if(!access||!archiveAccess||archive.disabled)return;
+ const a=archiveAccess, gen=generation, ids=[...selected].filter(id=>draftRows[id]&&!isArchived(id)&&!safeReceipt(sentRows[id]));if(!ids.length)return;
+ archiveBusy=true;renderLists();
+ await Promise.allSettled(ids.map(id=>a(id,{arquivadoEm:Date.now()})));
+ if(gen!==generation)return;
+ await refresh();if(gen!==generation)return;
+ archiveBusy=false;renderLists();
+ const n=ids.filter(id=>isArchived(id)&&!safeReceipt(sentRows[id])).length;
+ archiveState.textContent=archiveReady?n+' de '+ids.length+' rascunho(s) arquivado(s). As respostas foram preservadas.':'Não consegui confirmar o arquivamento. Reconecte e atualize a lista antes de tentar de novo.';
+};
 form.addEventListener('input',()=>revision++);
 fresh.onclick=()=>{
  if(revision&&!window.confirm('Descartar os campos não salvos e abrir um novo rascunho?'))return;
@@ -200,8 +217,33 @@ confirm.onclick=async()=>{
  finally{if(gen===generation){busy=false;fields.disabled=false;}}
 };
 reset();fields.disabled=true;retry.disabled=true;renderLists();
+let archiveSdk=null, archiveAuth=null, archiveDb=null;
+const archiveBase='https://www.gstatic.com/firebasejs/13.5.1/';
+void Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(x=>import(archiveBase+x))).then(([app,auth,db])=>{
+ const x=app.initializeApp({apiKey:'AIzaSyDYjcbvT5mhxg25KrPFb_rZS_mtX0Cbn5w',authDomain:'painel-de-indicadores-demo.firebaseapp.com',databaseURL:'https://painel-de-indicadores-demo-default-rtdb.firebaseio.com',projectId:'painel-de-indicadores-demo'},'mensal-arquivamento');
+ archiveAuth=auth.initializeAuth(x,{persistence:auth.inMemoryPersistence,popupRedirectResolver:auth.browserPopupRedirectResolver});archiveDb=db.getDatabase(x);archiveSdk={...auth,...db};archiveLogin.disabled=!access;
+}).catch(()=>{archiveState.textContent='Não foi possível carregar a conexão de arquivamento.';});
+archiveLogin.onclick=async()=>{
+ if(!access||!archiveSdk||archiveLogin.disabled)return;
+ const gen=generation;archiveLogin.disabled=true;
+ try{
+  const provider=new archiveSdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+  const {user}=await archiveSdk.signInWithPopup(archiveAuth,provider);
+  if(gen!==generation||!access){await archiveSdk.signOut(archiveAuth);return;}
+  const fn=async(id,value)=>{
+   if(gen!==generation||archiveAuth.currentUser!==user||!access)throw Error('Sessão encerrada');
+   if(id!==undefined&&!idOK(id))throw Error('Rascunho inválido');
+   const ref=archiveSdk.ref(archiveDb,'riscosMensalV1/arquivados'+(id?'/'+id:''));
+   if(value!==undefined){if(!id||Object.keys(value).length!==1||!Number.isFinite(value.arquivadoEm))throw Error('Marcador inválido');await archiveSdk.set(ref,value);}
+   const result=await archiveSdk.get(ref);if(gen!==generation||archiveAuth.currentUser!==user)throw Error('Sessão encerrada');return result.val();
+  };
+  await fn();if(gen!==generation||!access)return;archiveAccess=fn;await refresh();if(gen!==generation)return;
+  if(!archiveReady)throw Error('Fila indisponível');archiveState.textContent='Arquivamento conectado. Selecione os rascunhos pendentes.';
+ }catch{if(gen===generation){archiveAccess=null;archiveReady=false;renderLists();archiveState.textContent='Não consegui conectar o arquivamento. Use a conta Google autorizada.';if(archiveAuth?.currentUser)await archiveSdk.signOut(archiveAuth).catch(()=>{});}}
+ finally{if(gen===generation)archiveLogin.disabled=!!archiveAccess||!access;}
+};
 window.portalRiscosMensal=Object.freeze({
- connect(fn,defaults){if(typeof fn!=='function')return;access=fn;generation++;busy=false;queueReady=false;draftRows={};sentRows={};initial=safeObject(defaults);reset();fields.disabled=false;renderLists();void refresh();},
- disconnect(){queueReady=false;access=null;initial={};generation++;busy=false;revision=0;retryRecord=null;draftRows={};sentRows={};closeReview();reset();fields.disabled=true;retry.disabled=true;renderLists();mark('');}
+ connect(fn,defaults){if(typeof fn!=='function')return;access=fn;generation++;busy=false;queueReady=false;draftRows={};sentRows={};archiveRows={};archiveReady=false;archiveBusy=false;selected.clear();archiveAccess=null;archiveLogin.disabled=!archiveSdk;archiveState.textContent='Conecte o arquivamento para distinguir pendentes de arquivados.';initial=safeObject(defaults);reset();fields.disabled=false;renderLists();void refresh();},
+ disconnect(){queueReady=false;access=null;initial={};generation++;busy=false;revision=0;retryRecord=null;draftRows={};sentRows={};archiveRows={};archiveReady=false;archiveBusy=false;selected.clear();archiveAccess=null;archiveLogin.disabled=true;if(archiveAuth?.currentUser&&archiveSdk)void archiveSdk.signOut(archiveAuth).catch(()=>{});closeReview();reset();fields.disabled=true;retry.disabled=true;renderLists();mark('');}
 });
 })();
