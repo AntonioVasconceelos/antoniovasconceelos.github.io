@@ -276,6 +276,37 @@
    <p class="g1-kicker">Hospital Family · Segurança do paciente</p>
    <h1 id="analiseLondresTitulo">Análise de Protocolo de Londres</h1>
  </header>
+ <section class="panel g1-start" aria-labelledby="londresPilotoTitulo">
+ <h2 id="londresPilotoTitulo">Piloto de análise</h2>
+ <p id="londresPilotoAjuda" class="sub">Analisa os três PDFs fictícios do piloto. Não recebe anexos nem prontuários. Use o código de acesso do piloto, não a chave Gemini.</p>
+ <label for="londresCodigoPiloto">Código de acesso do piloto</label>
+ <input id="londresCodigoPiloto" type="password" minlength="32" maxlength="160" autocomplete="off" aria-describedby="londresPilotoAjuda">
+ <button id="londresExecutarPiloto" type="button" class="primary">Analisar PDFs fictícios</button>
+ <p id="londresEstadoPiloto" role="status" aria-live="polite"></p><ul id="londresResultadosPiloto"></ul>
+ </section>
+ <script>
+ (() => {
+ const input=document.getElementById('londresCodigoPiloto'), button=document.getElementById('londresExecutarPiloto'), status=document.getElementById('londresEstadoPiloto'), rows=document.getElementById('londresResultadosPiloto');
+ const expected=['atraso não confirmado','dentro do prazo','atraso confirmado'];
+ button.addEventListener('click',async()=>{
+  const code=input.value.trim();rows.replaceChildren();
+  if(code.length<32||!/^[A-Za-z0-9]+$/.test(code)){status.textContent='Digite o código do piloto (pelo menos 32 letras ou números).';input.focus();return;}
+  input.value='';button.disabled=true;status.textContent='Analisando os três PDFs fictícios…';
+  try{
+   const response=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/analisar',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(48000),headers:{Authorization:'Bearer '+code}});
+   if(response.status===401){status.textContent='Código do piloto inválido.';return;}
+   if(response.status===429){status.textContent='Aguarde um minuto antes de rodar novamente.';return;}
+   if(!response.ok)throw Error();
+   const data=await response.json();
+   if(data?.modo!=='ficticio'||!Array.isArray(data.cases)||data.cases.length!==3||data.cases.some((row,i)=>row.status!==expected[i]||typeof row.caso!=='string'||row.intervaloRegistro!==80||row.intervaloComunicacao!==[null,20,45][i]))throw Error();
+   rows.replaceChildren(...data.cases.map(row=>{const li=document.createElement('li');li.textContent=row.caso+': '+row.status+(row.intervaloComunicacao===null?' (comunicação não informada)':' ('+row.intervaloComunicacao+' min)');return li;}));
+   status.textContent='Três PDFs fictícios analisados e validados.';
+  }catch{status.textContent='O piloto não concluiu a análise. Nenhum resultado parcial foi exibido.';}
+  finally{button.disabled=false;}
+ });
+ window.addEventListener('hashchange',()=>{input.value='';});
+ })();
+ </script>
  <section class="panel g1-start" aria-labelledby="londresPromptTitulo">
    <h2 id="londresPromptTitulo">Prompt de análise</h2>
    <p class="sub">Diretrizes para aplicar ao PDF. Use o texto abaixo junto ao arquivo em um ambiente autorizado.</p>
