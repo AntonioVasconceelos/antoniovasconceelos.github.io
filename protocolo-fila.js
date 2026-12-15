@@ -4,7 +4,7 @@ const mk=(tag,txt)=>{let el=document.createElement(tag);if(txt)el.textContent=tx
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 const receipt=x=>typeof x?.numero==='string'&&x.numero.trim()!==''&&/^\d{4}-\d{2}-\d{2}$/.test(x.data||'');
 const format=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
-const views={};let access=null,sequence=0,drafts={},sent={},ready=false,writing=false;
+const views={};let access=null,sequence=0,drafts={},sent={},archives={},ready=false,writing=false;
 for(const protocol of ids){
  const form=document.querySelector('#pn-'+protocol+'-form form');if(!form)continue;
  const controls=[...form.querySelectorAll('[name]')];const buttons=mk('div');buttons.className='protocolos-menu';
@@ -12,20 +12,22 @@ for(const protocol of ids){
  const clear=[...form.querySelectorAll('button')].find(b=>b.textContent==='Limpar prévia');if(clear){clear.textContent='Limpar formulário';buttons.append(save,clear);}else buttons.append(save);
  form.append(buttons);
  const status=mk('p');status.setAttribute('role','status');
- const box=mk('div');box.className='panel';const pending=mk('ul'),done=mk('ul'),refresh=mk('button','Atualizar fila');refresh.type='button';refresh.className='quiet-action';
+ const box=mk('div');box.className='panel';const pending=mk('ul'),done=mk('ul'),archived=mk('ul'),archive=mk('button','Arquivar selecionados'),refresh=mk('button','Atualizar fila');refresh.type='button';refresh.className='quiet-action';
  const label=(heading,list)=>{let part=mk('section');part.append(mk('h3',heading),list);return part;};
- box.append(mk('h2','Fila de notificações'),status,refresh,label('Pendentes',pending),label('Enviados',done));
- form.after(box);views[protocol]={form,controls,save,refresh,pending,done,status,retry:null};
- refresh.onclick=()=>void refreshAll();save.onclick=()=>void saveDraft(protocol);
+ archive.type='button';archive.className='quiet-action';archive.disabled=true;
+ const archiveSection=mk('details');archiveSection.append(mk('summary','Arquivados'),archived);
+ box.append(mk('h2','Fila de notificações'),status,refresh,archive,label('Pendentes',pending),label('Enviados',done),archiveSection);
+ form.after(box);views[protocol]={form,controls,save,refresh,pending,done,archived,archive,status,selected:new Set(),retry:null};
+ archive.onclick=()=>void archiveSelected(protocol);refresh.onclick=()=>void refreshAll();save.onclick=()=>void saveDraft(protocol);
 }
 function render(message){
  for(const [protocol,v] of Object.entries(views)){
-  v.pending.replaceChildren();v.done.replaceChildren();v.save.disabled=!ready||writing;v.refresh.disabled=!access||writing;
+  v.pending.replaceChildren();v.done.replaceChildren();v.archived.replaceChildren();v.archive.disabled=!ready||writing||!v.selected.size;v.save.disabled=!ready||writing;v.refresh.disabled=!access||writing;
   if(message!==undefined)v.status.textContent=message;
-  if(!ready){v.pending.append(mk('li','Fila privada indisponível.'));v.done.append(mk('li','Histórico indisponível.'));continue;}
+  if(!ready){v.pending.append(mk('li','Fila privada indisponível.'));v.done.append(mk('li','Histórico indisponível.'));v.archived.append(mk('li','Histórico indisponível.'));continue;}
   const rows=Object.entries(drafts).filter(([key,r])=>key.startsWith(protocol+'-')&&r?.versao===1&&Number.isFinite(r.salvoEm)&&typeof r.campos==='string').sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
   for(const [key,row] of rows){
-   const confirmed=receipt(sent[key]);const item=mk('li',format.format(row.salvoEm)+' · '+key.split('-')[1]+(confirmed?' · '+sent[key].numero+' · '+sent[key].data.split('-').reverse().join('/'):''));
+   const confirmed=receipt(sent[key]);const isArchived=!confirmed&&Number.isFinite(archives[key]?.arquivadoEm);const item=mk('li',format.format(row.salvoEm)+' · '+key.split('-')[1]+(confirmed?' · '+sent[key].numero+' · '+sent[key].data.split('-').reverse().join('/'):''));
    const view=mk('button',confirmed?'Ver rascunho':'Abrir cópia');view.type='button';view.className='quiet-action';view.onclick=()=>{
     if(writing||!ready)return;
     if(v.controls.some(c=>!c.disabled&&c.value)&&!window.confirm('Substituir os campos que estão na tela por uma cópia do rascunho?'))return;
@@ -33,16 +35,27 @@ function render(message){
      const fields=obj(JSON.parse(row.campos));v.form.reset();for(const n of v.controls)if(typeof fields[n.name]==='string')n.value=fields[n.name];
      v.form.dispatchEvent(new Event('change',{bubbles:true}));v.status.textContent='Cópia aberta. Salvar cria um novo rascunho.';
     }catch{v.status.textContent='Não consegui abrir esse rascunho.';}
-   };item.append(document.createTextNode(' '),view);(confirmed?v.done:v.pending).append(item);
+   };if(!confirmed&&!isArchived){const check=mk('input');check.type='checkbox';check.setAttribute('aria-label','Selecionar rascunho '+key.split('-')[1]);check.disabled=writing;check.checked=v.selected.has(key);check.onchange=()=>{if(check.checked)v.selected.add(key);else v.selected.delete(key);v.archive.disabled=writing||!v.selected.size;};item.prepend(check,document.createTextNode(' '));}item.append(document.createTextNode(' '),view);(confirmed?v.done:isArchived?v.archived:v.pending).append(item);
   }
   if(!v.pending.children.length)v.pending.append(mk('li','Nenhum rascunho pendente.'));
   if(!v.done.children.length)v.done.append(mk('li','Nenhum envio confirmado.'));
+  if(!v.archived.children.length)v.archived.append(mk('li','Nenhum rascunho arquivado.'));
  }
 }
 async function refreshAll(){
  if(!access||writing)return;const gen=++sequence,a=access;ready=false;render('Verificando acesso à fila privada…');
- try{const [d,s]=await Promise.all([a('rascunhos'),a('enviadas')]);if(gen!==sequence)return;drafts=obj(d);sent=obj(s);ready=true;render('');}
+ try{const [d,s,z]=await Promise.all([a('rascunhos'),a('enviadas'),a('arquivados')]);if(gen!==sequence)return;drafts=obj(d);sent=obj(s);archives=obj(z);for(const v of Object.values(views))for(const key of v.selected)if(!drafts[key]||receipt(sent[key])||archives[key])v.selected.delete(key);ready=true;render('');}
  catch{if(gen===sequence)render('Não foi possível abrir a fila privada. Nenhum dado foi gravado.');}
+}
+async function archiveSelected(protocol){
+ const v=views[protocol],a=access;if(!a||!ready||writing)return;
+ const keys=[...v.selected].filter(k=>k.startsWith(protocol+'-')&&drafts[k]&&!receipt(sent[k])&&!archives[k]);
+ if(!keys.length)return;
+ const gen=sequence;writing=true;render();v.status.textContent='Arquivando…';
+ const results=await Promise.allSettled(keys.map(async key=>{const value={arquivadoEm:Date.now()};const got=await a('arquivados',key,value);if(got?.arquivadoEm!==value.arquivadoEm)throw Error('Sem confirmação');return [key,got];}));
+ if(gen!==sequence)return;
+ let count=0;for(const result of results)if(result.status==='fulfilled'){const [key,data]=result.value;archives[key]=data;v.selected.delete(key);count++;}
+ writing=false;render();v.status.textContent=count+' de '+keys.length+' rascunho(s) arquivado(s).'+(count===keys.length?'':' Atualize a fila antes de tentar novamente.');
 }
 async function saveDraft(protocol){
  const v=views[protocol],a=access;if(!a||!ready||writing)return;
@@ -56,6 +69,6 @@ async function saveDraft(protocol){
  catch{if(gen===sequence)v.status.textContent='Não consegui confirmar o salvamento. O preenchimento continua na tela.';}
  finally{if(gen===sequence){writing=false;render();}}
 }
-window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function')return;access=fn;void refreshAll();},disconnect(){sequence++;access=null;ready=false;writing=false;drafts={};sent={};for(const v of Object.values(views)){v.retry=null;v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}render('Entre no painel para acessar a fila privada.');}});
+window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function')return;access=fn;void refreshAll();},disconnect(){sequence++;access=null;ready=false;writing=false;drafts={};sent={};archives={};for(const v of Object.values(views)){v.retry=null;v.selected.clear();v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}render('Entre no painel para acessar a fila privada.');}});
 render('Entre no painel para acessar a fila privada.');
 })();
