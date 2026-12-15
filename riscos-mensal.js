@@ -37,6 +37,7 @@ const node=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.te
 const btn=(txt,cls='notifications-annual')=>{const e=node('button',txt,cls);e.type='button';return e;};
 const panel=(title,desc)=>{const e=node('section',null,'panel');e.append(node('h2',title));if(desc)e.append(node('p',desc,'sub'));return e;};
 const controls=new Map(), tabs=[];
+const fixedHeader=Object.freeze({autor:'ANTONIO JOSÉ DE VASCONCELOS NETO',departamento:'HF - ADMINISTRACA / NDI / FAMILY HOSPITAL'});
 function field(container,key,label,{type='text',required=false,values,max,readOnly=false,row=3}={}){
  const lab=node('label',label+(required?' *':''),'selo-field');
  const el=node(values?'select':type==='area'?'textarea':'input');
@@ -50,8 +51,8 @@ const intro=panel('Mensal de Risco Assistencial','Salve sem enviar ao Interact. 
 const official=node('a','Abrir formulário original no Interact');official.href=source;official.target='_blank';official.rel='noreferrer noopener';intro.append(official);
 const form=node('form',null,'rm-form'), fields=node('fieldset'), general=panel('Informações Gerais');
 form.noValidate=true;
-field(general,'autor','Autor:',{required:true,max:200});
-field(general,'departamento','Departamento/Setor:',{max:240});
+field(general,'autor','Autor:',{required:true,max:200,readOnly:true});
+field(general,'departamento','Departamento/Setor:',{max:240,readOnly:true});
 field(general,'dataOcorrencia','Data da ocorrência',{type:'date',required:true,readOnly:true});
 field(general,'ocorrencia','Ocorrência:',{required:true,max:1000});
 field(general,'aceitarAte','Aceitar até:',{type:'date'});
@@ -98,12 +99,13 @@ const numOK=v=>/^[A-Za-z0-9][A-Za-z0-9 _/-]{0,69}$/.test(v);
 function today(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());}
 function fmt(value){return dateOK(value)?value.split('-').reverse().join('/'):'';}
 function nowLabel(value){try{return new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}).format(value);}catch{return '';}}
-function propose(){return Object.fromEntries([...controls].map(([k,{el}])=>[k,el.value]));}
+function propose(){return Object.fromEntries([...controls].map(([k,{el}])=>[k,fixedHeader[k]??el.value]));}
 function reset(){
  form.reset();
  controls.get('dataOcorrencia').el.value=today();
  controls.get('hospital').el.value='HOSPITAL FAMILY';
- for(const k of ['autor','departamento','auditor'])if(typeof initial[k]==='string')controls.get(k).el.value=initial[k];
+ for(const [k,v] of Object.entries(fixedHeader)) controls.get(k).el.value=v;
+ if(typeof initial.auditor==='string')controls.get('auditor').el.value=initial.auditor;
  select('padrao',false);
 }
 function safeObject(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}
@@ -135,7 +137,7 @@ function renderLists(){
   open.onclick=()=>{
    if(!access||busy)return;
    if(revision&&!window.confirm('Abrir esta cópia e descartar os campos não salvos do formulário atual?'))return;
-   reset();for(const [k,v] of Object.entries(f))controls.get(k).el.value=v;
+   reset();for(const [k,v] of Object.entries(f))controls.get(k).el.value=fixedHeader[k]??v;
    revision=0;mark('Cópia do rascunho '+id.slice(0,8)+'. Salvar criará outro rascunho.');
    general.scrollIntoView({block:'start'});controls.get('ocorrencia').el.focus({preventScroll:true});
   };
