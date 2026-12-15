@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste isolado da fila de Protocolos</title><style>body{font:16px system-ui;color:#17324b;background:#f1f6fb;margin:auto;max-width:780px;padding:24px}main{background:white;padding:24px;border-radius:14px}button{margin:4px;padding:9px 12px;font:inherit}section{border-top:1px solid #d0deea}li{margin:8px 0}</style></head><body><main><h1>Teste isolado da fila de Protocolos</h1><p>Somente exemplos A e B de Dor Torácica IAM. Não recebe dados de pacientes, não envia ao Interact e não altera o painel em uso.</p><button type="button" id="login">Entrar com Google</button><button type="button" id="logout" disabled>Sair</button><p role="status" id="status">Entre com a conta autorizada para testar.</p><button type="button" id="a" disabled>Salvar exemplo A</button><button type="button" id="b" disabled>Salvar exemplo B</button><button type="button" id="reload" disabled>Reabrir fila</button><section><h2>Pendentes</h2><ul id="pending"></ul></section><section><h2>Arquivados</h2><ul id="archived"></ul></section><section><h2>Enviados</h2><ul id="sent"></ul></section></main><script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {initializeAuth,inMemoryPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {getDatabase,ref,get,set} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js';
+const app=initializeApp({"apiKey":"AIzaSyDYjcbvT5mhxg25KrPFb_rZS_mtX0Cbn5w","databaseURL":"https://painel-de-indicadores-demo-default-rtdb.firebaseio.com","projectId":"painel-de-indicadores-demo","authDomain":"painel-de-indicadores-demo.firebaseapp.com"},'protocolos-laboratorio');
+const auth=initializeAuth(app,{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver});
+const db=getDatabase(app);
+const $=id=>document.getElementById(id);
+const root='protocolosFilaLaboratorioV1/';
+const clean=id=>/^dor-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+let ready=false,busy=false;const buttons=['a','b','reload','logout'].map($);
+function toggle(){for(const b of buttons)b.disabled=!ready||busy;$('login').disabled=ready||busy;}
+async function load(){
+ const [d,a,e]=await Promise.all(['rascunhos','arquivados','enviadas'].map(c=>get(ref(db,root+c))));
+ const arch=a.val()||{},sent=e.val()||{};
+ ['pending','archived','sent'].forEach(id=>$(id).replaceChildren());
+ for(const [id,row] of Object.entries(d.val()||{})){
+  if(!clean(id))continue;let parsed;try{parsed=JSON.parse(row.campos)}catch{continue}
+  if(!['A','B'].includes(parsed.teste)||parsed.protocolo!=='dor')continue;
+  const li=document.createElement('li');li.textContent='Exemplo '+parsed.teste+' · '+id.split('-')[1]+' ';
+  const target=sent[id]?'sent':arch[id]?'archived':'pending';
+  if(target==='pending'){const b=document.createElement('button');b.type='button';b.textContent='Arquivar exemplo '+parsed.teste;
+   b.onclick=()=>act(async()=>{const v={arquivadoEm:Date.now()};const p=ref(db,root+'arquivados/'+id);await set(p,v);if((await get(p)).val()?.arquivadoEm!==v.arquivadoEm)throw Error('confirmação ausente');await load();return 'Exemplo '+parsed.teste+' arquivado. O rascunho foi preservado.'});li.append(b)}
+  $(target).append(li);
+ }
+ for(const id of ['pending','archived','sent'])if(!$(id).children.length){const n=document.createElement('li');n.textContent='Nenhum registro';$(id).append(n)}
+}
+async function act(fn){if(busy)return;busy=true;toggle();try{$('status').textContent=await fn()||'Fila atualizada.'}catch(e){$('status').textContent='Não consegui concluir a operação'+(e?.code?' ('+e.code+')':'')+'.'}finally{busy=false;toggle()}}
+$('login').onclick=()=>act(async()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await signInWithPopup(auth,p);try{await load();ready=true;return 'Fila de teste conectada.'}catch(e){await signOut(auth);throw e}});
+$('logout').onclick=()=>act(async()=>{await signOut(auth);ready=false;['pending','archived','sent'].forEach(id=>$(id).replaceChildren());return 'Sessão encerrada.'});
+$('reload').onclick=()=>act(load);
+async function save(teste){return act(async()=>{const key='dor-'+crypto.randomUUID();const p=ref(db,root+'rascunhos/'+key);const payload={versao:1,salvoEm:Date.now(),campos:JSON.stringify({protocolo:'dor',teste})};await set(p,payload);const b=(await get(p)).val();if(b?.campos!==payload.campos||b?.salvoEm!==payload.salvoEm)throw Error('confirmação ausente');await load();return 'Exemplo '+teste+' salvo e conferido.'});}
+$('a').onclick=()=>save('A');$('b').onclick=()=>save('B');toggle();
+</script></body></html>
