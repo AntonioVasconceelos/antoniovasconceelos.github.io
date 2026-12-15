@@ -84,7 +84,7 @@ for(const [key,title,questions] of groups){
 const attachments=panel('Anexos','Anexe documentos diretamente no Interact no momento do lançamento. O rascunho privado não recebe arquivos.');
 const bar=node('div',null,'rm-controls');const save=btn('Salvar rascunho');save.type='submit';const fresh=btn('Novo rascunho');
 const status=node('p',null,'rm-status');status.setAttribute('role','status');bar.append(save,fresh);fields.append(general,classif,attachments,bar);form.append(fields,status);
-const saved=panel('Rascunhos salvos','Cada revisão salva uma cópia separada, sem apagar outros rascunhos.');
+const saved=panel('Rascunhos pendentes','Cada salvamento guarda uma cópia separada. Depois que o Interact confirmar, o rascunho passa para Notificações enviadas.');
 const draftList=node('div'); const retry=btn('Atualizar lista');saved.append(draftList,retry);
 const sent=panel('Notificações enviadas','Somente registros com número oficial confirmado no Interact.');
 const sentList=node('div');sent.append(sentList);
@@ -121,11 +121,13 @@ function decode(row){
 }
 function mark(m){status.textContent=m;}
 function safeReceipt(x){return x&&typeof x.numero==='string'&&numOK(x.numero)&&typeof x.data==='string'&&dateOK(x.data);}
+let queueReady=false;
 function renderLists(){
  draftList.replaceChildren();sentList.replaceChildren();
  if(!access){draftList.append(node('p','Conecte-se para consultar seus rascunhos.'));sentList.append(node('p','Conecte-se para consultar o histórico.'));return;}
+ if(!queueReady){draftList.append(node('p','Aguardando confirmação da fila privada.'));return;}
  const rows=Object.entries(draftRows).filter(([id,r])=>idOK(id)&&decode(r)).sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
- if(!rows.length)draftList.append(node('p','Nenhum rascunho disponível.'));
+ if(!rows.some(([id])=>!safeReceipt(sentRows[id])))draftList.append(node('p','Nenhum rascunho pendente.'));
  for(const [id,r] of rows){
   const f=decode(r), item=node('div',null,'rm-row');
   item.append(node('strong',nowLabel(r.salvoEm)+(f.setor?' · '+f.setor:'')),node('small','Rascunho '+id.slice(0,8)));
@@ -137,18 +139,20 @@ function renderLists(){
    revision=0;mark('Cópia do rascunho '+id.slice(0,8)+'. Salvar criará outro rascunho.');
    general.scrollIntoView({block:'start'});controls.get('ocorrencia').el.focus({preventScroll:true});
   };
-  item.append(open);if(safeReceipt(sentRows[id]))item.append(node('span','Enviado','tag'));draftList.append(item);
+  item.append(open);const receipt=sentRows[id];
+  if(safeReceipt(receipt)){item.append(node('span','Enviado · '+receipt.numero+' · '+fmt(receipt.data),'tag'));sentList.append(item);}
+  else{item.append(node('span','Pendente','tag'));draftList.append(item);}
  }
  const receipts=Object.entries(sentRows).filter(([id,x])=>idOK(id)&&safeReceipt(x)).sort((a,b)=>b[1].data.localeCompare(a[1].data));
  if(!receipts.length)sentList.append(node('p','Nenhuma notificação confirmada.'));
- for(const [id,x] of receipts){const row=node('div',null,'rm-row');row.append(node('strong',x.numero),node('span',fmt(x.data)),node('small','Rascunho '+id.slice(0,8)));sentList.append(row);}
+ for(const [id,x] of receipts.filter(([id])=>!rows.some(([key])=>key===id))){const row=node('div',null,'rm-row');row.append(node('strong',x.numero),node('span',fmt(x.data)),node('small','Rascunho '+id.slice(0,8)));sentList.append(row);}
 }
 async function refresh(){
  const a=access;if(!a)return;const gen=generation;
  retry.disabled=true;
  try{
   const [d,s]=await Promise.all([a('rascunhos'),a('enviadas')]);
-  if(gen!==generation)return;draftRows=safeObject(d);sentRows=safeObject(s);renderLists();
+  if(gen!==generation)return;draftRows=safeObject(d);sentRows=safeObject(s);queueReady=true;renderLists();
  }catch{if(gen===generation)mark('Não foi possível consultar os rascunhos e notificações. Tente atualizar a lista.');}
  finally{if(gen===generation)retry.disabled=false;}
 }
@@ -193,7 +197,7 @@ confirm.onclick=async()=>{
 };
 reset();fields.disabled=true;retry.disabled=true;renderLists();
 window.portalRiscosMensal=Object.freeze({
- connect(fn,defaults){if(typeof fn!=='function')return;access=fn;generation++;busy=false;initial=safeObject(defaults);reset();fields.disabled=false;renderLists();void refresh();},
- disconnect(){access=null;initial={};generation++;busy=false;revision=0;retryRecord=null;draftRows={};sentRows={};closeReview();reset();fields.disabled=true;retry.disabled=true;renderLists();mark('');}
+ connect(fn,defaults){if(typeof fn!=='function')return;access=fn;generation++;busy=false;queueReady=false;draftRows={};sentRows={};initial=safeObject(defaults);reset();fields.disabled=false;renderLists();void refresh();},
+ disconnect(){queueReady=false;access=null;initial={};generation++;busy=false;revision=0;retryRecord=null;draftRows={};sentRows={};closeReview();reset();fields.disabled=true;retry.disabled=true;renderLists();mark('');}
 });
 })();
