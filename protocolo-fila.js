@@ -76,5 +76,57 @@ async function saveDraft(protocol,example){
  finally{if(gen===sequence){writing=false;render();}}
 }
 window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function')return;access=fn;void refreshAll();},disconnect(){sequence++;access=null;ready=false;writing=false;drafts={};sent={};archives={};for(const v of Object.values(views)){v.retry=null;v.selected.clear();v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}render('Entre no painel para acessar a fila privada.');}});
-render('Entre no painel para acessar a fila privada.');
+
+if(lab){
+ for(const v of Object.values(views)){
+  const google=mk('button','Conectar fila de teste com Google');google.type='button';google.className='quiet-action';
+  const ctr=v.labButtons;
+  ctr.before(google);
+  google.onclick=()=>void loginProtocolLab();
+  v.google=google;
+ }
+ let sdk=null,auth=null,db=null,joining=false;
+ const setGoogleEnabled=enabled=>{for(const v of Object.values(views))v.google.disabled=!enabled;};
+ setGoogleEnabled(false);
+ const base='https://www.gstatic.com/firebasejs/13.5.1/';
+ void Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(x=>import(base+x))).then(([a,b,c])=>{
+   const app=a.initializeApp({"apiKey":"AIzaSyDYjcbvT5mhxg25KrPFb_rZS_mtX0Cbn5w","databaseURL":"https://painel-de-indicadores-demo-default-rtdb.firebaseio.com","projectId":"painel-de-indicadores-demo","authDomain":"painel-de-indicadores-demo.firebaseapp.com"},'protocolos-painel-laboratorio');
+   auth=b.initializeAuth(app,{persistence:b.inMemoryPersistence,popupRedirectResolver:b.browserPopupRedirectResolver});
+   db=c.getDatabase(app);sdk={...b,...c};setGoogleEnabled(true);
+ }).catch(()=>render('Não foi possível carregar o acesso Google da fila de teste. Recarregue a página.'));
+ const reset=window.portalFilaProtocolos.disconnect;
+ window.portalFilaProtocolos=Object.freeze({...window.portalFilaProtocolos,disconnect(){
+  reset();if(auth&&sdk)void sdk.signOut(auth).then(()=>setGoogleEnabled(true)).catch(()=>{});
+ }});
+ async function loginProtocolLab(){
+  if(!sdk||joining||access)return;joining=true;
+  for(const v of Object.values(views))v.google.disabled=true;
+  const gen=sequence;
+  try{
+   const provider=new sdk.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+   const {user}=await sdk.signInWithPopup(auth,provider);
+   if(gen!==sequence){await sdk.signOut(auth);return;}
+   const root='protocolosFilaLaboratorioV1/';
+   await Promise.all(['rascunhos','arquivados','enviadas'].map(c=>sdk.get(sdk.ref(db,root+c))));
+   if(gen!==sequence||auth.currentUser!==user)return;
+   window.portalFilaProtocolos.connect(async(collection,id,value)=>{
+     if(auth.currentUser!==user||!['rascunhos','arquivados','enviadas'].includes(collection))throw Error('Sem acesso à fila de teste');
+     if(id!==undefined&&!/^(dor|sepse|hpp|tev)-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))throw Error('Rascunho inválido');
+     if(value!==undefined&&(!id||collection==='enviadas'))throw Error('Gravação não permitida');
+     const node=sdk.ref(db,root+collection+(id?'/'+id:''));
+     if(value!==undefined)await sdk.set(node,value);
+     const result=await sdk.get(node);
+     if(auth.currentUser!==user)throw Error('Sessão encerrada');
+     return result.val();
+   });
+  }catch(e){
+   if(auth&&sdk)await sdk.signOut(auth).catch(()=>{});
+   if(gen===sequence)render('Não foi possível conectar a fila de teste: '+(String(e?.code||'').startsWith('auth/')?e.code:'confira se entrou com a conta autorizada.'));
+  }finally{
+   joining=false;
+   setGoogleEnabled(!access);
+  }
+ }
+}
+render(lab?'Conecte a fila de teste. Somente os exemplos A e B podem ser gravados.':'Entre no painel para acessar a fila privada.');
 })();
