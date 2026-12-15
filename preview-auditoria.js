@@ -124,50 +124,25 @@ const queueStatus=el('p','Entre no painel para consultar os rascunhos.');
 queueStatus.setAttribute('role','status');
 const queueList=el('ul');testQueue.append(queueStatus,queueList);
 const queueRefresh=button(testQueue,'Atualizar lista',()=>void refreshTestQueue());
-const archiveConnect=button(testQueue,'Conectar arquivamento com Google',()=>void openArchive());
 const archiveButton=button(testQueue,'Arquivar selecionados',()=>void doArchive());
 const archiveStatus=el('p');archiveStatus.setAttribute('role','status');testQueue.append(archiveStatus);
-let archiveSDK=null,archiveAuth=null,archiveDB=null,archiveUser=null,archiveReady=false,archiveBusy=false,archiveLoading=false,archiveGeneration=0,eligible=new Set();
+let archiveReady=false,archiveBusy=false,archiveGeneration=0,eligible=new Set();
 const archiveSelection=new Set();
 const archiveId=id=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 function archiveControls(){
- archiveConnect.disabled=!fullTestConnection||!archiveSDK||!!archiveUser||archiveLoading;
  archiveButton.disabled=!archiveReady||archiveBusy||!archiveSelection.size;
 }
 archiveControls();
-const archiveRoot='metasAuditoriasV1/arquivados';
-const archiveBase='https://www.gstatic.com/firebasejs/13.5.1/';
-void Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(x=>import(archiveBase+x))).then(([a,b,c])=>{
- const app=a.initializeApp({apiKey:'AIzaSyDYjcbvT5mhxg25KrPFb_rZS_mtX0Cbn5w',authDomain:'painel-de-indicadores-demo.firebaseapp.com',databaseURL:'https://painel-de-indicadores-demo-default-rtdb.firebaseio.com',projectId:'painel-de-indicadores-demo'},'metas-arquivamento');
- archiveAuth=b.initializeAuth(app,{persistence:b.inMemoryPersistence,popupRedirectResolver:b.browserPopupRedirectResolver});
- archiveDB=c.getDatabase(app);archiveSDK={...b,...c};archiveControls();
-}).catch(()=>{archiveStatus.textContent='Não foi possível carregar a conexão de arquivamento.';});
-async function openArchive(){
- if(archiveConnect.disabled)return;
- const gen=archiveGeneration;
- archiveLoading=true;archiveControls();
- try{
-  const provider=new archiveSDK.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
-  const {user}=await archiveSDK.signInWithPopup(archiveAuth,provider);
-  if(gen!==archiveGeneration||!fullTestConnection){await archiveSDK.signOut(archiveAuth);return;}
-  await archiveSDK.get(archiveSDK.ref(archiveDB,archiveRoot));
-  if(gen!==archiveGeneration||archiveAuth.currentUser!==user)return;
-  archiveUser=user;await refreshTestQueue();
-  if(gen===archiveGeneration&&archiveReady)archiveStatus.textContent='Arquivamento conectado. Selecione os rascunhos pendentes.';
- }catch{
-  if(gen===archiveGeneration){archiveUser=null;archiveReady=false;archiveStatus.textContent='Não consegui conectar o arquivamento. Use a conta Google autorizada.';if(archiveAuth?.currentUser)await archiveSDK.signOut(archiveAuth).catch(()=>{});}
- }finally{if(gen===archiveGeneration){archiveLoading=false;archiveControls();}}
-}
 async function refreshTestQueue(options={}){
- const f=fullTestConnection, n=++queueEpoch, user=archiveUser;
+ const f=fullTestConnection, n=++queueEpoch;
  queueList.replaceChildren();eligible.clear();archiveReady=false;archiveControls();
  if(!f){queueStatus.textContent='Entre no painel para consultar os rascunhos.';return null;}
  queueStatus.textContent='Consultando a caixa privada…';queueRefresh.disabled=true;
  try{
-  const [data,receipts,marked]=await Promise.all([f('rascunhos'),f('enviadas'),user&&archiveAuth.currentUser===user?archiveSDK.get(archiveSDK.ref(archiveDB,archiveRoot)).then(s=>({data:s.val()}),()=>null):null]);
+  const [data,receipts,marked]=await Promise.all([f('rascunhos'),f('enviadas'),f('arquivados').then(data=>({data}),()=>null)]);
   if(n!==queueEpoch||f!==fullTestConnection)return null;
   archiveReady=!!marked;
-  if(user&&!marked){archiveUser=null;archiveStatus.textContent='Reconecte o arquivamento para confirmar os pendentes.';}
+  if(!marked)archiveStatus.textContent='Não foi possível conferir o arquivamento. Atualize a lista.';
   const items=Object.entries(data||{}).filter(([id,x])=>archiveId(id)&&x?.versao===1&&Number.isFinite(x.salvoEm)).sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
   const validReceipt=([id])=>{const d=receipts?.[id];return typeof d?.numero==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,69}$/.test(d.numero)&&/^\d{4}-\d{2}-\d{2}$/.test(d.data||'');};
   const archived=([id])=>Number.isFinite(marked?.data?.[id]?.arquivadoEm)&&!receipts?.[id];
@@ -195,19 +170,18 @@ async function refreshTestQueue(options={}){
  finally{if(n===queueEpoch){queueRefresh.disabled=false;archiveControls();}}
 }
 async function doArchive(){
- if(archiveButton.disabled||archiveUser!==archiveAuth.currentUser)return;
- const gen=archiveGeneration,user=archiveUser,ids=[...archiveSelection].filter(id=>eligible.has(id));if(!ids.length)return;
+ if(archiveButton.disabled||!fullTestConnection)return;
+ const gen=archiveGeneration,f=fullTestConnection,ids=[...archiveSelection].filter(id=>eligible.has(id));if(!ids.length)return;
  archiveBusy=true;archiveControls();
  const value={arquivadoEm:Date.now()};
- await Promise.allSettled(ids.map(id=>archiveSDK.set(archiveSDK.ref(archiveDB,archiveRoot+'/'+id),value)));
- if(gen!==archiveGeneration||user!==archiveUser)return;
+ await Promise.allSettled(ids.map(id=>f('arquivados',id,value)));
+ if(gen!==archiveGeneration||f!==fullTestConnection)return;
  archiveBusy=false;const checked=await refreshTestQueue();
  if(gen!==archiveGeneration)return;
  archiveStatus.textContent=checked?ids.filter(id=>checked.has(id)).length+' de '+ids.length+' rascunho(s) arquivado(s). As respostas foram preservadas.':'Não foi possível confirmar o arquivamento. Atualize a lista.';
 }
 function disconnectArchive(){
- archiveGeneration++;archiveUser=null;archiveReady=false;archiveBusy=false;archiveLoading=false;eligible.clear();archiveSelection.clear();archiveStatus.textContent='';
- if(archiveAuth?.currentUser&&archiveSDK)void archiveSDK.signOut(archiveAuth).catch(()=>{});
+ archiveGeneration++;archiveReady=false;archiveBusy=false;eligible.clear();archiveSelection.clear();archiveStatus.textContent='';
  archiveControls();
 }
 function selectionCode(){
