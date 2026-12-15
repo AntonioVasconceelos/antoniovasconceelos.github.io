@@ -10,6 +10,7 @@ const PORTAL_SECTIONS = Object.freeze([
  {id:'idoso', href:'#idoso', title:'Selo Amigo do Idoso', description:'Formulários, detratores e melhorias'},
  {id:'comissoes', href:'#comissoes', title:'Comissões obrigatórias', description:'Atas por comissão e por mês'},
  {id:'protocolos', href:'#protocolos', title:'Protocolos clínicos', description:'Sepse, HPP, dor torácica e TEV'},
+ {id:'protocolosNotificacoes', href:'#protocolos-notificacoes', title:'Protocolos Clínicos Notificações', description:'Dor Torácica IAM, Sepse, HPP e TEV'},
  {id:'gestao1', href:'#gestao1', title:'Gestão O.N.E - Protocolo de Londres', description:'Acompanhamento de investigações'},
  {id:'termometro', href:'#termometro', title:'Termômetro de Segurança do Paciente', description:'Adesão à pesquisa 2026'}
 ]);
