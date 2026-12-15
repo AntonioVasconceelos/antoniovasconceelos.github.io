@@ -249,6 +249,14 @@
  <p id="protocolosStatus" class="empty" role="status">Carregando os protocolos clínicos…</p>
  <div id="protocolosResultados" hidden></div>
 </section>
+<section id="protocolosNotificacoes" aria-labelledby="protocolosNotificacoesTitulo" hidden>
+ <div class="thermo-heading"><div><h1 id="protocolosNotificacoesTitulo">Protocolos Clínicos Notificações</h1><p class="section-intro">Hospital Family · Notificações no Interact</p></div></div>
+ <div class="protocolos-menu" role="group" aria-label="Protocolos para notificação"><button type="button" aria-controls="pn-0" aria-pressed="true" data-pn="0">Dor Torácica IAM</button><button type="button" aria-controls="pn-1" aria-pressed="false" data-pn="1">Sepse</button><button type="button" aria-controls="pn-2" aria-pressed="false" data-pn="2">HPP</button><button type="button" aria-controls="pn-3" aria-pressed="false" data-pn="3">TEV</button></div>
+ <section class="panel protocolos-panel" id="pn-0" aria-labelledby="pn-title-0"><h2 id="pn-title-0">Dor Torácica IAM</h2><p class="empty">Formulário em preparação. Salvamento ainda indisponível.</p></section>
+ <section class="panel protocolos-panel" id="pn-1" aria-labelledby="pn-title-1" hidden><h2 id="pn-title-1">Sepse</h2><p class="empty">Formulário em preparação. Salvamento ainda indisponível.</p></section>
+ <section class="panel protocolos-panel" id="pn-2" aria-labelledby="pn-title-2" hidden><h2 id="pn-title-2">HPP</h2><p class="empty">Formulário em preparação. Salvamento ainda indisponível.</p></section>
+ <section class="panel protocolos-panel" id="pn-3" aria-labelledby="pn-title-3" hidden><h2 id="pn-title-3">TEV</h2><p class="empty">Formulário em preparação. Salvamento ainda indisponível.</p></section>
+</section>
 <section id="gestao1" aria-labelledby="gestao1Titulo" hidden>
  <header class="g1-header">
    <p class="g1-kicker">Hospital Family · Segurança do paciente</p>
@@ -285,7 +293,7 @@
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
 <script src="./recorte.js?v=22"></script>
-<script src="./portal.js?v=riscos1"></script>
+<script src="./portal.js?v=protocolos-notif1"></script>
 <script src="./gestao-casos.js?v=36"></script>
 <script src="./portal-ux.js?v=36"></script>
 <script src="./prioridades.js?v=farol1214"></script>
@@ -308,6 +316,18 @@ window.addEventListener('portal-origens',()=>{
 <script src="./tools-panel.js?v=53"></script>
 <script src="./protocolos-acoes.js?v=2"></script>
 <script src="./protocolos.js?v=3"></script>
+<script>
+document.getElementById('protocolosNotificacoes').addEventListener('click',function(event){
+ const button=event.target.closest('button[data-pn]');
+ if(!button || !this.contains(button))return;
+ for(const option of this.querySelectorAll('button[data-pn]')){
+  const active=option===button;
+  option.setAttribute('aria-pressed',String(active));
+  const pane=document.getElementById(option.getAttribute('aria-controls'));
+  if(pane)pane.hidden=!active;
+ }
+});
+</script>
 <script src="./notificacoes.js?v=recorte1"></script>
 <script src="./metas-planos.js?v=2"></script>
 <script src="./metas.js?v=18"></script>
