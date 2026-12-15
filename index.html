@@ -277,9 +277,57 @@
    <h1 id="analiseLondresTitulo">Análise de Protocolo de Londres</h1>
  </header>
  <section class="panel g1-start" aria-labelledby="analiseLondresResumo">
-   <h2 id="analiseLondresResumo">Análises</h2>
-   <p class="sub">Nenhuma análise cadastrada.</p>
+   <h2 id="analiseLondresResumo">Relatório para análise</h2>
+   <p id="londresPdfAjuda" class="sub">A seleção é local: o painel não envia nem salva o PDF e não inicia análise automática. Para análise pelo chat, use uma cópia desidentificada.</p>
+   <div class="tools">
+     <button class="primary" type="button" id="londresSelecionarPdf" aria-describedby="londresPdfAjuda">Anexar PDF</button>
+     <input type="file" id="londresArquivoPdf" accept=".pdf,application/pdf" hidden>
+     <button type="button" id="londresRemoverPdf" hidden>Remover PDF</button>
+   </div>
+   <p class="hint" id="londresPdfEstado" role="status">Nenhum PDF selecionado.</p>
  </section>
+ <section class="panel g1-start" aria-labelledby="londresPromptTitulo">
+   <h2 id="londresPromptTitulo">Prompt de análise</h2>
+   <p class="sub">Diretrizes para aplicar ao PDF. Use o texto abaixo junto ao arquivo em um ambiente autorizado.</p>
+   <ol id="londresPrompt">
+     <li><strong>Base técnica.</strong> Distinguir circunstância de risco, quase erro, incidente sem dano e evento adverso. Classificar separadamente o grau de dano (leve, moderado, grave ou óbito) e o enquadramento na lista vigente de <em>never events</em> da Anvisa. Não presumir ausência de dano, nexo com óbito ou causalidade. Fundamentar em Anvisa, OMS e Protocolo de Londres; sinalizar o que exige validação do Núcleo de Segurança do Paciente.</li>
+     <li><strong>Problemas na prestação do cuidado (PPCs).</strong> Para cada PPC, indicar o cuidado esperado, o que aconteceu, quando e a evidência com página. Distinguir PPC, fatores contribuintes, barreiras e desfecho. Se a evidência for insuficiente, registrar “possível PPC, a confirmar”, sem atribuir culpa.</li>
+     <li><strong>Aplicar o Protocolo de Londres.</strong> Reconstruir a trajetória do cuidado, apontar o que funcionou, os PPCs, as barreiras e os fatores contribuintes do sistema. Separar fatos, hipóteses e lacunas. Indicar o que precisa ser confirmado em outras fontes, inclusive com o paciente ou a família, quando pertinente. Não presumir uma causa única.</li>
+     <li><strong>Um 5W2H por ação.</strong> Vincular cada ação ao PPC ou fator contribuinte correspondente. Indicar o quê, por quê, onde, quando, quem, como e quanto custa. Incluir um indicador de efetividade. Não inventar custos, prazos institucionais ou responsáveis; identificar propostas como tal.</li>
+     <li><strong>Cronologia resumida.</strong> Usar evoluções médicas, de enfermagem e multiprofissionais, exames laboratoriais e de imagem e demais registros. Incluir apenas alterações do paciente, exames alterados relevantes e eventos críticos. Colunas: data e hora, profissional, conselho e registro quando constarem, achado, fonte e página. Distinguir horário do ocorrido do horário do registro e não repetir registros de rotina.</li>
+     <li><strong>Fidelidade ao prontuário.</strong> Nunca inventar, completar por suposição ou alterar dados. Preservar os valores e registros da fonte. Sinalizar se um dado estiver ausente, ilegível ou divergente, sem preencher lacunas nem corrigir o original por conta própria.</li>
+   </ol>
+ </section>
+ <script>
+ (() => {
+   const file = document.getElementById('londresArquivoPdf');
+   const select = document.getElementById('londresSelecionarPdf');
+   const remove = document.getElementById('londresRemoverPdf');
+   const status = document.getElementById('londresPdfEstado');
+   function clear() {
+     file.value = '';
+     remove.hidden = true;
+     status.textContent = 'Nenhum PDF selecionado.';
+   }
+   select.addEventListener('click', () => file.click());
+   remove.addEventListener('click', () => { clear(); select.focus(); });
+   file.addEventListener('change', () => {
+     const selected = file.files[0];
+     if (!selected) { clear(); return; }
+     if (!/\\.pdf$/i.test(selected.name) || (selected.type && selected.type !== 'application/pdf') || !selected.size) {
+       clear();
+       status.textContent = 'Selecione um PDF válido e não vazio.';
+       return;
+     }
+     remove.hidden = false;
+     status.textContent = 'PDF selecionado neste navegador. Nenhum arquivo foi enviado.';
+   });
+   window.addEventListener('hashchange', () => { if (location.hash !== '#analise-protocolo-de-londres') clear(); });
+   const panel = document.querySelector('.portal-menu');
+   if (panel) new MutationObserver(() => { if (panel.hidden || document.body.classList.contains('locked')) clear(); })
+     .observe(panel, {attributes: true, attributeFilter: ['hidden']});
+ })();
+ </script>
 </section>
 <section id="termometro" aria-labelledby="termometro-titulo" hidden>
   <div class="thermo-heading">
