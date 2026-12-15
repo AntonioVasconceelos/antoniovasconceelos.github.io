@@ -57,7 +57,7 @@
     form.append(field("SUGESTÕES / MELHORIAS:", comment));
     form.append(make("p","Não inclua nomes, prontuários ou outros identificadores em sugestões. Salvar guarda o rascunho na base privada, mas não registra nada no Interact.",{class:"section-intro",id:id+"-nota"}));
     const actions = make("div",null,{class:"selo-actions"});
-    const reviewButton = make("button","Salvar rascunho",{type:"button",class:"primary selo-primary"});
+    const reviewButton = make("button","Salvar",{type:"button",class:"primary selo-primary"});
     const official = make("a","Abrir original no Interact",{href:urls[i],target:"_blank",rel:"noopener noreferrer"});
     const clearButton = make("button","Limpar rascunho",{type:"button",class:"quiet-action"});
     actions.append(reviewButton,clearButton,official);
