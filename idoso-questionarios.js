@@ -151,16 +151,20 @@
   const filter=make("select",null,{"aria-label":"Tipo de questionário"});
   filter.append(make("option","Todos os tipos",{value:""}),...groups.map(([k,l])=>make("option",l,{value:k})));
   const buttons=make("div",null,{class:"selo-actions"});buttons.append(filter,reload);
+  const archiveBtn=make("button","Arquivar selecionados",{type:"button",class:"quiet-action"});archiveBtn.disabled=true;buttons.append(archiveBtn);
   history.append(make("h3","Rascunhos do Selo"),state,buttons,draftList);root.append(history);
-  let savedDrafts=[], receipts=new Map(), ready=false;
+  let savedDrafts=[], receipts=new Map(), ready=false, archiveBusy=false;
+  let archives=new Set();const selection=new Set();
   const own=(obj,k)=>Object.hasOwn(obj,k);
   function entries(x){return x && typeof x==="object"?Object.entries(x):[];}
   function show(){
     draftList.replaceChildren();
+    archiveBtn.disabled=!ready||archiveBusy||!selection.size;
     if(!ready)return;
     const visible=savedDrafts.filter(([,x])=>!filter.value||x.tipo===filter.value);
-    const pending=visible.filter(([id])=>!receipts.has(id)).length;
-    state.textContent=visible.length+" rascunhos: "+pending+" pendentes e "+(visible.length-pending)+" enviados.";
+    const pending=visible.filter(([id])=>!receipts.has(id)&&!archives.has(id)).length;
+    const archived=visible.filter(([id])=>!receipts.has(id)&&archives.has(id)).length;
+    state.textContent=visible.length+" rascunhos: "+pending+" pendentes, "+(visible.length-pending-archived)+" enviados e "+archived+" arquivados.";
     for(const [type,label] of groups){
       if(filter.value&&filter.value!==type)continue;
       const section=make("section",null,{"aria-labelledby":"selo-rascunhos-"+type});
@@ -168,19 +172,22 @@
       const grid=make("div",null,{class:"selo-status-grid"});
       const options=visible.filter(([,x])=>x.tipo===type);
       for(const sent of [false,true]){
-        const list=options.filter(([id])=>receipts.has(id)===sent);
+        const list=options.filter(([id])=>receipts.has(id)===sent && (sent||!archives.has(id)));
         if(sent) list.sort(([a],[b])=>receipts.get(b).data.localeCompare(receipts.get(a).data));
         const col=make("div",null,{class:"selo-status-col "+(sent?"selo-sent":"selo-pending")});
         col.append(make("h5",(sent?"Enviados":"Pendentes")+" ("+list.length+")"));
         const ul=make("ul",null,{class:"items"});
         for(const [key,x] of list){
           const receipt=receipts.get(key);
-          ul.append(make("li",(receipt?"Enviado em "+fmt(receipt.data)+(receipt.numero==="TESTE INTERNO"?" (teste)":""):"Rascunho de "+fmt(x.data))+" · "+key.slice(0,8)));
+          const line=make("li",(receipt?"Enviado em "+fmt(receipt.data)+(receipt.numero==="TESTE INTERNO"?" (teste)":""):"Rascunho de "+fmt(x.data))+" · "+key.slice(0,8));
+          if(!sent){const box=make("input",null,{type:"checkbox","aria-label":"Selecionar rascunho "+key.slice(0,8)});box.checked=selection.has(key);box.disabled=archiveBusy;box.addEventListener("change",()=>{if(box.checked)selection.add(key);else selection.delete(key);archiveBtn.disabled=!selection.size||archiveBusy;});line.prepend(box,document.createTextNode(" "));}ul.append(line);
         }
         col.append(list.length?ul:make("p",sent?"Nenhum envio confirmado.":"Nenhum rascunho pendente."));
         grid.append(col);
       }
-      section.append(grid);draftList.append(section);
+      section.append(grid);
+      const old=options.filter(([id])=>archives.has(id)&&!receipts.has(id));if(old.length){const detail=make("details"), list=make("ul");detail.append(make("summary","Arquivados ("+old.length+")"),list);for(const [id,x] of old)list.append(make("li","Rascunho de "+fmt(x.data)+" · "+id.slice(0,8)));section.append(detail);}
+      draftList.append(section);
     }
   }
   async function refresh(){
@@ -188,13 +195,14 @@
     const here=epoch, thisCall=++refreshId;
     ready=false;show();state.textContent="Consultando a base privada…";
     try{
-      const [draft,done]=await Promise.all([access("rascunhos"),access("enviadas")]);
+      const [draft,done,archive]=await Promise.all([access("rascunhos"),access("enviadas"),access("arquivados").catch(()=>undefined)]);
       if(here!==epoch||thisCall!==refreshId)return false;
       const drafts=entries(draft).filter(([,d])=>d&&own(typeName,d.tipo)&&idDate(d.data)).sort(([,a],[,b])=>b.salvoEm-a.salvoEm);
       const confirmed=entries(done).filter(([,x])=>x&&own(typeName,x.tipo)&&idDate(x.data)&&typeof x.numero==="string");
       const byId=new Map(drafts);
       receipts=new Map(confirmed.filter(([key,x])=>byId.get(key)?.tipo===x.tipo));
-      savedDrafts=drafts;
+      archives=new Set(entries(archive).filter(([key,x])=>byId.has(key)&&Number.isFinite(x?.arquivadoEm)).map(([key])=>key));
+      savedDrafts=drafts;for(const id of selection)if(!byId.has(id)||receipts.has(id)||archives.has(id))selection.delete(id);
       ready=true;
       show();return true;
     }catch{
@@ -203,11 +211,19 @@
     }
   }
   reload.addEventListener("click",()=>void refresh());
-  filter.addEventListener("change",show);
+  filter.addEventListener("change",()=>{selection.clear();show();});
+  archiveBtn.addEventListener("click",async()=>{
+    if(!ready||archiveBusy||!access||!selection.size)return;
+    const here=epoch, fn=access, ids=[...selection].filter(id=>!receipts.has(id)&&!archives.has(id));if(!ids.length)return;archiveBusy=true;show();
+    const results=await Promise.allSettled(ids.map(id=>fn("arquivados",id,{arquivadoEm:Date.now()})));
+    if(here!==epoch)return;archiveBusy=false;selection.clear();const refreshed=await refresh();if(here!==epoch)return;
+    const count=refreshed?ids.filter(id=>archives.has(id)).length:results.filter(r=>r.status==="fulfilled").length;
+    state.textContent+=" Arquivados: "+count+" de "+ids.length+" selecionados.";if(count<ids.length)state.textContent+=" Não foi possível confirmar todos.";
+  });
   window.portalSeloQuestionarios=Object.freeze({
     connect(fn){access=fn;epoch++;void refresh();},
     disconnect(){
-      access=null;epoch++;ready=false;savedDrafts=[];receipts.clear();show();
+      access=null;epoch++;ready=false;savedDrafts=[];receipts.clear();archives.clear();selection.clear();archiveBusy=false;show();
       state.textContent="Entre no painel para consultar os rascunhos.";
       resets.forEach(fn=>fn());
     }
