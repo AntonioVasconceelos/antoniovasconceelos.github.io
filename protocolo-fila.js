@@ -1,5 +1,6 @@
 (()=>{'use strict';
 const ids=['dor','sepse','hpp','tev'];
+const lab=new URLSearchParams(location.search).get('fila')==='teste';
 const mk=(tag,txt)=>{let el=document.createElement(tag);if(txt)el.textContent=txt;return el;};
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 const receipt=x=>typeof x?.numero==='string'&&x.numero.trim()!==''&&/^\d{4}-\d{2}-\d{2}$/.test(x.data||'');
@@ -11,23 +12,27 @@ for(const protocol of ids){
  const save=mk('button','Salvar');save.type='button';save.className='quiet-action';save.disabled=true;
  const clear=[...form.querySelectorAll('button')].find(b=>b.textContent==='Limpar prévia');if(clear){clear.textContent='Limpar formulário';buttons.append(save,clear);}else buttons.append(save);
  form.append(buttons);
+ if(lab){form.hidden=true;}
  const status=mk('p');status.setAttribute('role','status');
  const box=mk('div');box.className='panel';const pending=mk('ul'),done=mk('ul'),archived=mk('ul'),archive=mk('button','Arquivar selecionados'),refresh=mk('button','Atualizar fila');refresh.type='button';refresh.className='quiet-action';
+ const labButtons=mk('div');if(lab){labButtons.append(mk('p','Fila de teste: só grava os exemplos A e B. Não envia ao Interact.'));for(const n of ['A','B']){const b=mk('button','Salvar exemplo '+n);b.type='button';b.className='quiet-action';b.onclick=()=>void saveDraft(protocol,n);b.disabled=true;labButtons.append(b);}}
  const label=(heading,list)=>{let part=mk('section');part.append(mk('h3',heading),list);return part;};
  archive.type='button';archive.className='quiet-action';archive.disabled=true;
  const archiveSection=mk('details');archiveSection.append(mk('summary','Arquivados'),archived);
- box.append(mk('h2','Fila de notificações'),status,refresh,archive,label('Pendentes',pending),label('Enviados',done),archiveSection);
- form.after(box);views[protocol]={form,controls,save,refresh,pending,done,archived,archive,status,selected:new Set(),retry:null};
+ box.append(mk('h2','Fila de notificações'),status,labButtons,refresh,archive,label('Pendentes',pending),label('Enviados',done),archiveSection);
+ form.after(box);views[protocol]={form,controls,save,refresh,pending,done,archived,archive,status,labButtons,selected:new Set(),retry:null};
  archive.onclick=()=>void archiveSelected(protocol);refresh.onclick=()=>void refreshAll();save.onclick=()=>void saveDraft(protocol);
 }
 function render(message){
  for(const [protocol,v] of Object.entries(views)){
   v.pending.replaceChildren();v.done.replaceChildren();v.archived.replaceChildren();v.archive.disabled=!ready||writing||!v.selected.size;v.save.disabled=!ready||writing;v.refresh.disabled=!access||writing;
+  for(const b of v.labButtons.querySelectorAll('button'))b.disabled=!ready||writing;
   if(message!==undefined)v.status.textContent=message;
   if(!ready){v.pending.append(mk('li','Fila privada indisponível.'));v.done.append(mk('li','Histórico indisponível.'));v.archived.append(mk('li','Histórico indisponível.'));continue;}
   const rows=Object.entries(drafts).filter(([key,r])=>key.startsWith(protocol+'-')&&r?.versao===1&&Number.isFinite(r.salvoEm)&&typeof r.campos==='string').sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
   for(const [key,row] of rows){
    const confirmed=receipt(sent[key]);const isArchived=!confirmed&&Number.isFinite(archives[key]?.arquivadoEm);const item=mk('li',format.format(row.salvoEm)+' · '+key.split('-')[1]+(confirmed?' · '+sent[key].numero+' · '+sent[key].data.split('-').reverse().join('/'):''));
+   if(lab){try{const p=JSON.parse(row.campos);item.append(document.createTextNode(' · Exemplo '+p.teste));}catch{}}
    const view=mk('button',confirmed?'Ver rascunho':'Abrir cópia');view.type='button';view.className='quiet-action';view.onclick=()=>{
     if(writing||!ready)return;
     if(v.controls.some(c=>!c.disabled&&c.value)&&!window.confirm('Substituir os campos que estão na tela por uma cópia do rascunho?'))return;
@@ -35,7 +40,7 @@ function render(message){
      const fields=obj(JSON.parse(row.campos));v.form.reset();for(const n of v.controls)if(typeof fields[n.name]==='string')n.value=fields[n.name];
      v.form.dispatchEvent(new Event('change',{bubbles:true}));v.status.textContent='Cópia aberta. Salvar cria um novo rascunho.';
     }catch{v.status.textContent='Não consegui abrir esse rascunho.';}
-   };if(!confirmed&&!isArchived){const check=mk('input');check.type='checkbox';check.setAttribute('aria-label','Selecionar rascunho '+key.split('-')[1]);check.disabled=writing;check.checked=v.selected.has(key);check.onchange=()=>{if(check.checked)v.selected.add(key);else v.selected.delete(key);v.archive.disabled=writing||!v.selected.size;};item.prepend(check,document.createTextNode(' '));}item.append(document.createTextNode(' '),view);(confirmed?v.done:isArchived?v.archived:v.pending).append(item);
+   };if(lab)view.hidden=true;if(!confirmed&&!isArchived){const check=mk('input');check.type='checkbox';check.setAttribute('aria-label','Selecionar rascunho '+key.split('-')[1]);check.disabled=writing;check.checked=v.selected.has(key);check.onchange=()=>{if(check.checked)v.selected.add(key);else v.selected.delete(key);v.archive.disabled=writing||!v.selected.size;};item.prepend(check,document.createTextNode(' '));}item.append(document.createTextNode(' '),view);(confirmed?v.done:isArchived?v.archived:v.pending).append(item);
   }
   if(!v.pending.children.length)v.pending.append(mk('li','Nenhum rascunho pendente.'));
   if(!v.done.children.length)v.done.append(mk('li','Nenhum envio confirmado.'));
@@ -57,10 +62,11 @@ async function archiveSelected(protocol){
  let count=0;for(const result of results)if(result.status==='fulfilled'){const [key,data]=result.value;archives[key]=data;v.selected.delete(key);count++;}
  writing=false;render();v.status.textContent=count+' de '+keys.length+' rascunho(s) arquivado(s).'+(count===keys.length?'':' Atualize a fila antes de tentar novamente.');
 }
-async function saveDraft(protocol){
+async function saveDraft(protocol,example){
  const v=views[protocol],a=access;if(!a||!ready||writing)return;
- const current=v.controls.filter(c=>!c.disabled);if(!current.some(c=>c.value.trim())){v.status.textContent='Preencha ao menos um campo antes de salvar.';return;}
- const campos=JSON.stringify({protocolo:protocol,...Object.fromEntries(current.map(c=>[c.name,c.value]))});
+ const current=v.controls.filter(c=>!c.disabled);if(!lab&&!current.some(c=>c.value.trim())){v.status.textContent='Preencha ao menos um campo antes de salvar.';return;}
+ if(lab&&!['A','B'].includes(example))return;
+ const campos=lab?JSON.stringify({protocolo:protocol,teste:example}):JSON.stringify({protocolo:protocol,...Object.fromEntries(current.map(c=>[c.name,c.value]))});
  if(campos.length>24000){v.status.textContent='O rascunho ultrapassa o limite permitido.';return;}
  const previous=v.retry?.value.campos===campos?v.retry:null;
  const record=previous||{key:protocol+'-'+crypto.randomUUID(),value:{versao:1,salvoEm:Date.now(),campos}};v.retry=record;
