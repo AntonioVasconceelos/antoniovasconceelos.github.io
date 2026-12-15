@@ -380,7 +380,7 @@
         };
         window.portalRascunhoTeste?.connect(readWriteTest);
         const privateFormsAccess=group=>async (collection,id,value)=>{
-          if(session!==thermSession||!['rascunhos','enviadas'].includes(collection))throw Error('Sessão inválida');
+          if(session!==thermSession||!(['rascunhos','enviadas'].includes(collection)||(group==='seloQuestionariosV1'&&collection==='arquivados')))throw Error('Sessão inválida');
           if(id!==undefined&&!/^[a-z0-9-]{1,142}$/.test(id))throw Error('Registro inválido');
           if(value!==undefined&&!id)throw Error('Registro inválido');
           if(Date.now()>=expires){
