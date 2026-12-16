@@ -290,7 +290,19 @@
  <p><label><input id="londresConfirmaTeste" type="checkbox"> Confirmo que o arquivo é fictício e não contém dados reais.</label></p>
  <button id="londresAnalisaTeste" type="button" class="primary">Analisar meu PDF</button>
  <p id="londresEstadoTeste" role="status" aria-live="polite"></p>
+ <button id="londresBaixarRelatorio" type="button" class="primary" hidden>Baixar relatório em PDF</button>
  <pre id="londresResultadoTeste" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre>
+ <style>
+ #londresBaixarRelatorio[hidden],#londresRelatorioImpressao{display:none!important}
+ @media print{
+  @page{size:A4;margin:16mm}
+  html:has(body.londres-impressao),body.londres-impressao{display:block!important;position:static!important;background:#fff!important;overflow:visible!important;height:auto!important;width:auto!important;margin:0!important;padding:0!important}
+  body.londres-impressao>*:not(#londresRelatorioImpressao){display:none!important}
+  body.londres-impressao>#londresRelatorioImpressao{display:block!important;color:#111!important;font:11pt/1.5 system-ui,sans-serif}
+  #londresRelatorioImpressao h1{font:700 19pt/1.25 system-ui,sans-serif;color:#111;margin:0 0 10pt}
+  #londresRelatorioImpressao pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:inherit;margin:14pt 0 0}
+ }
+ </style>
  </section>
  <script>
  (() => {
@@ -313,11 +325,29 @@
   finally{button.disabled=false;}
  });
  const pdfInput=document.getElementById('londresArquivoTeste'), consent=document.getElementById('londresConfirmaTeste'), send=document.getElementById('londresAnalisaTeste'), progress=document.getElementById('londresEstadoTeste'), output=document.getElementById('londresResultadoTeste');
- pdfInput.addEventListener('change',()=>{consent.checked=false;progress.textContent='';output.textContent='';output.hidden=true;});
+ const download=document.getElementById('londresBaixarRelatorio');
+ const resetReport=()=>{output.textContent='';output.hidden=true;download.hidden=true;};
+ pdfInput.addEventListener('change',()=>{consent.checked=false;progress.textContent='';resetReport();});
+ download.addEventListener('click',()=>{
+  const result=output.textContent;
+  if(output.hidden||!result.trim())return;
+  const printable=document.createElement('article');
+  printable.id='londresRelatorioImpressao';
+  const title=document.createElement('h1');title.textContent='Análise de Protocolo de Londres';
+  const label=document.createElement('p');label.textContent='Caso fictício • Rascunho para revisão';
+  const date=document.createElement('p');date.textContent='Relatório exportado em '+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date())+' (Brasília).';
+  const body=document.createElement('pre');body.textContent=result;
+  printable.append(title,label,date,body);
+  const cleanup=()=>{printable.remove();document.body.classList.remove('londres-impressao');};
+  window.addEventListener('afterprint',cleanup,{once:true});
+  document.body.append(printable);
+  document.body.classList.add('londres-impressao');
+  try{window.print();}catch{window.removeEventListener('afterprint',cleanup);cleanup();progress.textContent='Não foi possível abrir a janela de impressão. Tente novamente.';}
+ });
  send.addEventListener('click',async()=>{
   if(button.disabled||send.disabled)return;
   const file=pdfInput.files[0], code=input.value.trim();
-  output.textContent='';output.hidden=true;
+  resetReport();
   if(!file||!/\.pdf$/i.test(file.name)||file.size<12||file.size>4*1024*1024){progress.textContent='Selecione um PDF de até 4 MB.';pdfInput.focus();return;}
   if(!consent.checked){progress.textContent='Confirme que o PDF é fictício e não contém dados reais.';consent.focus();return;}
   if(!/^[A-Za-z0-9]{32,160}$/.test(code)){progress.textContent='Digite o código de acesso do piloto acima.';input.focus();return;}
@@ -330,7 +360,7 @@
    if(!response.ok)throw Error();
    const data=await response.json();
    if(data?.modo!=='pdf-ficticio'||typeof data.rascunho!=='string'||!data.rascunho.trim()||data.rascunho.length>30000)throw Error();
-   output.textContent=data.rascunho;output.hidden=false;progress.textContent='Rascunho gerado. Confira os achados e as páginas no PDF.';
+   output.textContent=data.rascunho;output.hidden=false;download.hidden=false;progress.textContent='Rascunho gerado. Confira os achados e as páginas no PDF. Para baixar, abra a impressão e escolha Salvar como PDF.';
    pdfInput.value='';consent.checked=false;
   }catch{progress.textContent='Não foi possível concluir a análise do PDF. Nenhum resultado parcial foi exibido.';}
   finally{send.disabled=button.disabled=pdfInput.disabled=consent.disabled=false;}
