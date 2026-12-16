@@ -281,7 +281,7 @@
   <div class="londres-arquivo">
    <label for="londresArquivoTeste">Selecionar PDF</label>
    <input id="londresArquivoTeste" type="file" accept=".pdf,application/pdf" aria-describedby="londresArquivoLimite">
-   <small id="londresArquivoLimite">Até 10 MB</small>
+   <small id="londresArquivoLimite">Até 50 MB</small>
   </div>
   <label class="londres-confirmacao"><input id="londresConfirmaTeste" type="checkbox"> Confirmo o envio à Gemini de um PDF fictício, sem dados reais.</label>
   <button id="londresAnalisaTeste" type="button" class="primary">Analisar meu PDF</button>
@@ -342,7 +342,7 @@
   if(send.disabled)return;
   const file=pdfInput.files[0];
   resetReport();
-  if(!file||!/\.pdf$/i.test(file.name)||file.size<12||file.size>10*1024*1024){progress.textContent='Selecione um PDF de até 10 MB.';pdfInput.focus();return;}
+  if(!file||!/\.pdf$/i.test(file.name)||file.size<12||file.size>50000000){progress.textContent='Selecione um PDF de até 50 MB.';pdfInput.focus();return;}
   if(!consent.checked){progress.textContent='Confirme que o PDF é fictício e não contém dados reais.';consent.focus();return;}
   send.disabled=pdfInput.disabled=consent.disabled=true;
   const run=new AbortController();activeAnalysis=run;
@@ -352,8 +352,8 @@
    try{token=await getPanelToken();}catch{if(!run.signal.aborted)progress.textContent='Sua sessão expirou. Saia e entre novamente no painel.';return;}
    if(run.signal.aborted)return;
    progress.textContent='Analisando seu PDF…';
-   const response=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/analisar-pdf-teste',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.any([run.signal,AbortSignal.timeout(95000)]),headers:{Authorization:'Firebase '+token,'Content-Type':'application/pdf','X-Teste-Ficticio':'confirmado'},body:file});
-   const errors={400:'O arquivo não foi reconhecido como PDF válido.',401:'O serviço não reconheceu sua sessão. Saia e entre novamente no painel.',503:'O serviço não conseguiu validar sua sessão agora. Tente novamente em instantes.',413:'O PDF excede o limite de 10 MB.',429:'Aguarde um minuto antes de repetir.'};
+   const response=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/analisar-pdf-teste',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.any([run.signal,AbortSignal.timeout(file.size>10*1024*1024?230000:95000)]),headers:{Authorization:'Firebase '+token,'Content-Type':'application/pdf','X-Teste-Ficticio':'confirmado'},body:file});
+   const errors={400:'O arquivo não foi reconhecido como PDF válido.',401:'O serviço não reconheceu sua sessão. Saia e entre novamente no painel.',503:'O serviço não conseguiu validar sua sessão agora. Tente novamente em instantes.',413:'O PDF excede o limite de 50 MB.',429:'Aguarde um minuto antes de repetir.'};
    if(run.signal.aborted)return;
    if(errors[response.status]){progress.textContent=errors[response.status];return;}
    if(!response.ok)throw Error();
