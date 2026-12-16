@@ -284,12 +284,11 @@
    <small id="londresArquivoLimite">Até 10 MB</small>
   </div>
   <label class="londres-confirmacao"><input id="londresConfirmaTeste" type="checkbox"> Confirmo o envio à Gemini de um PDF fictício, sem dados reais.</label>
-  <button id="londresTestarSessao" type="button">Testar login</button>
   <button id="londresAnalisaTeste" type="button" class="primary">Analisar meu PDF</button>
  </div>
  <p id="londresEstadoTeste" role="status" aria-live="polite"></p>
  <button id="londresBaixarRelatorio" type="button" class="primary" hidden>Baixar relatório em PDF</button>
- <pre id="londresResultadoTeste" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre>
+ <article id="londresResultadoTeste" class="londres-relatorio" aria-label="Rascunho da análise" hidden></article>
  <style>
  #londresEnvio .londres-envio-controles,#londresEnvio .londres-arquivo{display:grid;justify-items:start;gap:.55rem}
  #londresEnvio .londres-envio-controles{gap:.85rem}
@@ -298,14 +297,22 @@
  #londresEnvio .londres-confirmacao{display:flex;align-items:flex-start;gap:.42rem;font-size:.9rem;margin:0}
  #londresEnvio .londres-confirmacao input{flex:none;margin-top:.18rem}
  #londresEnvio #londresEstadoTeste:empty{margin:0}
- #londresBaixarRelatorio[hidden],#londresRelatorioImpressao{display:none!important}
+ .londres-relatorio{overflow-wrap:anywhere;margin-top:1rem;line-height:1.55}
+ .londres-relatorio section{margin:0 0 1.35rem;padding:0 0 .75rem;border-bottom:1px solid #dbe4ee}
+ .londres-relatorio h2{font-size:1.05rem;line-height:1.35;margin:0 0 .6rem}
+ .londres-relatorio p{margin:.45rem 0}
+ .londres-relatorio ul{margin:.4rem 0;padding-inline-start:1.3rem}
+ .londres-relatorio li+li{margin-top:.45rem}
+ #londresResultadoTeste[hidden],#londresBaixarRelatorio[hidden],#londresRelatorioImpressao{display:none!important}
  @media print{
   @page{size:A4;margin:16mm}
   html:has(body.londres-impressao),body.londres-impressao{display:block!important;position:static!important;background:#fff!important;overflow:visible!important;height:auto!important;width:auto!important;margin:0!important;padding:0!important}
   body.londres-impressao>*:not(#londresRelatorioImpressao){display:none!important}
   body.londres-impressao>#londresRelatorioImpressao{display:block!important;color:#111!important;font:11pt/1.5 system-ui,sans-serif}
   #londresRelatorioImpressao h1{font:700 19pt/1.25 system-ui,sans-serif;color:#111;margin:0 0 10pt}
-  #londresRelatorioImpressao pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:inherit;margin:14pt 0 0}
+  #londresRelatorioImpressao .londres-relatorio{font:inherit;color:inherit;margin:14pt 0 0}
+  #londresRelatorioImpressao h2{break-after:avoid;page-break-after:avoid}
+  #londresRelatorioImpressao li{break-inside:avoid}
  }
  </style>
  </section>
@@ -321,20 +328,33 @@
  };
  const pdfInput=document.getElementById('londresArquivoTeste'), consent=document.getElementById('londresConfirmaTeste'), send=document.getElementById('londresAnalisaTeste'), progress=document.getElementById('londresEstadoTeste'), output=document.getElementById('londresResultadoTeste');
  const download=document.getElementById('londresBaixarRelatorio');
- const testLogin=document.getElementById('londresTestarSessao');
- testLogin.addEventListener('click',async()=>{
-  if(!getPanelToken){progress.textContent='Entre no painel para testar o login.';return;}
-  testLogin.disabled=true;progress.textContent='Verificando a sessão, sem enviar PDF…';
-  try{
-   const auth='Firebase '+await getPanelToken();
-   const r=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/sessao',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(16000),headers:{Authorization:auth}});
-   const data=await r.json().catch(()=>null);
-   const ref=/^LD[1-7]$/.test(data?.code||'')?data.code:'LD0';
-   progress.textContent=r.ok&&data?.sessao==='ativa'?'Login validado. Você já pode analisar um PDF fictício.':'A sessão não foi validada. Referência '+ref+'. Nenhum PDF foi enviado.';
-  }catch{progress.textContent='Não foi possível verificar a sessão. Nenhum PDF foi enviado.';}
-  finally{testLogin.disabled=false;}
- });
- const resetReport=()=>{output.textContent='';output.hidden=true;download.hidden=true;};
+ function renderReport(raw){
+  const sections=document.createDocumentFragment();
+  const expected=['Cronologia resumida','Classificação do incidente','Problemas na prestação do cuidado (PPCs)','Análise sistêmica pelo Protocolo de Londres','Plano de ação 5W2H','Lacunas e validação do NSP'];
+  const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  let group=null,list=null;
+  for(const sourceLine of raw.split(/\r?\n/)){
+   const line=sourceLine.trim();
+   if(!line)continue;
+   const plain=line.replace(/^#{1,6}\s+/,'').replace(/\*\*/g,'').trim();
+   const heading=plain.match(/^([1-6])[.)]\s+(.+?)\s*:?$/);
+   if(heading&&normalize(heading[2])===normalize(expected[Number(heading[1])-1])){
+    group=document.createElement('section');
+    const title=document.createElement('h2');title.textContent=heading[1]+'. '+expected[Number(heading[1])-1];
+    group.append(title);sections.append(group);list=null;continue;
+   }
+   const target=group||sections;
+   const bullet=plain.match(/^[-•*]\s+(.+)$/);
+   if(bullet){
+    if(!list){list=document.createElement('ul');target.append(list);}
+    const item=document.createElement('li');item.textContent=bullet[1];list.append(item);
+   }else{
+    list=null;const item=document.createElement('p');item.textContent=plain;target.append(item);
+   }
+  }
+  output.replaceChildren(sections);
+ }
+ const resetReport=()=>{output.replaceChildren();output.hidden=true;download.hidden=true;};
  pdfInput.addEventListener('change',()=>{consent.checked=false;progress.textContent='';resetReport();});
  download.addEventListener('click',()=>{
   const result=output.textContent;
@@ -344,7 +364,7 @@
   const title=document.createElement('h1');title.textContent='Análise de Protocolo de Londres';
   const label=document.createElement('p');label.textContent='Caso fictício • Rascunho para revisão';
   const date=document.createElement('p');date.textContent='Relatório exportado em '+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date())+' (Brasília).';
-  const body=document.createElement('pre');body.textContent=result;
+  const body=output.cloneNode(true);body.removeAttribute('id');
   printable.append(title,label,date,body);
   const cleanup=()=>{printable.remove();document.body.classList.remove('londres-impressao');};
   window.addEventListener('afterprint',cleanup,{once:true});
@@ -379,7 +399,7 @@
    if(!response.ok)throw Error();
    const data=await response.json();
    if(data?.modo!=='pdf-ficticio'||typeof data.rascunho!=='string'||!data.rascunho.trim()||data.rascunho.length>30000)throw Error();
-   output.textContent=data.rascunho;output.hidden=false;download.hidden=false;progress.textContent='Rascunho gerado. Confira os achados e as páginas no PDF. Para baixar, abra a impressão e escolha Salvar como PDF.';
+   renderReport(data.rascunho);output.hidden=false;download.hidden=false;progress.textContent='Rascunho gerado. Confira os achados e as páginas no PDF. Para baixar, abra a impressão e escolha Salvar como PDF.';
    pdfInput.value='';consent.checked=false;
   }catch{if(!run.signal.aborted)progress.textContent='Não foi possível concluir a análise do PDF. Nenhum resultado parcial foi exibido.';}
   finally{if(activeAnalysis===run)activeAnalysis=null;send.disabled=pdfInput.disabled=consent.disabled=false;}
