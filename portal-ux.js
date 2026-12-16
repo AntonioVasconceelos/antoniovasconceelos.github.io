@@ -14,7 +14,16 @@
  const routeNames={'#dashboard':'Auditoria','#metas':'Metas de Segurança','#notificacoes':'Notificações'};
  const shortNames={'#visao':'Visão geral','#dashboard':'Auditoria dos setores','#notificacoes':'Notificações','#metas':'Metas de Segurança','#idoso':'Selo Amigo do Idoso','#comissoes':'Comissões obrigatórias','#protocolos':'Protocolos clínicos','#termometro':'Termômetro de Segurança'};
  const chooser=make('select',null,'ux-sections');chooser.setAttribute('aria-label','Seção do painel');
- for(const a of menu.querySelectorAll('a[href^="#"]')){const key=a.getAttribute('href'),o=make('option',shortNames[key]||a.firstChild.textContent);o.value=key;chooser.append(o);}
+ function addOption(parent,a){const key=a.getAttribute('href'),o=make('option',shortNames[key]||a.firstChild.textContent);o.value=key;parent.append(o);}
+ const groups=menu.querySelectorAll('.portal-nav-group');
+ if(groups.length){
+   for(const group of groups){
+     const optgroup=document.createElement('optgroup');
+     optgroup.label=group.querySelector('.portal-nav-heading').textContent;
+     for(const a of group.querySelectorAll('a[href^="#"]'))addOption(optgroup,a);
+     chooser.append(optgroup);
+   }
+ }else for(const a of menu.querySelectorAll('a[href^="#"]'))addOption(chooser,a);
  const line=make('div',null,'ux-topline'),summary=make('span',null,'ux-context'),filter=button('Alterar filtros',()=>jump(config()?.filter));
  filter.className='ux-filter';
  const items=make('nav',null,'ux-jumps');items.setAttribute('aria-label','Atalhos nesta seção');
