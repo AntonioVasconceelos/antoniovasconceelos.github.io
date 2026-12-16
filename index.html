@@ -50,6 +50,33 @@
 #riscosMensal .rm-controls button:focus-visible,#mpMount :has(> .metas-save-primary) > button:focus-visible{outline:3px solid #225d9d;outline-offset:3px}
 @media(max-width:480px){#riscosMensal .rm-controls button,#mpMount :has(> .metas-save-primary) > button{margin:.3rem 0;width:100%}}
 </style>
+<style id="hospital-family-lumina">
+@media screen{
+ body:not(.locked){background:#f4f7fa}
+ body:not(.locked)>.brand-header{background:#fff;color:#132943;border-bottom:1px solid #d9e4ef}
+ body:not(.locked)>.brand-header .kicker{color:#406080}
+ body:not(.locked)>.brand-header .portal-brand{color:#163b60}
+ body:not(.locked)>.brand-header .brand-unit{color:#496077}
+ body:not(.locked)>.brand-header .brand-unit span{color:#17619c}
+ body:not(.locked)>.brand-header .brand-badge{color:#325676;border-color:#ccdeed;background:#f2f7fc}
+ body:not(.locked)>.brand-header .brand-identity{background:#fff;border-radius:.65rem}
+ #indicePainel:not([hidden]){border:1px solid #dbe5ef;border-radius:.9rem;box-shadow:0 .28rem 1rem #183a6010}
+ #portal-menu .portal-nav-work{background:#eef5fc;border-color:#d4e4f2;border-top-color:#296598}
+ #portal-menu a[aria-current=page]{background:#deedfb;color:#163b60}
+ #visaoGeral .priority-heading{padding:clamp(.9rem,2.3vw,1.5rem);border:1px solid #dce7f1;background:#fff;border-radius:.9rem}
+ #visaoGeral .priority-heading h1{letter-spacing:-.035em}
+ .lumina-quick{display:none}
+ .lumina-work{background:#fff;border:1px solid #dbe5ef;border-radius:.95rem;padding:clamp(.9rem,2vw,1.3rem);margin:1rem 0}
+ .lumina-work h2{margin:0 .05rem .35rem;color:#193c5c}
+ .lumina-work p{margin:.2rem .05rem .65rem;color:#496077}
+ .lumina-work ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));list-style:none;gap:.5rem;padding:0;margin:0}
+ .lumina-work a,.lumina-quick a{display:flex;align-items:center;min-height:44px;border:1px solid #dbe7f2;background:#f6faff;color:#174e7e;padding:.5rem .65rem;border-radius:.55rem;line-height:1.3;text-decoration:none;font-weight:700;overflow-wrap:anywhere}
+ .lumina-work a:hover,.lumina-quick a:hover{background:#e8f2fc;text-decoration:underline}
+ .lumina-work a:focus-visible,.lumina-quick a:focus-visible{outline:3px solid #21659e;outline-offset:2px}
+ .lumina-work{scroll-margin-top:6rem}
+}
+@media screen and (max-width:720px){.lumina-quick{display:flex;flex-wrap:wrap;gap:.5rem;margin:.35rem 0 .85rem}}
+</style>
 </head><body class="locked">
 <a class="portal-skip noprint" href="#conteudo">Ir para o conteúdo</a>
 <header class="brand-header"><div class="wrap brand-header-inner">
@@ -96,10 +123,22 @@
     <div><h1 id="prioridades-titulo">Visão geral</h1><p class="section-intro">Hospital Family · Prioridades do último mês fechado disponível por fonte</p></div>
     <button id="sairVisao" type="button" class="quiet-action noprint">Sair</button>
   </div>
+  <nav class="lumina-quick noprint" aria-label="Atalhos da visão geral"><a href="#dashboard">Indicadores</a><a href="#visao" data-lumina-jump>Envios e análises</a></nav>
   <div class="visao-ferramentas noprint"><div id="reuniaoAtalho"></div><div id="acoesHubAtalho"></div></div><div id="insightsHome"></div>
   <div id="estadoFontesPainel" class="noprint" aria-live="polite" hidden></div>
   <div id="prioridadesCards" aria-label="Prioridades do painel"></div>
   <p class="hint priority-note">Cada fonte tem uma cobertura diferente. O mês exibido pode variar entre os cartões.</p>
+  <section class="lumina-work noprint" id="luminaEnvios" aria-labelledby="luminaEnviosTitulo" tabindex="-1">
+    <h2 id="luminaEnviosTitulo">Envios e análises</h2>
+    <p>Abra a seção para consultar suas análises ou acompanhar as pendências.</p>
+    <ul>
+      <li><a href="#analise-protocolo-de-londres">Análise de Protocolo de Londres</a></li>
+      <li><a href="#protocolos-notificacoes">Protocolos Clínicos Notificações</a></li>
+      <li><a href="#idoso">Selo Amigo do Idoso</a></li>
+      <li><a href="#riscos-mensal">Mensal de Riscos Assistenciais</a></li>
+      <li><a href="#metas-notificacoes">Metas de Segurança, Notificações</a></li>
+    </ul>
+  </section>
   <section class="panel fontes-panel" aria-labelledby="fontesTitulo">
     <h2 id="fontesTitulo">Até onde vão os dados?</h2>
     <p class="sub">Último mês fechado com informação, períodos parciais e limites da base. Sem registro não quer dizer zero.</p>
@@ -448,6 +487,18 @@
 </main></div>
 <script src="./recorte.js?v=22"></script>
 <script src="./portal.js?v=grupos2"></script>
+<script id="lumina-nav-only">
+(() => {
+ const jump=document.querySelector('[data-lumina-jump]');
+ const target=document.getElementById('luminaEnvios');
+ if(jump&&target)jump.addEventListener('click',event=>{
+   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+   event.preventDefault();
+   target.focus({preventScroll:true});
+   target.scrollIntoView({block:'start'});
+ });
+})();
+</script>
 <script src="./gestao-casos.js?v=36"></script>
 <script src="./portal-ux.js?v=grupos2"></script>
 <script src="./prioridades.js?v=farol1214"></script>
