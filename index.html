@@ -28,7 +28,13 @@
 
 #riscosMensal .rm-tablist{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}#riscosMensal .rm-tablist button[aria-selected=true]{background:#17466b;color:#fff}#riscosMensal .rm-form fieldset{border:0;margin:0;padding:0;min-inline-size:0}#riscosMensal .rm-form textarea{resize:vertical}#riscosMensal .rm-status{min-height:1.4em}#riscosMensal .rm-row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem;padding:.65rem 0;border-bottom:1px solid var(--line,#d8e2eb)}#riscosMensal .rm-row:last-child{border-bottom:0}#riscosMensal .rm-controls{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}#riscosMensal dialog{max-width:min(90vw,42rem);border:1px solid var(--line);border-radius:1rem;padding:1.3rem}#riscosMensal dialog::backdrop{background:#13283c66}
 .selo-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem;margin-bottom:1rem}.selo-status-col{min-width:0;padding:.7rem .85rem;border:1px solid var(--line);border-left:4px solid;border-radius:.5rem}.selo-pending{background:#fff9eb;border-left-color:#986000}.selo-sent{background:#eef9f1;border-left-color:#297046}.selo-status-col h5{margin:.1rem 0 .45rem;font-size:.95rem}.selo-status-col p{margin:.3rem 0}
-</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./menu-compacto.css?v=1"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"><link rel="stylesheet" href="./gestao1.css?v=26"><link rel="stylesheet" href="./gestao-casos.css?v=36"><style id="audit-actions-20261214">
+</style><link rel="stylesheet" href="./portal.css?v=ux18"><link rel="stylesheet" href="./menu-compacto.css?v=1"><link rel="stylesheet" href="./portal-ux.css?v=21"><link rel="stylesheet" href="./reuniao.css?v=20"><link rel="stylesheet" href="./insights.css?v=22"><link rel="stylesheet" href="./acoes-hub.css?v=22"><link rel="stylesheet" href="./tools-panel.css?v=23"><link rel="stylesheet" href="./origens.css?v=24"><link rel="stylesheet" href="./audit-shared.css?v=24"><link rel="stylesheet" href="./protocolos.css?v=2"><link rel="stylesheet" href="./gestao1.css?v=26"><link rel="stylesheet" href="./gestao-casos.css?v=36"><style id="portal-grupos">
+#portal-menu .portal-nav-group{display:grid;grid-column:1/-1;min-width:0;gap:.2rem}
+#portal-menu .portal-nav-heading{grid-column:1/-1;margin:.32rem .48rem .15rem;color:#334461;font-weight:750;font-size:.79rem;line-height:1.3}
+#portal-menu .portal-nav-work{margin-top:.45rem;padding:.35rem;border:1px solid #d7e4f3;border-top:2px solid #255889;border-radius:.55rem;background:#f5f9ff}
+#portal-menu .portal-nav-work .portal-nav-heading{color:#184975}
+@media(min-width:600px) and (max-width:830px){#portal-menu .portal-nav-group{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><style id="audit-actions-20261214">
 /* Ações dos formulários: salvar, iniciar outro e apagar têm funções distintas. */
 #riscosMensal > header.panel{padding:clamp(1rem,3vw,1.65rem);background:#eef4fb;border:1px solid #cbdbee;border-inline-start:5px solid #245888}
 #riscosMensal > header.panel h1{margin:.3rem 0 .5rem;color:#173b62;font-size:clamp(1.55rem,4vw,2.25rem);letter-spacing:-.025em}
@@ -441,9 +447,9 @@
 <footer class="noprint">Projeto pessoal de Antônio Vasconcelos. Os indicadores exigem login; este não é um canal oficial da Hapvida.</footer></div>
 </main></div>
 <script src="./recorte.js?v=22"></script>
-<script src="./portal.js?v=analise-londres1"></script>
+<script src="./portal.js?v=grupos2"></script>
 <script src="./gestao-casos.js?v=36"></script>
-<script src="./portal-ux.js?v=36"></script>
+<script src="./portal-ux.js?v=grupos2"></script>
 <script src="./prioridades.js?v=farol1214"></script>
 <script src="./fontes.js?v=22"></script>
 <script src="./origens.js?v=24"></script>
