@@ -355,6 +355,13 @@
    const response=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/analisar-pdf-teste',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.any([run.signal,AbortSignal.timeout(file.size>10*1024*1024?230000:95000)]),headers:{Authorization:'Firebase '+token,'Content-Type':'application/pdf','X-Teste-Ficticio':'confirmado'},body:file});
    const errors={400:'O arquivo não foi reconhecido como PDF válido.',401:'O serviço não reconheceu sua sessão. Saia e entre novamente no painel.',503:'O serviço não conseguiu validar sua sessão agora. Tente novamente em instantes.',413:'O PDF excede o limite de 50 MB.',429:'Aguarde um minuto antes de repetir.'};
    if(run.signal.aborted)return;
+   if(response.status===401||response.status===503){
+    const payload=await response.json().catch(()=>null);
+    if(run.signal.aborted)return;
+    const ref=['LD1','LD2','LD3','LD4','LD5'].includes(payload?.code)?payload.code:(response.status===503?'LD6':'LD0');
+    const message={LD3:'Sua sessão expirou. Saia e entre novamente no painel.',LD5:'A conta conectada não está autorizada para a análise de Londres.',LD6:'O serviço de login não respondeu à validação. Tente novamente em instantes.'}[ref]||'O serviço não conseguiu validar a sessão do painel.';
+    progress.textContent=message+' (Referência '+ref+')';return;
+   }
    if(errors[response.status]){progress.textContent=errors[response.status];return;}
    if(!response.ok)throw Error();
    const data=await response.json();
