@@ -276,18 +276,27 @@
    <p class="g1-kicker">Hospital Family · Segurança do paciente</p>
    <h1 id="analiseLondresTitulo">Análise de Protocolo de Londres</h1>
  </header>
- <section class="panel g1-start" aria-labelledby="londresPilotoTitulo">
- <h2 id="londresPilotoTitulo">Analisar PDFs</h2>
- <h3>Seu PDF de teste</h3>
- <p class="sub" id="londresTesteInfo">Selecione um PDF fictício de até 4 MB. Ao clicar em analisar, o arquivo será enviado ao serviço da Cloudflare e à Gemini para gerar um rascunho, exibido nesta página. Não use prontuários nem dados reais.</p>
- <label for="londresArquivoTeste">Selecionar PDF fictício</label>
- <input id="londresArquivoTeste" type="file" accept=".pdf,application/pdf" aria-describedby="londresTesteInfo">
- <p><label><input id="londresConfirmaTeste" type="checkbox"> Confirmo que o arquivo é fictício e não contém dados reais.</label></p>
- <button id="londresAnalisaTeste" type="button" class="primary">Analisar meu PDF</button>
+ <section class="panel g1-start" id="londresEnvio" aria-label="Envio para análise">
+ <div class="londres-envio-controles">
+  <div class="londres-arquivo">
+   <label for="londresArquivoTeste">Selecionar PDF</label>
+   <input id="londresArquivoTeste" type="file" accept=".pdf,application/pdf" aria-describedby="londresArquivoLimite">
+   <small id="londresArquivoLimite">Até 4 MB</small>
+  </div>
+  <label class="londres-confirmacao"><input id="londresConfirmaTeste" type="checkbox"> Confirmo o envio à Gemini de um PDF fictício, sem dados reais.</label>
+  <button id="londresAnalisaTeste" type="button" class="primary">Analisar meu PDF</button>
+ </div>
  <p id="londresEstadoTeste" role="status" aria-live="polite"></p>
  <button id="londresBaixarRelatorio" type="button" class="primary" hidden>Baixar relatório em PDF</button>
  <pre id="londresResultadoTeste" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre>
  <style>
+ #londresEnvio .londres-envio-controles,#londresEnvio .londres-arquivo{display:grid;justify-items:start;gap:.55rem}
+ #londresEnvio .londres-envio-controles{gap:.85rem}
+ #londresEnvio .londres-arquivo{min-width:0;max-width:100%}
+ #londresEnvio input[type=file]{max-width:100%}
+ #londresEnvio .londres-confirmacao{display:flex;align-items:flex-start;gap:.42rem;font-size:.9rem;margin:0}
+ #londresEnvio .londres-confirmacao input{flex:none;margin-top:.18rem}
+ #londresEnvio #londresEstadoTeste:empty{margin:0}
  #londresBaixarRelatorio[hidden],#londresRelatorioImpressao{display:none!important}
  @media print{
   @page{size:A4;margin:16mm}
