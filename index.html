@@ -316,6 +316,7 @@
  <script>
  (() => {
  let getPanelToken=null, activeAnalysis=null;
+ const testOnlyLogin=new URLSearchParams(location.search).get('londres-teste')==='so-login';
  window.portalLondresSessao={
   connect(getToken){getPanelToken=getToken;},
   disconnect(){
@@ -353,14 +354,14 @@
   send.disabled=pdfInput.disabled=consent.disabled=true;
   const run=new AbortController();activeAnalysis=run;
   try{
-   let auth, useCode=recovery.open&&Boolean(codeField.value.trim());
+   let auth, useCode=!testOnlyLogin&&recovery.open&&Boolean(codeField.value.trim());
    if(useCode){
     const code=codeField.value.trim();
     if(!/^[A-Za-z0-9]{32,160}$/.test(code)){progress.textContent='Confira o código do piloto e tente novamente.';codeField.focus();return;}
     auth='Bearer '+code;codeField.value='';
    }else{
-    if(!getPanelToken){recovery.hidden=false;recovery.open=true;progress.textContent='Entre no painel ou use o código do piloto.';return;}
-    try{auth='Firebase '+await getPanelToken();}catch{if(!run.signal.aborted){recovery.hidden=false;recovery.open=true;progress.textContent='Sessão expirada. Você pode usar o código do piloto.';}return;}
+    if(!getPanelToken){if(!testOnlyLogin){recovery.hidden=false;recovery.open=true;}progress.textContent='Entre novamente no painel para testar a sessão.';return;}
+    try{auth='Firebase '+await getPanelToken();}catch{if(!run.signal.aborted){if(!testOnlyLogin){recovery.hidden=false;recovery.open=true;}progress.textContent='Sessão expirada. Entre novamente no painel.';}return;}
    }
    if(run.signal.aborted)return;
    progress.textContent='Analisando seu PDF…';
@@ -372,8 +373,8 @@
     if(run.signal.aborted)return;
     const ref=['LD1','LD2','LD3','LD4','LD5'].includes(payload?.code)?payload.code:(response.status===503?'LD6':'LD0');
     const message={LD3:'Sua sessão expirou. Saia e entre novamente no painel.',LD5:'A conta conectada não está autorizada para a análise de Londres.',LD6:'O serviço de login não respondeu à validação. Tente novamente em instantes.'}[ref]||'O serviço não conseguiu validar a sessão do painel.';
-    recovery.hidden=false;recovery.open=true;
-    progress.textContent=useCode&&response.status===401?'Código do piloto inválido. Use o mais recente que você salvou.':message+' Use o código do piloto para continuar. (Referência '+ref+')';return;
+    if(!testOnlyLogin){recovery.hidden=false;recovery.open=true;}
+    progress.textContent=useCode&&response.status===401?'Código do piloto inválido. Use o mais recente que você salvou.':message+(testOnlyLogin?'':' Use o código do piloto para continuar.')+' (Referência '+ref+')';return;
    }
    if(errors[response.status]){progress.textContent=errors[response.status];return;}
    if(!response.ok)throw Error();
