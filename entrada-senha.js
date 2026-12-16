@@ -82,7 +82,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalFilaProtocolos?.disconnect();window.portalRiscosMensal?.disconnect();window.portalSeloQuestionarios?.disconnect();window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalLondresSessao?.disconnect();window.portalFilaProtocolos?.disconnect();window.portalRiscosMensal?.disconnect();window.portalSeloQuestionarios?.disconnect();window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
@@ -330,6 +330,24 @@
       window.portalComissoes?.reset();window.portalTermometro?.reset();
       window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
       const session=++thermSession;
+      if(window.portalLondresSessao){
+        let sessionToken=signed.body.idToken, refreshToken=signed.body.refreshToken;
+        let validUntil=Date.now()+Math.max(0,(Number(signed.body.expiresIn)||3600)-90)*1000;
+        let renewing=null;
+        window.portalLondresSessao.connect(async()=>{
+          if(session!==thermSession)throw Error('Sessão encerrada');
+          if(Date.now()<validUntil)return sessionToken;
+          if(!refreshToken)throw Error('Sessão expirada');
+          if(!renewing)renewing=(async()=>{
+            const r=await request('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refreshToken}).toString()});
+            if(session!==thermSession||!r.response.ok||typeof r.body?.id_token!=='string')throw Error('Sessão expirada');
+            sessionToken=r.body.id_token;refreshToken=r.body.refresh_token||refreshToken;
+            validUntil=Date.now()+Math.max(0,(Number(r.body.expires_in)||3600)-90)*1000;
+            return sessionToken;
+          })().finally(()=>{renewing=null;});
+          return renewing;
+        });
+      }
       const startedAt=Date.now();let retryCredentials={idToken:signed.body.idToken,refreshToken:signed.body.refreshToken,expiresIn:signed.body.expiresIn};
       window.portalTools?.connect(async keys=>{
         if(session!==thermSession)return;
