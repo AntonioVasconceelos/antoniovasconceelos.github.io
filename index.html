@@ -284,11 +284,7 @@
    <small id="londresArquivoLimite">Até 10 MB</small>
   </div>
   <label class="londres-confirmacao"><input id="londresConfirmaTeste" type="checkbox"> Confirmo o envio à Gemini de um PDF fictício, sem dados reais.</label>
-  <details id="londresAcessoRecuperacao" hidden>
-   <summary>Usar código do piloto se a sessão falhar</summary>
-   <label for="londresCodigoRecuperacao">Código do piloto</label>
-   <input id="londresCodigoRecuperacao" type="password" minlength="32" maxlength="160" autocomplete="off">
-  </details>
+  <button id="londresTestarSessao" type="button">Testar login</button>
   <button id="londresAnalisaTeste" type="button" class="primary">Analisar meu PDF</button>
  </div>
  <p id="londresEstadoTeste" role="status" aria-live="polite"></p>
@@ -316,17 +312,28 @@
  <script>
  (() => {
  let getPanelToken=null, activeAnalysis=null;
- const testOnlyLogin=new URLSearchParams(location.search).get('londres-teste')==='so-login';
  window.portalLondresSessao={
   connect(getToken){getPanelToken=getToken;},
   disconnect(){
    getPanelToken=null;activeAnalysis?.abort();
-   pdfInput.value='';consent.checked=false;codeField.value='';recovery.open=false;recovery.hidden=true;progress.textContent='';resetReport();
+   pdfInput.value='';consent.checked=false;progress.textContent='';resetReport();
   }
  };
  const pdfInput=document.getElementById('londresArquivoTeste'), consent=document.getElementById('londresConfirmaTeste'), send=document.getElementById('londresAnalisaTeste'), progress=document.getElementById('londresEstadoTeste'), output=document.getElementById('londresResultadoTeste');
  const download=document.getElementById('londresBaixarRelatorio');
- const recovery=document.getElementById('londresAcessoRecuperacao'), codeField=document.getElementById('londresCodigoRecuperacao');
+ const testLogin=document.getElementById('londresTestarSessao');
+ testLogin.addEventListener('click',async()=>{
+  if(!getPanelToken){progress.textContent='Entre no painel para testar o login.';return;}
+  testLogin.disabled=true;progress.textContent='Verificando a sessão, sem enviar PDF…';
+  try{
+   const auth='Firebase '+await getPanelToken();
+   const r=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/sessao',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(16000),headers:{Authorization:auth}});
+   const data=await r.json().catch(()=>null);
+   const ref=/^LD[1-7]$/.test(data?.code||'')?data.code:'LD0';
+   progress.textContent=r.ok&&data?.sessao==='ativa'?'Login validado. Você já pode analisar um PDF fictício.':'A sessão não foi validada. Referência '+ref+'. Nenhum PDF foi enviado.';
+  }catch{progress.textContent='Não foi possível verificar a sessão. Nenhum PDF foi enviado.';}
+  finally{testLogin.disabled=false;}
+ });
  const resetReport=()=>{output.textContent='';output.hidden=true;download.hidden=true;};
  pdfInput.addEventListener('change',()=>{consent.checked=false;progress.textContent='';resetReport();});
  download.addEventListener('click',()=>{
@@ -354,15 +361,8 @@
   send.disabled=pdfInput.disabled=consent.disabled=true;
   const run=new AbortController();activeAnalysis=run;
   try{
-   let auth, useCode=!testOnlyLogin&&recovery.open&&Boolean(codeField.value.trim());
-   if(useCode){
-    const code=codeField.value.trim();
-    if(!/^[A-Za-z0-9]{32,160}$/.test(code)){progress.textContent='Confira o código do piloto e tente novamente.';codeField.focus();return;}
-    auth='Bearer '+code;codeField.value='';
-   }else{
-    if(!getPanelToken){if(!testOnlyLogin){recovery.hidden=false;recovery.open=true;}progress.textContent='Entre novamente no painel para testar a sessão.';return;}
-    try{auth='Firebase '+await getPanelToken();}catch{if(!run.signal.aborted){if(!testOnlyLogin){recovery.hidden=false;recovery.open=true;}progress.textContent='Sessão expirada. Entre novamente no painel.';}return;}
-   }
+   if(!getPanelToken){progress.textContent='Entre no painel e tente novamente.';return;}
+   const auth='Firebase '+await getPanelToken();
    if(run.signal.aborted)return;
    progress.textContent='Analisando seu PDF…';
    const response=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/analisar-pdf-teste',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.any([run.signal,AbortSignal.timeout(95000)]),headers:{Authorization:auth,'Content-Type':'application/pdf','X-Teste-Ficticio':'confirmado'},body:file});
@@ -371,10 +371,9 @@
    if(response.status===401||response.status===503){
     const payload=await response.json().catch(()=>null);
     if(run.signal.aborted)return;
-    const ref=['LD1','LD2','LD3','LD4','LD5'].includes(payload?.code)?payload.code:(response.status===503?'LD6':'LD0');
+    const ref=['LD1','LD2','LD3','LD4','LD5','LD7'].includes(payload?.code)?payload.code:(response.status===503?'LD6':'LD0');
     const message={LD3:'Sua sessão expirou. Saia e entre novamente no painel.',LD5:'A conta conectada não está autorizada para a análise de Londres.',LD6:'O serviço de login não respondeu à validação. Tente novamente em instantes.'}[ref]||'O serviço não conseguiu validar a sessão do painel.';
-    if(!testOnlyLogin){recovery.hidden=false;recovery.open=true;}
-    progress.textContent=useCode&&response.status===401?'Código do piloto inválido. Use o mais recente que você salvou.':message+(testOnlyLogin?'':' Use o código do piloto para continuar.')+' (Referência '+ref+')';return;
+    progress.textContent=message+' (Referência '+ref+')';return;
    }
    if(errors[response.status]){progress.textContent=errors[response.status];return;}
    if(!response.ok)throw Error();
