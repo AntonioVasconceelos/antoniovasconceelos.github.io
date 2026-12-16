@@ -278,14 +278,19 @@
  </header>
  <section class="panel g1-start" aria-labelledby="londresPilotoTitulo">
  <h2 id="londresPilotoTitulo">Analisar PDFs</h2>
- <p id="londresPilotoAjuda" class="sub">Analisa os três PDFs fictícios do piloto. Não recebe anexos nem prontuários. Use o código de acesso do piloto, não a chave Gemini.</p>
+ <p id="londresPilotoAjuda" class="sub">Use o código de acesso do piloto, não a chave Gemini. Você pode rodar os três exemplos ou analisar seu próprio PDF fictício.</p>
  <label for="londresCodigoPiloto">Código de acesso do piloto</label>
  <input id="londresCodigoPiloto" type="password" minlength="32" maxlength="160" autocomplete="off" aria-describedby="londresPilotoAjuda">
- <button id="londresExecutarPiloto" type="button" class="primary">Analisar PDFs</button>
+ <button id="londresExecutarPiloto" type="button" class="primary">Analisar os três exemplos</button>
  <p id="londresEstadoPiloto" role="status" aria-live="polite"></p><ul id="londresResultadosPiloto"></ul>
- <h3>Enviar um PDF para teste</h3>
- <p class="sub">Use apenas um caso fictício ou uma cópia desidentificada. O botão abre sua pasta privada no Google Drive, onde você pode enviar o PDF com sua conta Google. Depois, avise no chat para eu analisar. O envio não dispara análise automática nem compartilha o arquivo com a Gemini.</p>
- <a class="primary" href="https://drive.google.com/drive/folders/1LgRaiVA01b9apag9VCdXX6fCP1mI_kC5" target="_blank" rel="noopener noreferrer">Enviar PDF de teste pelo Drive</a>
+ <h3>Seu PDF de teste</h3>
+ <p class="sub" id="londresTesteInfo">Selecione um PDF fictício de até 4 MB. Ao clicar em analisar, o arquivo será enviado ao serviço da Cloudflare e à Gemini para gerar um rascunho, exibido nesta página. Não use prontuários nem dados reais.</p>
+ <label for="londresArquivoTeste">Selecionar PDF fictício</label>
+ <input id="londresArquivoTeste" type="file" accept=".pdf,application/pdf" aria-describedby="londresTesteInfo">
+ <p><label><input id="londresConfirmaTeste" type="checkbox"> Confirmo que o arquivo é fictício e não contém dados reais.</label></p>
+ <button id="londresAnalisaTeste" type="button" class="primary">Analisar meu PDF</button>
+ <p id="londresEstadoTeste" role="status" aria-live="polite"></p>
+ <pre id="londresResultadoTeste" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre>
  </section>
  <script>
  (() => {
@@ -306,6 +311,29 @@
    status.textContent='Três PDFs fictícios analisados e validados.';
   }catch{status.textContent='O piloto não concluiu a análise. Nenhum resultado parcial foi exibido.';}
   finally{button.disabled=false;}
+ });
+ const pdfInput=document.getElementById('londresArquivoTeste'), consent=document.getElementById('londresConfirmaTeste'), send=document.getElementById('londresAnalisaTeste'), progress=document.getElementById('londresEstadoTeste'), output=document.getElementById('londresResultadoTeste');
+ pdfInput.addEventListener('change',()=>{consent.checked=false;progress.textContent='';output.textContent='';output.hidden=true;});
+ send.addEventListener('click',async()=>{
+  if(button.disabled||send.disabled)return;
+  const file=pdfInput.files[0], code=input.value.trim();
+  output.textContent='';output.hidden=true;
+  if(!file||!/\.pdf$/i.test(file.name)||file.size<12||file.size>4*1024*1024){progress.textContent='Selecione um PDF de até 4 MB.';pdfInput.focus();return;}
+  if(!consent.checked){progress.textContent='Confirme que o PDF é fictício e não contém dados reais.';consent.focus();return;}
+  if(!/^[A-Za-z0-9]{32,160}$/.test(code)){progress.textContent='Digite o código de acesso do piloto acima.';input.focus();return;}
+  input.value='';send.disabled=button.disabled=pdfInput.disabled=consent.disabled=true;
+  progress.textContent='Analisando seu PDF…';
+  try{
+   const response=await fetch('https://londres-piloto.antonio-josevasc.workers.dev/analisar-pdf-teste',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(95000),headers:{Authorization:'Bearer '+code,'Content-Type':'application/pdf','X-Teste-Ficticio':'confirmado'},body:file});
+   const errors={400:'O arquivo não foi reconhecido como PDF válido.',401:'Código do piloto inválido.',413:'O PDF excede o limite de 4 MB.',429:'Aguarde um minuto antes de repetir.'};
+   if(errors[response.status]){progress.textContent=errors[response.status];return;}
+   if(!response.ok)throw Error();
+   const data=await response.json();
+   if(data?.modo!=='pdf-ficticio'||typeof data.rascunho!=='string'||!data.rascunho.trim()||data.rascunho.length>30000)throw Error();
+   output.textContent=data.rascunho;output.hidden=false;progress.textContent='Rascunho gerado. Confira os achados e as páginas no PDF.';
+   pdfInput.value='';consent.checked=false;
+  }catch{progress.textContent='Não foi possível concluir a análise do PDF. Nenhum resultado parcial foi exibido.';}
+  finally{send.disabled=button.disabled=pdfInput.disabled=consent.disabled=false;}
  });
  window.addEventListener('hashchange',()=>{input.value='';});
  })();
