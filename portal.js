@@ -40,7 +40,20 @@ function mountPortalMenu(){
    }
    window.portalRecorte?.enter(active);
  }
- menu.replaceChildren(...links.map(({a})=>a));route();
+ const envios=['analiseLondres','protocolosNotificacoes','idoso','riscosMensal','metasNotificacoes'];
+ const formLinks=envios.map(id=>links.find(({section})=>section.id===id)).filter(Boolean);
+ function menuGroup(label,entries,variant){
+   const group=document.createElement('div'), title=document.createElement('p');
+   group.className='portal-nav-group '+variant;group.setAttribute('role','group');
+   title.className='portal-nav-heading';title.id='portal-grupo-'+variant;title.textContent=label;
+   group.setAttribute('aria-labelledby',title.id);
+   group.append(title,...entries.map(({a})=>a));
+   return group;
+ }
+ menu.replaceChildren(
+   menuGroup('Indicadores e gestão',links.filter(({section})=>!envios.includes(section.id)),'portal-nav-base'),
+   menuGroup('Envios e análises',formLinks,'portal-nav-work')
+ );route();
  window.addEventListener('hashchange',route);
 }
 mountPortalMenu();
