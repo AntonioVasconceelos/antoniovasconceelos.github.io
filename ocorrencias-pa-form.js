@@ -112,14 +112,14 @@ function writeField(spec){
 }
 function selectDialog(label,options,select,trigger){
  const dialog=make('dialog',null,{'aria-label':'Selecionar '+label});dialog.style.cssText='width:min(34rem,90vw);max-height:85vh;padding:1rem;border:1px solid #dbe4ec;border-radius:.75rem';
- const search=make('input',null,{type:'search',placeholder:'Buscar...','aria-label':'Buscar'}), list=make('div'), choices=make('fieldset'), cancel=btn('Cancelar'), confirm=btn('Confirmar'), clear=btn('Limpar seleção');
+ const search=make('input',null,{type:'search',placeholder:'Buscar...','aria-label':'Buscar'}), list=make('div'), choices=make('fieldset'), cancel=btn('Cancelar'), clear=btn('Limpar seleção');
  list.style.cssText='max-height:50vh;overflow:auto';choices.style.cssText='border:0;padding:.4rem';const actions=make('div',null,{class:'ocpa-actions'});
- let selected=select.value;const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- function filter(){choices.replaceChildren();for(const value of options){if(!normalize(value).includes(normalize(search.value.trim())))continue;const row=make('label');row.style.cssText='display:flex;align-items:center;gap:.5rem;padding:.25rem';const radio=make('input',null,{type:'radio',name:'ocpa-option',value});radio.style.cssText='width:auto;display:inline';radio.checked=value===selected;radio.addEventListener('change',()=>{selected=value;confirm.disabled=false;});row.append(radio,make('span',value));choices.append(row);}if(!choices.childElementCount)choices.append(make('p','Nenhuma opção encontrada.'));}
+ const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function filter(){choices.replaceChildren();for(const value of options){if(!normalize(value).includes(normalize(search.value.trim())))continue;const option=btn(value);option.style.cssText='display:block;width:100%;text-align:left;margin:.2rem 0';option.setAttribute('aria-pressed',String(value===select.value));option.addEventListener('click',()=>apply(value));choices.append(option);}if(!choices.childElementCount)choices.append(make('p','Nenhuma opção encontrada.'));}
  function apply(value){dialog.close();if(value!==select.value){select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));}}
- search.addEventListener('input',filter);cancel.addEventListener('click',()=>dialog.close());clear.addEventListener('click',()=>apply(''));confirm.addEventListener('click',()=>apply(selected));
- confirm.disabled=!selected;clear.disabled=!selected;dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
- list.append(choices);actions.append(cancel,clear,confirm);dialog.append(make('h3','Selecionar '+label),search,list,actions);mount.append(dialog);filter();dialog.showModal();search.focus();
+ search.addEventListener('input',filter);cancel.addEventListener('click',()=>dialog.close());clear.addEventListener('click',()=>apply(''));
+ clear.disabled=!select.value;dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+ list.append(choices);actions.append(cancel,clear);dialog.append(make('h3','Selecionar '+label),search,list,actions);mount.append(dialog);filter();dialog.showModal();search.focus();
 }
 function render(focus){
  const defs=sections(state);
