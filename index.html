@@ -245,7 +245,28 @@
 </section>
 <section id="pendenciasNotificacoes" aria-labelledby="pendenciasNotifTitulo" hidden>
 <header class="thermo-heading"><div><h1 id="pendenciasNotifTitulo">Pendências de notificações</h1><p class="section-intro">Hospital Family · Acompanhamento das pendências</p></div></header>
-<section class="panel" aria-label="Dados da seção"><h2>Planilha ainda não analisada</h2><p>Os recortes serão organizados a partir do Excel. Esta seção ainda não tem dados e não altera nenhuma notificação no Interact.</p></section>
+<section class="panel" aria-labelledby="farolSemanalTitulo">
+<h2 id="farolSemanalTitulo">Histórico semanal de pendências</h2>
+<p>Uma fotografia por semana, com a quantidade de pendências por responsável. Este histórico não altera a fila operacional nem o Interact.</p>
+<p id="farolSemanalStatus" role="status">Carregando o histórico privado…</p>
+<div id="farolSemanalConteudo" hidden>
+ <div class="farol-filtros"><label>Recorte <select id="farolSemana"></select></label><label>Evolução <select id="farolPessoa"></select></label></div>
+ <p id="farolTotal" class="farol-total"></p>
+ <p id="farolComparacao"></p>
+ <div id="farolTabela" class="farol-scroll"></div>
+ <h3>Evolução por semana</h3><div id="farolEvolucao" class="farol-scroll"></div>
+ <p><small>Um nome ausente no recorte é mostrado como “Sem dado”, não como zero.</small></p>
+</div></section>
+<style>
+#pendenciasNotificacoes .farol-filtros{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}
+#pendenciasNotificacoes .farol-filtros label{min-width:0;max-width:100%}
+#pendenciasNotificacoes .farol-filtros select{display:block;margin-top:.3rem;max-width:min(82vw,29rem);padding:.4rem}
+#pendenciasNotificacoes .farol-total{font-weight:750;font-size:1.45rem;margin-bottom:.2rem}
+#pendenciasNotificacoes .farol-scroll{overflow:auto}
+#pendenciasNotificacoes table{width:100%;border-collapse:collapse}
+#pendenciasNotificacoes th,#pendenciasNotificacoes td{text-align:left;padding:.5rem;border-bottom:1px solid #dce5ed;vertical-align:top}
+#pendenciasNotificacoes th:not(:first-child),#pendenciasNotificacoes td:not(:first-child){text-align:right}
+</style>
 </section>
 <section id="metas" aria-labelledby="metas-titulo" hidden>
  <div class="thermo-heading"><div><h1 id="metas-titulo">Metas de Segurança</h1><p class="section-intro">Resumo Novo · Hospital Family · 2026</p><p id="metasFonte" class="source-label module-source"></p></div><button id="sairMetas" type="button" class="quiet-action noprint">Sair</button></div>
@@ -1095,7 +1116,65 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   ev.preventDefault();
   document.getElementById('acessoStatus').textContent='A página não conseguiu carregar o botão de acesso. Recarregue a página.';
 });
-</script><script src="./entrada-senha.js?v=londres-sessao2" defer></script>
+</script><script>
+(()=>{
+ const el=id=>document.getElementById(id), status=el('farolSemanalStatus'), area=el('farolSemanalConteudo');
+ const select=el('farolSemana'), person=el('farolPessoa'), fmt=new Intl.NumberFormat('pt-BR');
+ let weeks=[];
+ const label=d=>d.split('-').reverse().join('/');
+ const total=m=>[...m.values()].reduce((a,b)=>a+b,0);
+ const delta=n=>n===0?'0':(n>0?'+':'−')+fmt.format(Math.abs(n));
+ const val=n=>n===undefined?'Sem dado':fmt.format(n);
+ const td=(tag,t)=>{const node=document.createElement(tag);node.textContent=t;return node;};
+ function table(box, headers, data){
+  const t=document.createElement('table'),head=t.createTHead().insertRow(), body=t.createTBody();
+  for(const h of headers){const th=td('th',h);th.scope='col';head.append(th);}
+  for(const row of data){const tr=body.insertRow();row.forEach((x,i)=>{const cell=td(i===0?'th':'td',x);if(!i)cell.scope='row';tr.append(cell);});}
+  el(box).replaceChildren(t);
+ }
+ function trend(){
+  const p=person.value;
+  table('farolEvolucao',['Data do recorte','Pendências'],weeks.map(([d,m])=>[label(d),val(p?m.get(p):total(m))]));
+ }
+ function draw(){
+  const pos=weeks.findIndex(([d])=>d===select.value);if(pos<0)return;
+  const current=weeks[pos][1], prev=weeks[pos+1], old=prev?.[1], names=new Set([...current.keys(),...(old?.keys()??[])]);
+  el('farolTotal').textContent=fmt.format(total(current))+' pendências · '+fmt.format(current.size)+' responsáveis';
+  el('farolComparacao').textContent=old?'Comparação com o recorte de '+label(prev[0])+': '+delta(total(current)-total(old))+' no total.':'Primeiro recorte disponível para comparação.';
+  const sorted=[...names].sort((a,b)=>(current.get(b)??-1)-(current.get(a)??-1)||a.localeCompare(b,'pt-BR'));
+  table('farolTabela',old?['Responsável','Selecionado','Anterior','Variação']:['Responsável','Pendências'],sorted.map(n=>{
+   const a=current.get(n),b=old?.get(n);return old?[n,val(a),val(b),a===undefined||b===undefined?'—':delta(a-b)]:[n,val(a)];
+  }));
+  trend();
+ }
+ function clear(msg){weeks=[];select.replaceChildren();person.replaceChildren();el('farolTabela').replaceChildren();el('farolEvolucao').replaceChildren();el('farolTotal').textContent='';el('farolComparacao').textContent='';area.hidden=true;status.hidden=false;status.textContent=msg;}
+ select.addEventListener('change',draw);person.addEventListener('change',trend);
+ window.portalFarolSemanal={
+  loading(){clear('Carregando o histórico privado…');},
+  reset(){clear('Entre no painel para ver o histórico.');},
+  error(){clear('Não foi possível carregar o histórico privado. Tente sair e entrar novamente.');},
+  show(data){
+   weeks=Object.entries(data??{}).flatMap(([d,raw])=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return [];
+    try {
+     const rows=JSON.parse(raw), map=new Map();
+     if(!Array.isArray(rows)||rows.length>1000)return [];
+     for(const row of rows){
+      if(!Array.isArray(row)||row.length!==2||typeof row[0]!=='string'||!row[0].trim()||!Number.isSafeInteger(row[1])||row[1]<0||map.has(row[0].trim()))return [];
+      map.set(row[0].trim(),row[1]);
+     }
+     return [[d,map]];
+    }catch{return [];}
+   }).sort(([a],[b])=>b.localeCompare(a));
+   if(!weeks.length){clear('Ainda não há recortes semanais disponíveis.');return;}
+   const names=[...new Set(weeks.flatMap(([,m])=>[...m.keys()]))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+   select.replaceChildren(...weeks.map(([d])=>new Option(label(d),d)));
+   person.replaceChildren(new Option('Total do Hospital Family',''),...names.map(n=>new Option(n,n)));
+   status.hidden=true;area.hidden=false;draw();
+  }
+ };
+})();
+</script><script src="./entrada-senha.js?v=farol-semanal1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 
 
