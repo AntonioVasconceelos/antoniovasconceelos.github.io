@@ -403,6 +403,14 @@
    const line=sourceLine.trim();
    if(!line)continue;
    const plain=line.replace(/^#{1,6}\s+/,'').replace(/\*\*/g,'').trim();
+   const subheading=plain.replace(/^[-•*]\s+/,'').replace(/:\s*$/,'');
+   const major=subheading==='Resumo executivo';
+   const ppcGroup=['PPCs sustentados pelos registros','Possíveis PPCs, a confirmar'].includes(subheading);
+   if(major||ppcGroup){
+    if(major){group=document.createElement('section');sections.append(group);}
+    const title=document.createElement(major?'h2':'h3');title.textContent=subheading;
+    (group||sections).append(title);list=null;continue;
+   }
    const heading=plain.match(/^([1-7])[.)]\s+(.+?)\s*:?$/);
    if(heading&&normalize(heading[2])===normalize(expected[Number(heading[1])-1])){
     group=document.createElement('section');
@@ -475,11 +483,12 @@
  <section class="panel g1-start" aria-labelledby="londresPromptTitulo">
    <h2 id="londresPromptTitulo">Prompt de análise</h2>
    <p class="sub">Diretrizes para aplicar ao PDF. Use o texto abaixo junto ao arquivo em um ambiente autorizado.</p>
+   <p><strong>Resumo executivo na abertura.</strong> Em PDFs fictícios, apresentar nome completo, data de nascimento, número de atendimento, idade no atendimento, diagnóstico principal e comorbidades, somente quando documentados. Resumir o evento, o dano, o principal PPC sustentado, se houver, e o que ainda pode mudar a conclusão. Não use prontuários reais no piloto.</p>
    <ol id="londresPrompt">
      <li><strong>Base técnica.</strong> Distinguir circunstância de risco, quase erro, incidente sem dano e evento adverso. Classificar separadamente o grau de dano (leve, moderado, grave ou óbito) e o enquadramento na lista vigente de <em>never events</em> da Anvisa. Não presumir ausência de dano, nexo com óbito ou causalidade. Fundamentar em Anvisa, OMS e Protocolo de Londres; sinalizar o que exige validação do Núcleo de Segurança do Paciente.</li>
-     <li><strong>Problemas na prestação do cuidado (PPCs).</strong> Para cada PPC, indicar o cuidado esperado, o que aconteceu, quando e a evidência com página. Distinguir PPC, fatores contribuintes, barreiras e desfecho. Se a evidência for insuficiente, registrar “possível PPC, a confirmar”, sem atribuir culpa.</li>
+     <li><strong>Problemas na prestação do cuidado (PPCs).</strong> Separar PPCs sustentados pelos registros de possíveis PPCs a confirmar. Para cada PPC, indicar o cuidado esperado, o que aconteceu, quando e a evidência com página. Distinguir PPC, fatores contribuintes, barreiras e desfecho. Se a evidência for insuficiente, registrar “possível PPC, a confirmar”, sem atribuir culpa.</li>
      <li><strong>Aplicar o Protocolo de Londres.</strong> Reconstruir a trajetória do cuidado, apontar o que funcionou, os PPCs, as barreiras e os fatores contribuintes do sistema. Separar fatos, hipóteses e lacunas. Indicar o que precisa ser confirmado em outras fontes, inclusive com o paciente ou a família, quando pertinente. Não presumir uma causa única.</li>
-     <li><strong>Um 5W2H por ação.</strong> Vincular cada ação ao PPC ou fator contribuinte correspondente. Indicar o quê, por quê, onde, quando, quem, como e quanto custa. Incluir um indicador de efetividade. Não inventar custos, prazos institucionais ou responsáveis; identificar propostas como tal.</li>
+     <li><strong>Um 5W2H por ação.</strong> Priorizar mudanças de processo e barreiras, evitando treinamento isolado como resposta principal. Vincular cada ação ao PPC ou fator contribuinte correspondente. Indicar o quê, por quê, onde, quando, quem, como e quanto custa. Incluir um indicador de efetividade separado da conclusão da ação. Não inventar custos, prazos institucionais ou responsáveis; identificar propostas como tal.</li>
      <li><strong>Cronologia do cuidado.</strong> Reconstruir a trajetória por etapas: contexto antes do evento, detecção, resposta da equipe, reavaliação e desfecho documentado. Usar evoluções médicas, de enfermagem e multiprofissionais, exames e demais registros. Para cada marco, mostrar data e hora do ocorrido, assinatura, achado ou decisão, conduta e resposta do paciente, quando documentados. Na assinatura, apresentar somente o nome completo tal como registrado e a sigla com o número de registro, sem os rótulos “Profissional” e “Conselho”. Não exibir páginas nesta seção. Distinguir horário do ocorrido do horário do registro e indicar dados ausentes sem inferir. Incluir resultados normais quando explicarem uma decisão e omitir registros de rotina ou repetidos.</li>
      <li><strong>Fidelidade ao prontuário.</strong> Nunca inventar, completar por suposição ou alterar dados. Preservar os valores e registros da fonte. Sinalizar se um dado estiver ausente, ilegível ou divergente, sem preencher lacunas nem corrigir o original por conta própria.</li>
      <li><strong>Pontos de esclarecimento.</strong> Após analisar o prontuário completo, reúna as dúvidas que podem mudar a compreensão do caso, a classificação do incidente ou os PPCs. Para cada ponto, formule uma pergunta objetiva, indique o registro e a página que motivaram a dúvida, explique por que ela importa e sugira qual fonte pode esclarecê-la. Se parte do PDF estiver ilegível ou incompleta, sinalize a limitação. Não trate ausência de registro como prova de que o cuidado não ocorreu. Se não identificar pontos relevantes, informe isso explicitamente.</li>
