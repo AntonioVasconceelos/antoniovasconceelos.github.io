@@ -82,7 +82,7 @@
     }finally{clearTimeout(timer);}
   }
   function closeDashboard(){
-    thermSession++;window.portalLondresSessao?.disconnect();window.portalFilaProtocolos?.disconnect();window.portalRiscosMensal?.disconnect();window.portalSeloQuestionarios?.disconnect();window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    thermSession++;window.portalOcorrenciasPA?.disconnect();window.portalLondresSessao?.disconnect();window.portalFilaProtocolos?.disconnect();window.portalRiscosMensal?.disconnect();window.portalSeloQuestionarios?.disconnect();window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
     window.portalFarolSemanal?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
@@ -431,6 +431,7 @@
           return back.body;
         };
         window.portalSeloQuestionarios?.connect(privateFormsAccess('seloQuestionariosV1'));
+        window.portalOcorrenciasPA?.connect(privateFormsAccess('ocorrenciasHospitaisPAV1'),{autor:'ANTONIO JOSE DE VASCONCELOS NETO',departamento:'HF - ADMINISTRACAO / NDI / FAMILY HOSPITAL'});
         window.portalRiscosMensal?.connect(privateFormsAccess('riscosMensalV1'));
         // A conexão de Protocolos permanece bloqueada até validação das regras dedicadas.
         window.portalRascunhoTeste?.connectFull(privateFormsAccess('metasAuditoriasV1'));
