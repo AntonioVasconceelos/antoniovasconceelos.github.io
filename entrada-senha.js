@@ -83,9 +83,21 @@
   }
   function closeDashboard(){
     thermSession++;window.portalLondresSessao?.disconnect();window.portalFilaProtocolos?.disconnect();window.portalRiscosMensal?.disconnect();window.portalSeloQuestionarios?.disconnect();window.portalRascunhoTeste?.disconnect();window.portalRecorte?.reset();window.portalFontes?.reset();window.portalReuniao?.reset();window.portalInicioAuditoria?.reset();window.portalInsights?.reset();window.portalAcoesHub?.reset();window.portalTools?.reset();window.portalOrigens?.reset();window.portalAcoesCompartilhadas?.reset();window.portalGestaoCasos?.reset();window.portalProtocolos?.reset();window.portalPrioridades?.reset();window.portalComissoes?.reset();window.portalIdoso?.reset();window.portalTermometro?.reset();window.portalNotificacoes?.reset();window.portalMetas?.reset();window.portalMetasPlanos?.reset();
+    window.portalFarolSemanal?.reset();
     dates.clear();datasets.clear();ui('fonte').hidden=true;ui('painel').hidden=true;ui('links').hidden=true;
     ui('auditMobileCards')?.replaceChildren();ui('dashboard').hidden=true;ui('indicePainel').hidden=true;ui('nuvem').hidden=false;
     document.body.classList.add('locked');status(email?'':firstNote);passwordField.focus();
+  }
+  async function loadFarolSemanal(token,session){
+    if(!window.portalFarolSemanal)return;
+    window.portalFarolSemanal.loading();
+    try{
+      const url=new URL('/auditoria/farolPendenciasSemanalV1.json',base);
+      url.searchParams.set('auth',token);url.searchParams.set('timeout','8s');
+      const r=await request(url,{method:'GET'});
+      if(session!==thermSession)return;
+      if(r.response.ok)window.portalFarolSemanal.show(r.body);else window.portalFarolSemanal.error();
+    }catch{if(session===thermSession)window.portalFarolSemanal.error();}
   }
   async function loadGestaoCasos(token,session){
     try{
@@ -366,6 +378,7 @@
       void loadAuditStarts(signed.body,session);
       void loadOrigins(signed.body.idToken,session);
       void loadGestaoCasos(signed.body.idToken,session);
+      void loadFarolSemanal(signed.body.idToken,session);
       void loadThermometer(signed.body.idToken,session);
       void loadNotifications(signed.body.idToken,session);
       void loadMetas(signed.body.idToken,session);
