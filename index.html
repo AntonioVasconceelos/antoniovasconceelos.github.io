@@ -319,10 +319,23 @@
 <section id="ocorrenciasHospitaisPA" aria-labelledby="ocorrenciasHospitaisPATitulo" hidden>
   <div class="thermo-heading"><div><h1 id="ocorrenciasHospitaisPATitulo">Ocorrências – Hospitais/PA</h1><p class="section-intro">Hospital Family · Notificações no Interact</p></div></div>
   <div class="panel">
-    <h2>Notificar uma ocorrência</h2>
+    <h2>Registrar uma ocorrência</h2>
     <p>Abra o formulário oficial para registrar uma ocorrência de hospital ou pronto atendimento.</p>
     <a class="primary quiet-action" href="https://hapvida.interact.com.br/sa/custom/webtickets/intranet/access.jsp?form=NOT_INCIDENTE_HOSP_PA&amp;unit=DEFAULT" target="_blank" rel="noopener noreferrer">Abrir formulário no Interact ↗</a>
   </div>
+  <style>
+    #ocorrenciasHospitaisPA .ocpa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem 1rem}
+    #ocorrenciasHospitaisPA .ocpa-field{display:grid;gap:.35rem;align-content:start;min-width:0;font-weight:600}
+    #ocorrenciasHospitaisPA .ocpa-wide{grid-column:1/-1}
+    #ocorrenciasHospitaisPA :is(input,select,textarea){display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;font-weight:400}
+    #ocorrenciasHospitaisPA .ocpa-actions{display:flex;gap:.7rem;flex-wrap:wrap}
+    #ocorrenciasHospitaisPA .ocpa-list{padding:0;list-style:none}
+    #ocorrenciasHospitaisPA .ocpa-list li{display:flex;justify-content:space-between;gap:.6rem;align-items:center;padding:.65rem 0;border-top:1px solid #dbe4ec;flex-wrap:wrap}
+    @media(max-width:670px){#ocorrenciasHospitaisPA .ocpa-grid{grid-template-columns:minmax(0,1fr)}}
+  </style>
+  <div id="ocorrenciasMount"></div>
+  <script src="./ocorrencias-pa-catalogo.js?v=1"></script>
+  <script src="./ocorrencias-pa-form.js?v=1"></script>
 </section>
 <section id="protocolosNotificacoes" aria-labelledby="protocolosNotificacoesTitulo" hidden>
  <div class="thermo-heading"><div><h1 id="protocolosNotificacoesTitulo">Protocolos Clínicos Notificações</h1><p class="section-intro">Hospital Family · Notificações no Interact</p></div></div>
@@ -1193,7 +1206,7 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   }
  };
 })();
-</script><script src="./entrada-senha.js?v=farol-semanal1" defer></script>
+</script><script src="./entrada-senha.js?v=ocorrencias-pa1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 
 
