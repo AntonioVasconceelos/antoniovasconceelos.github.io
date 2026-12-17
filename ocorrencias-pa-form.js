@@ -28,13 +28,14 @@ function sections(v){
      if(item.id==='det0'){
        for(const extra of add(v.det0,'var')) {
          f.push(extra);
-         if(extra.label==='Quantas notificações você deseja notificar?'){
-           const n=Number(v[extra.id]);if(Number.isInteger(n)&&n>0&&n<=8)for(let i=1;i<=n;i++){
+         }
+       const count=add(v.det0,'var').find(extra=>extra.label==='Quantas notificações você deseja notificar?');
+       if(count){
+           const n=Number(v[count.id]);if(Number.isInteger(n)&&n>0&&n<=8)for(let i=1;i<=n;i++){
              f.push(s('lesaoLocal'+i,'Localização da Lesão por pressão '+i,c.repeat.k87Pa3),s('lesaoTipo'+i,'Tipo de Lesão '+i,c.repeat.k87Pc3));
              if(v['lesaoTipo'+i]==='Outros tipo de lesões')f.push(field('lesaoOutros'+i,'Outros tipo de lesões '+i,'text',true,null,255));
              f.push(s('lesaoOrigem'+i,'Lesão adquirida '+i,c.repeat.k87Pg3,i!==6));
            }
-         }
        }
      }
    }
@@ -49,19 +50,19 @@ function sections(v){
      }
      q.push(item);
      if(i===5&&v.qt5==='Outros')q.push(field('qtOutro','Outros','text',true,null,255));
-     if(i===18&&v.qt18==='Sim')q.push(field('qtOcorrencias','Quantas? (ocorrências)','digits'));
-     if(i===19&&v.qt19==='Sim')q.push(field('qtAmostras','Quantas? (amostras)','digits'));
+     if(i===18&&v.qt18==='Sim')q.push(field('qtOcorrencias','Quantas?','digits'));
+     if(i===19&&v.qt19==='Sim')q.push(field('qtAmostras','Quantas?','digits'));
    }
  }
  return [['Informações Gerais',base],['Classificação · Definição da Notificação',f],...(q.length?[['Classificação · Formulário para Notificação de Queixa Técnica',q]]:[])];
 }
-let access=null, state={}, generation=0, busy=false;
+let access=null, state={}, generation=0, busy=false, classificationTab=0;
 const form=make('form',null,{autocomplete:'off'}), groups=make('div'), note=make('p','',{role:'status','aria-live':'polite'}), summary=make('p','',{role:'status'}), result=make('div');
-const btn=(t)=>make('button',t,{type:'button'}), send=btn('Salvar rascunho'), reset=btn('Limpar formulário'), refresh=btn('Atualizar rascunhos');
+const btn=(t)=>make('button',t,{type:'button'}), send=btn('Salvar rascunho'), reset=btn('Cancelar'), refresh=btn('Atualizar rascunhos');
 send.className='primary';reset.className='quiet-action';refresh.className='quiet-action';
 const actions=make('div',null,{class:'ocpa-actions'});actions.append(send,reset);
 const statusHelp=make('p','Campos com * são obrigatórios no Interact. Você pode salvar um rascunho incompleto e conferir o que falta. Salvar mantém os dados na tela e não envia a ocorrência.',{class:'hint'});
-const anexos=make('section',null,{class:'panel'});anexos.append(make('h2','Anexos'),make('p','Adicione documentos apenas no Interact. Os rascunhos deste painel não guardam arquivos.'));
+const anexos=make('section',null,{class:'panel'});anexos.append(make('h2','Anexos'),make('p','Os anexos são incluídos no formulário oficial. O painel não guarda arquivos no rascunho.'),make('a','Anexar no Interact',{href:official,target:'_blank',rel:'noopener noreferrer',class:'quiet-action'}));
 form.addEventListener('submit',e=>e.preventDefault());
 form.append(statusHelp,groups,anexos,actions,note);
 const drafts=make('section',null,{class:'panel'});drafts.append(make('h2','Fila privada · Pendentes'),refresh,summary,result);
@@ -69,7 +70,8 @@ mount.append(form,drafts);
 function writeField(spec){
  const {id,label,type,needed,opts,max}=spec;
  const wrapper=make('label',null,{for:'ocpa-'+id,class:'ocpa-field'+(type==='textarea'?' ocpa-wide':'')});
- wrapper.append(make('span',label+(needed?' *':'')));
+ const caption=label+(id==='evento'?' :':id==='registro'?'':':')+(needed?' *':'');
+ wrapper.append(make('span',caption));
  const e=make(type==='select'?'select':type==='textarea'?'textarea':'input',null,{id:'ocpa-'+id,name:id});
  if(type==='select'){
    e.append(make('option','Selecione…',{value:''}));
@@ -79,7 +81,7 @@ function writeField(spec){
  }else e.type=type;
  if(max)e.maxLength=max;
  if(needed)e.setAttribute('aria-required','true');
- if(!access)e.disabled=true;
+ if(!access||type==='fixed')e.disabled=true;
  e.value=state[id]||'';
  if(type==='select'){
    e.addEventListener('change',()=>{
@@ -88,7 +90,7 @@ function writeField(spec){
      const wipe=(keys)=>Object.keys(state).forEach(k=>{if(keys.some(r=>r.test(k)))delete state[k]});
      const lesion=/^lesao/;
      if(id==='local')delete state.unidade;
-     if(id==='tipo')wipe([/^subtipo$/, /^det/, /^var/,lesion,/^qt/]);
+     if(id==='tipo'){classificationTab=0;wipe([/^subtipo$/, /^det/, /^var/,lesion,/^qt/]);}
      if(id==='subtipo')wipe([/^det/,/^var/,lesion]);
      if(id==='det0')wipe([/^var/,lesion]);
      if(id==='imediatas'&&e.value!=='Sim')delete state.descricaoImediatas;
@@ -99,16 +101,40 @@ function writeField(spec){
      render(id);
    });
  }else if(type!=='fixed')e.addEventListener('input',()=>{state[id]=e.value;});
- wrapper.append(e);return wrapper;
+ if(type==='select'){
+   // Keep select as an accessible fallback for browsers without dialogs.
+   if(typeof HTMLDialogElement!=='undefined'&&typeof HTMLDialogElement.prototype.showModal==='function'){
+     const trigger=btn(e.value||'Clique para selecionar');trigger.id='ocpa-pick-'+id;trigger.disabled=e.disabled;trigger.setAttribute('aria-label',label+': '+trigger.textContent);trigger.setAttribute('aria-haspopup','dialog');
+     trigger.addEventListener('click',()=>selectDialog(label,opts,e,trigger));e.hidden=true;e.style.display='none';wrapper.append(e,trigger);
+   }else wrapper.append(e);
+ }else wrapper.append(e);
+ return wrapper;
+}
+function selectDialog(label,options,select,trigger){
+ const dialog=make('dialog',null,{'aria-label':'Selecionar '+label});dialog.style.cssText='width:min(34rem,90vw);max-height:85vh;padding:1rem;border:1px solid #dbe4ec;border-radius:.75rem';
+ const search=make('input',null,{type:'search',placeholder:'Buscar...','aria-label':'Buscar'}), list=make('div'), choices=make('fieldset'), cancel=btn('Cancelar'), confirm=btn('Confirmar'), clear=btn('Limpar seleção');
+ list.style.cssText='max-height:50vh;overflow:auto';choices.style.cssText='border:0;padding:.4rem';const actions=make('div',null,{class:'ocpa-actions'});
+ let selected=select.value;const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function filter(){choices.replaceChildren();for(const value of options){if(!normalize(value).includes(normalize(search.value.trim())))continue;const row=make('label');row.style.cssText='display:flex;align-items:center;gap:.5rem;padding:.25rem';const radio=make('input',null,{type:'radio',name:'ocpa-option',value});radio.style.cssText='width:auto;display:inline';radio.checked=value===selected;radio.addEventListener('change',()=>{selected=value;confirm.disabled=false;});row.append(radio,make('span',value));choices.append(row);}if(!choices.childElementCount)choices.append(make('p','Nenhuma opção encontrada.'));}
+ function apply(value){dialog.close();if(value!==select.value){select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));}}
+ search.addEventListener('input',filter);cancel.addEventListener('click',()=>dialog.close());clear.addEventListener('click',()=>apply(''));confirm.addEventListener('click',()=>apply(selected));
+ confirm.disabled=!selected;clear.disabled=!selected;dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+ list.append(choices);actions.append(cancel,clear,confirm);dialog.append(make('h3','Selecionar '+label),search,list,actions);mount.append(dialog);filter();dialog.showModal();search.focus();
 }
 function render(focus){
- groups.replaceChildren(...sections(state).map(([title,specs])=>{
-   const section=make('section',null,{class:'panel'});
-   const grid=make('div',null,{class:'ocpa-grid'});
-   grid.append(...specs.map(writeField));section.append(make('h2',title),grid);return section;
- }));
+ const defs=sections(state);
+ const general=make('section',null,{class:'panel'});
+ const grid=specs=>{const g=make('div',null,{class:'ocpa-grid'});g.append(...specs.map(writeField));return g;};
+ general.append(make('h2','Informações Gerais'),grid(defs[0][1]));
+ const classification=make('section',null,{class:'panel'});classification.append(make('h2','Classificação'));
+ const views=defs.slice(1), titles=['Definição da Notificação','Formulário para Notificação de Queixa Técnica'];
+ if(classificationTab>=views.length)classificationTab=0;
+ const nav=make('div',null,{class:'ocpa-actions','aria-label':'Abas da classificação'});
+ for(let i=0;i<views.length;i++){const tab=btn(titles[i]);tab.setAttribute('aria-pressed',String(i===classificationTab));if(i===classificationTab)tab.className='primary';tab.addEventListener('click',()=>{classificationTab=i;render();groups.querySelector('[aria-pressed="true"]')?.focus();});nav.append(tab);}
+ classification.append(nav,grid(views[classificationTab][1]));
+ groups.replaceChildren(general,classification);
  send.disabled=!access||busy;reset.disabled=!access||busy;refresh.disabled=!access||busy;
- if(focus)document.getElementById('ocpa-'+focus)?.focus({preventScroll:true});
+ if(focus)(document.getElementById('ocpa-pick-'+focus)||document.getElementById('ocpa-'+focus))?.focus({preventScroll:true});
 }
 const validString=(s)=>typeof s==='string';
 function activePayload(){
@@ -141,7 +167,7 @@ async function reload(){
     const open=btn('Abrir rascunho');open.className='quiet-action';open.addEventListener('click',()=>{
       if(!access||busy)return;
       if(!window.confirm('Substituir o preenchimento atual pelo rascunho selecionado?'))return;
-      state={...data};render();note.textContent='Rascunho aberto. Salvar cria um novo rascunho sem alterar o anterior.';
+      state={...data};classificationTab=0;render();note.textContent='Rascunho aberto. Salvar cria um novo rascunho sem alterar o anterior.';
     });
     li.append(make('span',line),open);list.append(li);
   }
@@ -149,14 +175,17 @@ async function reload(){
  }catch{if(current===generation)summary.textContent='Não consegui consultar os rascunhos. Tente atualizar.';}
 }
 refresh.addEventListener('click',reload);
-reset.addEventListener('click',()=>{if(!access||busy||!window.confirm('Limpar o formulário? Os rascunhos salvos serão mantidos.'))return;state={autor:state.autor,departamento:state.departamento,registro:day()};render();note.textContent='Formulário limpo.';});
+reset.addEventListener('click',()=>{if(!access||busy||!window.confirm('Limpar o formulário? Os rascunhos salvos serão mantidos.'))return;state={autor:state.autor,departamento:state.departamento,registro:day()};classificationTab=0;render();note.textContent='Formulário limpo.';});
 send.addEventListener('click',async()=>{
  const api=access,current=generation;
  if(!api||busy)return;
  const {data,missing}=activePayload();
  if(!Object.entries(data).some(([k,v])=>!['autor','departamento','registro'].includes(k)&&v.trim())){note.textContent='Preencha pelo menos um campo antes de salvar.';return;}
- const invalid=[...form.querySelectorAll('input,select,textarea')].find(e=>!e.validity.valid);
- if(invalid){invalid.reportValidity();return;}
+ const defs=sections(state);
+ for(let i=0;i<defs.length;i++){
+   const invalid=defs[i][1].find(spec=>{const e=writeField(spec).querySelector('input,select,textarea');return e&&!e.validity.valid;});
+   if(invalid){classificationTab=Math.max(0,i-1);render(invalid.id);document.getElementById('ocpa-'+invalid.id)?.reportValidity();return;}
+ }
  const payload={versao:1,salvoEm:Date.now(),dados:JSON.stringify(data)};
  if(payload.dados.length>35000){note.textContent='O rascunho ultrapassou o limite total de 35 mil caracteres.';return;}
  const id=crypto.randomUUID();
@@ -170,8 +199,8 @@ send.addEventListener('click',async()=>{
  finally{if(current===generation){busy=false;send.disabled=reset.disabled=refresh.disabled=false;}}
 });
 window.portalOcorrenciasPA={
- connect(api,identity){generation++;access=api;busy=false;state={autor:identity.autor,departamento:identity.departamento,registro:day()};render();summary.textContent='Clique em Atualizar rascunhos para consultar a fila.';},
- disconnect(){generation++;access=null;busy=false;state={};render();note.textContent='';result.replaceChildren();summary.textContent='Entre no painel para consultar a fila privada.';}
+ connect(api,identity){generation++;access=api;busy=false;classificationTab=0;state={autor:identity.autor,departamento:identity.departamento,registro:day()};render();summary.textContent='Clique em Atualizar rascunhos para consultar a fila.';},
+ disconnect(){generation++;access=null;busy=false;classificationTab=0;state={};render();note.textContent='';result.replaceChildren();summary.textContent='Entre no painel para consultar a fila privada.';}
 };
 render();summary.textContent='Entre no painel para consultar a fila privada.';
 })();
