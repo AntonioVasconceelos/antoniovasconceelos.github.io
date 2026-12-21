@@ -153,6 +153,21 @@
      ['Como acompanhar','Compare o mesmo indicador, no mesmo setor e nos meses com dado. A meta de 80% não é um limite estatístico.']
    ]));draw();return panel;
  }
+ let resumoNovo=null;
+ function novoCard(m){
+   const b=resumoNovo;
+   if(!b || (m!==0&&m!==12))return null;
+   const r=m?b.dezembro:b.ano, names=[1,2,3,4,6,7];
+   if(!r||!Number.isSafeInteger(r.auditorias)||!Number.isFinite(r.geral)||!Array.isArray(r.metas)||r.metas.length!==6||!r.metas.every(Number.isFinite))return null;
+   const v=make('section',undefined,'panel'),k=make('div',undefined,'kpis');
+   v.append(make('h2','Resumo Meta Segurança Novo · '+(m?'Dezembro de 2026':'2026')),make('p','Hospital Family · Todos os tipos de auditoria · Último registro no BI: '+b.ultimoRegistro.split('-').reverse().join('/'),'sub'));
+   for(const [nome,valor] of [['Auditorias',number.format(r.auditorias)],['Conformidade geral',p(r.geral)]]){
+     const a=make('article',undefined,'kpi');a.append(make('h3',nome),make('strong',valor));k.append(a);
+   }
+   const l=make('ul',undefined,'notifications-values');names.forEach((n,j)=>l.append(bar('Meta '+String(n).padStart(2,'0'),r.metas[j],'ok')));
+   v.append(k,l,make('p','Recorte do BI não somado ao histórico. As tabelas abaixo continuam na base anterior.','hint'));
+   return v;
+ }
  function render(){
    if(!data)return;
    const m=Number(filter.value),r=data.get(m),indicator=make('section',undefined,'panel'),details=make('section',undefined,'panel');
@@ -180,15 +195,17 @@
      output.replaceChildren(trend(m),sectorCards(m),sectorDetail(m),fold,indicator,details);
    }
    else output.replaceChildren(make('p','O recorte por setor ainda não está disponível nesta carga. Os indicadores abaixo são gerais.','empty'),trend(m),indicator,details);
+   const novo=novoCard(m);if(novo)output.prepend(novo);
 
  }
  for(let i=0;i<=12;i++){const o=make('option',period(i));o.value=String(i);filter.append(o);}
  filter.addEventListener('change',render);
- function clear(message){data=null;setores=null;pick='';sectorMetric='geral';key='geral';setupSectorControls();output.replaceChildren();source.textContent='';container.hidden=true;status.textContent=message;status.hidden=false;}
+ function clear(message){resumoNovo=null;data=null;setores=null;pick='';sectorMetric='geral';key='geral';setupSectorControls();output.replaceChildren();source.textContent='';container.hidden=true;status.textContent=message;status.hidden=false;}
  window.portalMetas=Object.freeze({
   reset:()=>clear('Carregando as metas…'),error:()=>{clear('Não foi possível carregar as metas. Saia e entre novamente para tentar de novo.');window.portalPrioridades?.unavailable('metas');},
   show:d=>{
     if(d?.ano!==2026||d.unidade!=='Hospital Family'||!Array.isArray(d.periodos)||d.periodos.length!==13||new Set(d.periodos.map(x=>x?.mes)).size!==13||!d.periodos.every(x=>Number.isInteger(x?.mes)&&x.mes>=0&&x.mes<=12)){clear('Os dados de metas de 2026 ainda não estão disponíveis.');window.portalPrioridades?.unavailable('metas');return;}
+    resumoNovo=typeof d.resumoBI20261210?.ultimoRegistro==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.resumoBI20261210.ultimoRegistro)?d.resumoBI20261210:null;
     data=new Map(d.periodos.map(x=>[x.mes,x]));filter.value='0';key='geral';setores=readSetores(d.setores);pick='';sectorMetric='geral';setupSectorControls();
     const dt=typeof d.ultimoRegistro==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.ultimoRegistro)?d.ultimoRegistro.split('-').reverse().join('/'):'';
     source.textContent='Fonte: Power BI · Dashboard de Qualidade · Resumo Meta Segurança Novo'+(dt?' · Último registro: '+dt:'');
