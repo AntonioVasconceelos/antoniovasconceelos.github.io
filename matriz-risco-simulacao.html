@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Simulação da matriz | Metas e Hospitais/PA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5fb;color:#132943;font:1rem/1.5 system-ui,sans-serif}header{background:#112c52;color:#fff;padding:1.75rem max(5vw,1rem);border-bottom:4px solid #f3a550}header a{color:#cee9ff}h1,h2,p{margin:.3rem 0 .7rem}h1{font-size:clamp(1.6rem,5vw,2.4rem)}main{width:min(94%,70rem);margin:1.2rem auto 3rem}.notice,.panel{padding:1rem;border:1px solid #cad9eb;border-radius:.7rem;margin-bottom:1rem;background:#fff}.notice{background:#fff5e8;border-color:#e6bc8a;color:#5d3313}.controls{display:flex;flex-wrap:wrap;gap:.55rem;margin:.85rem 0}button{font:inherit;border:1px solid #7899be;border-radius:.45rem;background:white;padding:.55rem .8rem;cursor:pointer}.primary{background:#145da5;color:#fff;border-color:#145da5;font-weight:700}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #3180c9;outline-offset:3px}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;margin-bottom:.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.45rem}label{display:flex;align-items:flex-start;gap:.55rem;padding:.52rem;border:1px solid #d6e2f0;border-radius:.45rem;cursor:pointer}label:has(input:checked){background:#e8f3ff;border-color:#145da5}input{width:1.1rem;height:1.1rem;flex:none}code{font-weight:700}.out{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.62rem;border-bottom:1px solid #d6e2f0;vertical-align:top}thead{background:#e8f0fa}.muted{color:#415775}a{text-underline-offset:.18em}
+</style></head><body>
+<header><a href="./#visao">← Voltar ao painel</a><h1>Simulação da matriz de risco</h1><p>Metas de Segurança → Ocorrências – Hospitais/PA · v2</p></header>
+<main>
+<p class="notice"><strong>Modo de teste ativo.</strong> Use apenas situações fictícias. Esta tela não salva rascunhos, não altera a matriz do Firebase e não envia notificações.</p>
+<section class="panel"><h2>1. Selecione os itens não conformes</h2><p>Teste os 14 cruzamentos de tipo e subtipo e os sete complementos de risco de queda.</p><fieldset><legend>Não conformidades fictícias</legend><div class="grid" id="itens"></div></fieldset>
+<div class="controls"><button type="button" id="todos">Selecionar os 21</button><button type="button" id="limpar">Limpar</button><button type="button" class="primary" id="simular">Simular cruzamento</button></div></section>
+<section class="panel"><h2>2. Confira a classificação simulada</h2><p id="status" role="status">Nenhum cruzamento executado.</p><div id="resultado" class="out"></div><p class="muted">O resultado mostra o cruzamento, não a validação de todos os campos obrigatórios de uma ocorrência.</p></section>
+</main><script>
+const dados = [["EL-01", "Início do protocolo ELPO", "META 4 - CIRURGIA / PARTO SEGURO", "Pré- operatório", null], ["EL-03", "Posicionamento preventivo", "META 4 - CIRURGIA / PARTO SEGURO", "Intra-operatório", null], ["M1-02", "Reconhecimento dos identificadores da pulseira", "META 1 - IDENTIFICAÇÃO DO PACIENTE", "Pulseira de identificação com dados errados", null], ["M1-12", "Retirada da pulseira na alta", "META 1 - IDENTIFICAÇÃO DO PACIENTE", "Paciente sem pulseira de identificação", null], ["M2-08", "Comunicação sobre o tratamento", "META 2 - COMUNICAÇÃO EFETIVA", "Ausência da SAE ou etapas da SAE", null], ["M3-01", "Reconhecimento de medicamentos de alta vigilância", "META 3 - MEDICAMENTO SEGURA", "Erro de prescrição", null], ["M3-03", "Destaque na prescrição de medicamentos de alta vigilância", "META 3 - MEDICAMENTO SEGURA", "Erro de prescrição", null], ["M4-10", "Admissão no Centro Cirúrgico", "META 4 - CIRURGIA / PARTO SEGURO", "Pré- operatório", null], ["M4-35", "Embrocação vaginal quando indicada", "META 4 - CIRURGIA / PARTO SEGURO", "Pré- operatório", null], ["M4-49", "Admissão na recuperação pós-anestésica", "META 4 - CIRURGIA / PARTO SEGURO", "Pós-operatótio", null], ["M4-57", "Contato pele a pele", "META 4 - CIRURGIA / PARTO SEGURO", "Intra-operatório", null], ["M6-02", "Orientação ao paciente sobre risco de queda", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Risco de queda", "grades abaixadas"], ["M6-03", "Orientação ao acompanhante sobre risco de queda", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Risco de queda", "grades abaixadas"], ["M6-04", "Sinalização de risco de queda à beira-leito", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Risco de queda", "grades abaixadas"], ["M6-06", "Avaliação inicial de risco de queda", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Risco de queda", "grades abaixadas"], ["M6-07", "Avaliação diária de risco de queda", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Risco de queda", "grades abaixadas"], ["M6-08", "Prescrição de prevenção de queda", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Risco de queda", "grades abaixadas"], ["M6-09", "Realização e checagem de cuidados preventivos", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Risco de queda", "grades abaixadas"], ["M7-01", "Orientação sobre prevenção de lesão por pressão", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Lesão por pressão", null], ["M7-02", "Sinalização de risco de lesão por pressão", "META 6 - QUEDA E LESÃO POR PRESSÃO", "Lesão por pressão", null], ["M7-07", "Evidência de avaliação nutricional", "Falha no preenchimento ou completude do prontuário", "Formulários sem o preenchimento dos dados corretos ou completos", null]];
+const q = id => document.getElementById(id);
+function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
+const checks=dados.map(([id,titulo])=>{
+  const label=el('label'), input=el('input'), span=el('span');
+  input.type='checkbox';input.value=id;
+  span.append(el('code',id),document.createTextNode(' · '+titulo));
+  label.append(input,span);q('itens').append(label);return input;
+});
+function invalidar(){q('resultado').replaceChildren();q('status').textContent='Seleção alterada. Clique em Simular cruzamento.'}
+q('itens').addEventListener('change',invalidar);
+q('todos').addEventListener('click',()=>{checks.forEach(c=>c.checked=true);invalidar()});
+q('limpar').addEventListener('click',()=>{checks.forEach(c=>c.checked=false);invalidar()});
+q('simular').addEventListener('click',()=>{
+ const selecionados=new Set(checks.filter(c=>c.checked).map(c=>c.value));
+ const linhas=dados.filter(r=>selecionados.has(r[0]));
+ q('resultado').replaceChildren();
+ q('status').textContent=linhas.length ? linhas.length+' '+(linhas.length===1?'item simulado.':'itens simulados.')+' Nenhum envio realizado.' : 'Selecione pelo menos um item.';
+ if(!linhas.length)return;
+ const t=el('table'), head=el('thead'), body=el('tbody'), tr=el('tr');
+ ['Item','Tipo','Subtipo','Complemento'].forEach(k=>{const th=el('th',k);th.scope='col';tr.append(th)});head.append(tr);
+ linhas.forEach(([id,,tipo,subtipo,complemento])=>{const row=el('tr');[id,tipo,subtipo,complemento??'Não definido para este teste'].forEach(v=>row.append(el('td',v)));body.append(row)});
+ t.append(head,body);q('resultado').append(t);
+});
+</script></body></html>
