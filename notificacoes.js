@@ -131,6 +131,27 @@
    const scroll=output.querySelector('.notifications-month-scroll');if(scroll)scroll.scrollLeft=current;
    const target=m?output.querySelector('.notifications-month[data-month="'+m+'"]'):output.querySelector('.notifications-annual');target?.focus({preventScroll:true});
  }
+ function reportsCard(month){
+   const rows=data.relatoriosMensais?.[String(month)];
+   if(!Array.isArray(rows)||!rows.length)return null;
+   const box=make('details',undefined,'panel module-disclosure');
+   box.append(make('summary','Relatórios do Interact · '+number.format(rows.length)+' '+(rows.length===1?'notificação':'notificações')));
+   box.append(make('p','Registros selecionados pela data de cadastro. Não alteram os totais do BI.','hint'));
+   for(const row of rows){
+     if(!row||typeof row.numero!=='string'||!Array.isArray(row.pacientes))continue;
+     const entry=make('article',undefined,'notifications-card-group');
+     entry.append(make('h3','NOT - HOSP/PA - '+row.numero),make('p','Setor notificado: '+row.setor+' · Cadastro: '+brDate(row.cadastro),'sub'));
+     if(row.evento&&row.evento.slice(0,7)!==row.cadastro?.slice(0,7))entry.append(make('p','Data do evento informada na ficha: '+brDate(row.evento),'hint'));
+     const list=make('ul');
+     for(const p of row.pacientes){
+       const item=make('li');
+       item.append(make('strong',p.iniciais+' · Atendimento '+p.atendimento),make('p',p.resumo));
+       list.append(item);
+     }
+     entry.append(list);box.append(entry);
+   }
+   return box;
+ }
  function render(){
    if(!data)return;
    const month=Number(filter.value), rec=data.periodos.find(p=>p.mes===month), title=sections.find(([k])=>k===active)[1];
@@ -172,6 +193,8 @@
      panel.append(metricRows(values,title,true));
    }
    output.replaceChildren(seriesCard(month,title));
+   const reports=month&&active==='resumo'?reportsCard(month):null;
+   if(reports)output.append(reports);
    if(active==='resumo')output.append(deadlinesTrend(month),deadlineCard(rec,month));
    output.append(panel);
  }
