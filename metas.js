@@ -138,14 +138,14 @@
    const panel=make('section',undefined,'panel metas-global-trend'),label=make('label','Indicador '),select=make('select'),view=make('div');
    for(const [k,v] of Object.entries(series)){const o=make('option',v);o.value=k;select.append(o);}select.value=key;
    function draw(){
-     const points=meses.map((name,i)=>({name,value:i===11&&resumoNovo?.dezembro?.resultados?(key==='geral'?resumoNovo.dezembro.geral:resumoNovo.dezembro.metas?.[['m1','m2','m3','m4','m6','m7'].indexOf(key)]):data.get(i+1)?.percentuais?.[key],selected:i+1===selected}));
+     const points=meses.map((name,i)=>({name,value:!serieOficial&&i===11&&resumoNovo?.dezembro?.resultados?(key==='geral'?resumoNovo.dezembro.geral:resumoNovo.dezembro.metas?.[['m1','m2','m3','m4','m6','m7'].indexOf(key)]):data.get(i+1)?.percentuais?.[key],selected:i+1===selected}));
      const chart=window.portalDados.series({title:'Evolução global · '+series[key],metric:series[key],target,points,onPick:i=>{
        const left=chart.querySelector('.data-series-scroll').scrollLeft;filter.value=String(i+1);capture();render();
        const next=output.querySelector('.metas-global-trend');if(next){next.querySelector('.data-series-scroll').scrollLeft=left;next.querySelector('[data-point="'+i+'"]')?.focus({preventScroll:true});}
      }});view.replaceChildren(chart);
    }
    label.append(select);select.addEventListener('change',()=>{key=select.value;draw();});
-   panel.append(make('h2','Evolução mensal das metas'),make('p','Linha de referência de 80%. Dezembro usa o Resumo Novo do BI; os demais meses mantêm a base histórica. Selecione um mês para abrir o recorte.','sub'),label,view,
+   panel.append(make('h2','Evolução mensal das metas'),make('p',serieOficial?'Todos os meses usam o mesmo relatório do BI. Lacuna indica período sem dados. Selecione um mês para abrir o recorte.':'Linha de referência de 80%. Selecione um mês para abrir o recorte.','sub'),label,view,
    window.portalDados.method([
      ['Resultado','Percentual da meta escolhida, na visão geral ou por setor.'],
      ['Como foi calculado','Mostra o percentual publicado pelo BI. O número de auditorias não é, necessariamente, a base de cada percentual.'],
@@ -153,7 +153,46 @@
      ['Como acompanhar','Compare o mesmo indicador, no mesmo setor e nos meses com dado. A meta de 80% não é um limite estatístico.']
    ]));draw();return panel;
  }
- let resumoNovo=null;
+ let serieOficial=null, resumoNovo=null;
+ function readSerie(s){
+   if(s?.ano!==2026||s.unidade!=='Hospital Family'||!Array.isArray(s.nomes)||!Array.isArray(s.periodos)||s.periodos.length!==13||
+      !s.periodos.every((r,i)=>r?.mes===i&&(r.semDado===true||(Number.isSafeInteger(r.auditorias)&&valid(r.percentuais?.geral)&&Array.isArray(r.resultados)&&r.resultados.reduce((sum,x)=>sum+x.auditorias,0)===r.auditorias))))return null;
+   if(s.periodos.slice(1).reduce((a,r)=>a+(r.auditorias??0),0)!==s.periodos[0].auditorias)return null;
+   return s;
+ }
+ function farol(m){
+   const box=make('section',undefined,'panel metas-alertas'), g=[],d=[];
+   const pool=m?[m]:Array.from({length:12},(_,i)=>i+1);
+   for(const n of pool)for(const [nome,row] of records(n)){
+     for(const [k,label] of Object.entries(series)){
+       const v=row.percentuais?.[k];
+       if(valid(v)&&v<target)(k==='geral'?g:d).push({n,nome,k,label,v});
+     }
+   }
+   box.append(make('h2','Abaixo da meta de 80%'),make('p',(m?period(m):'Janeiro a dezembro de 2026')+' · Todos os setores. Só entram resultados medidos abaixo de 80%.','sub'));
+   box.append(make('p',g.length?g.length+' resultados de conformidade geral do setor abaixo de 80%.':'Nenhum resultado de conformidade geral do setor abaixo de 80% nos meses com dados.','hint'));
+   if(!pool.some(n=>records(n).size))box.append(make('p','O BI não apresenta auditorias neste mês.','empty'));
+   else if(!g.length&&!d.length)box.append(make('p','Nenhuma meta específica do setor abaixo de 80% neste recorte.','empty'));
+   for(const [title,rows] of [['Conformidade geral do setor',g],['Metas específicas por setor',d]]){
+     if(!rows.length)continue;
+     box.append(make('h3',title+' · '+rows.length));
+     rows.sort((a,b)=>a.v-b.v||a.n-b.n||a.nome.localeCompare(b.nome,'pt-BR'));
+     const wrap=make('div',undefined,'notifications-month-scroll'),table=make('table',undefined,'notifications-values-table');
+     const head=table.createTHead().insertRow(); for(const val of ['Mês','Setor','Indicador','Conformidade']){const h=make('th',val);h.scope='col';head.append(h);}
+     const body=table.createTBody();
+     for(const a of rows){const row=body.insertRow();row.insertCell().textContent=meses[a.n-1];row.insertCell().textContent=a.nome;
+       row.insertCell().textContent=a.label;const b=make('button','↓ '+p(a.v),'heat-risk');b.type='button';b.setAttribute('aria-label','Abrir '+meses[a.n-1]+', '+a.nome+', '+a.label+': '+p(a.v));
+       b.onclick=()=>{filter.value=String(a.n);pick=a.nome;sectorMetric=a.k;capture();render();output.querySelector('.metas-sector-kpis')?.scrollIntoView({block:'start'});};row.insertCell().append(b);
+     }wrap.append(table);box.append(wrap);
+   }
+   return box;
+ }
+ function monthlyTable(){
+   const b=make('section',undefined,'panel');b.append(make('h2','Conformidade geral mês a mês'),make('p','Hospital Family e sete setores · selecione um mês ou setor para ver as metas específicas.','sub'));
+   const heads=['Mês','Auditorias','Hospital Family',...setores.nomes];
+   const vals=meses.map((name,i)=>{const n=i+1,row=data.get(n);return [name,count(row?.auditorias),p(row?.percentuais?.geral),...setores.nomes.map(s=>p(records(n).get(s)?.percentuais?.geral))];});
+   b.append(window.portalDados.table('Conformidade geral mensal por setor',heads,vals,'Ver tabela mensal'));b.lastElementChild.open=true;return b;
+ }
  function applyDecember(b){
    const d=b?.dezembro;
    if(!Array.isArray(d?.resultados)||!Array.isArray(d.setoresSemRegistro)||
@@ -184,7 +223,7 @@
    const m=Number(filter.value),r=data.get(m),indicator=make('section',undefined,'panel'),details=make('section',undefined,'panel');
    indicator.append(make('h2','Indicadores globais · '+period(m)));
    details.append(make('h2','Principais detratores · '+period(m)),make('p','Visão global: todos os setores. Este ranking não identifica os itens do setor selecionado.','sub'));
-   if(m===12&&resumoNovo?.dezembro?.resultados){
+   if(!serieOficial&&m===12&&resumoNovo?.dezembro?.resultados){
      indicator.hidden=true;
      details.append(make('p','Os detratores de dezembro por pergunta ainda não foram importados.','empty'));
    }else if(!r||r.semDado){
@@ -199,7 +238,7 @@
      const ranks=make('ul',undefined,'notifications-values');
      for(const z of (Array.isArray(r.detratores)?r.detratores:[]))if(z&&typeof z.item==='string'&&valid(z.percentual)&&Number.isInteger(z.meta))ranks.append(bar('Meta '+String(z.meta).padStart(2,'0')+' · '+z.item,z.percentual,'risk'));
      if(ranks.childElementCount)details.append(make('p','Cinco maiores percentuais de não conformidade, incluindo empates. Barras de 0 a 100%.','sub'),ranks,make('p','O BI não exibe o número de avaliações por item nesta matriz. Um percentual alto pode vir de poucas avaliações e não indica, por si só, maior volume de falhas.','hint'));
-     else details.append(make('p','Sem detratores disponíveis.','empty'));
+     else details.append(make('p',serieOficial?'Detratores por pergunta não fazem parte desta atualização. Veja no quadro do topo quais metas ficaram abaixo de 80%.':'Sem detratores disponíveis.','empty'));
    }
    selectSector.value=pick;annual.setAttribute('aria-pressed',String(m===0));
    if(setores){
@@ -209,21 +248,23 @@
      output.replaceChildren(trend(m),sectorCards(m),sectorDetail(m),fold,indicator,details);
    }
    else output.replaceChildren(make('p','O recorte por setor ainda não está disponível nesta carga. Os indicadores abaixo são gerais.','empty'),trend(m),indicator,details);
-   const novo=novoCard(m);if(novo)output.prepend(novo);
+   if(serieOficial){if(m===0)output.prepend(monthlyTable()); output.prepend(farol(m),indicator);}else{const novo=novoCard(m);if(novo)output.prepend(novo);}
 
  }
  for(let i=0;i<=12;i++){const o=make('option',period(i));o.value=String(i);filter.append(o);}
  filter.addEventListener('change',render);
- function clear(message){resumoNovo=null;data=null;setores=null;pick='';sectorMetric='geral';key='geral';setupSectorControls();output.replaceChildren();source.textContent='';container.hidden=true;status.textContent=message;status.hidden=false;}
+ function clear(message){serieOficial=null;resumoNovo=null;data=null;setores=null;pick='';sectorMetric='geral';key='geral';setupSectorControls();output.replaceChildren();source.textContent='';container.hidden=true;status.textContent=message;status.hidden=false;}
  window.portalMetas=Object.freeze({
   reset:()=>clear('Carregando as metas…'),error:()=>{clear('Não foi possível carregar as metas. Saia e entre novamente para tentar de novo.');window.portalPrioridades?.unavailable('metas');},
   show:d=>{
     if(d?.ano!==2026||d.unidade!=='Hospital Family'||!Array.isArray(d.periodos)||d.periodos.length!==13||new Set(d.periodos.map(x=>x?.mes)).size!==13||!d.periodos.every(x=>Number.isInteger(x?.mes)&&x.mes>=0&&x.mes<=12)){clear('Os dados de metas de 2026 ainda não estão disponíveis.');window.portalPrioridades?.unavailable('metas');return;}
     resumoNovo=typeof d.resumoBI20261210?.ultimoRegistro==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.resumoBI20261210.ultimoRegistro)?d.resumoBI20261210:null;
-    data=new Map(d.periodos.map(x=>[x.mes,x]));filter.value='0';key='geral';setores=readSetores(d.setores);applyDecember(resumoNovo);pick='';sectorMetric='geral';setupSectorControls();
-    const dt=typeof d.ultimoRegistro==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.ultimoRegistro)?d.ultimoRegistro.split('-').reverse().join('/'):'';
+    serieOficial=readSerie(d.serieBI2026);
+    const atual=serieOficial??d;
+    data=new Map(atual.periodos.map(x=>[x.mes,x]));filter.value='0';key='geral';setores=readSetores(serieOficial??d.setores);if(!serieOficial)applyDecember(resumoNovo);pick='';sectorMetric='geral';setupSectorControls();
+    const dt=typeof atual.ultimoRegistro==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(atual.ultimoRegistro)?atual.ultimoRegistro.split('-').reverse().join('/'):'';
     source.textContent='Fonte: Power BI · Dashboard de Qualidade · Resumo Meta Segurança Novo'+(dt?' · Último registro: '+dt:'');
-    status.hidden=true;container.hidden=false;render();window.portalRecorte?.ready('metas');window.portalPrioridades?.metas(d);
+    status.hidden=true;container.hidden=false;render();window.portalRecorte?.ready('metas');window.portalPrioridades?.metas(serieOficial?{...d,...serieOficial,setores:serieOficial}:d);
   }
  });
 })();
