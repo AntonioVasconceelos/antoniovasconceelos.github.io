@@ -17,6 +17,20 @@
  let data=null, active='resumo';
  const seriesSelections=new Map();
  const validValue=v=>v==null||(Number.isSafeInteger(v)&&v>=0);
+ const totalName='Qtd de Notificações';
+ function applyLatestSummary(d){
+   const bi=d.resumoBi20261215, fallback=d.fonteAtualizadaEm;
+   if(!bi || !/^\d{4}-\d{2}-\d{2}$/.test(bi.fonteAtualizadaEm) || bi.fonteAtualizadaEm<=fallback ||
+      !validRows(bi.resumo) || !Array.isArray(bi.volume) || bi.volume.length!==12 ||
+      !bi.volume.every(v=>Number.isSafeInteger(v)&&v>=0) ||
+      bi.volume.reduce((a,b)=>a+b,0)!==bi.resumo.find(x=>x.nome===totalName)?.valor) return d;
+   return {...d, resumoAtualizadoEm:bi.fonteAtualizadaEm,
+      periodos:d.periodos.map(p=>p.mes===0?{...p,resumo:bi.resumo}:{...p,resumo:[
+        {nome:totalName,valor:bi.volume[p.mes-1]},
+        ...(p.resumo||[]).filter(x=>x.nome!==totalName)
+      ]})};
+ }
+ const brDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?d.split('-').reverse().join('/'):'data não informada';
  const display=v=>v==null?'Sem dado':number.format(v);
  const validRows=a=>Array.isArray(a)&&a.length<=500&&a.every(v=>v&&typeof v.nome==='string'&&v.nome.trim()&&v.nome.length<=240&&validValue(v.valor));
  const valid=d=>d&&d.ano===2026&&d.unidade==='Hospital Family'&&Array.isArray(d.periodos)&&d.periodos.length<=13&&d.periodos.every(p=>p&&Number.isInteger(p.mes)&&p.mes>=0&&p.mes<=12&&sections.every(([k])=>!Object.hasOwn(p,k)||validRows(p[k])))&&new Set(d.periodos.map(p=>p.mes)).size===d.periodos.length;
@@ -122,6 +136,9 @@
    const month=Number(filter.value), rec=data.periodos.find(p=>p.mes===month), title=sections.find(([k])=>k===active)[1];
    const panel=make('section',undefined,'panel'),h=make('h2',title);
    panel.append(h,make('p',periodName(month)+(month?' · detalhe do mês':' · visão anual'),'sub'));
+   if(data.resumoAtualizadoEm && active==='resumo'){
+     panel.append(make('p',month?'Volume atualizado pelo BI de '+brDate(data.resumoAtualizadoEm)+'. Demais indicadores do mês: base anterior.':'Indicadores anuais atualizados pelo BI de '+brDate(data.resumoAtualizadoEm)+'.','hint'));
+   }
    for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.key===active));
    const values=rec?.[active]??(Array.isArray(rec?.semCategorias)&&rec.semCategorias.includes(active)?[]:undefined);
    if(!values)panel.append(make('p','Este recorte ainda não tem dados verificados para o período selecionado.','empty'));
@@ -161,9 +178,9 @@
  function show(incoming){
    if(incoming===null){clear('Os dados de notificações de 2026 ainda não foram disponibilizados nesta seção.');return;}
    if(!valid(incoming)){clear('Os dados recebidos não correspondem ao formato de notificações de 2026 do Hospital Family.');return;}
-   data=incoming;active='resumo';seriesSelections.clear();for(const option of filter.options)option.textContent=periodName(Number(option.value));filter.value='0';queueMicrotask(()=>window.portalRecorte?.ready('notificacoes'));
+   data=applyLatestSummary(incoming);active='resumo';seriesSelections.clear();for(const option of filter.options)option.textContent=periodName(Number(option.value));filter.value='0';queueMicrotask(()=>window.portalRecorte?.ready('notificacoes'));
    const date=data.fonteAtualizadaEm;
-   source.textContent='Fonte: Power BI · Dashboard da Qualidade'+(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?' · Atualização do relatório: '+date.split('-').reverse().join('/'):'')+(months[data.mesParcial-1]?' · '+months[data.mesParcial-1]+' parcial.':'');
+   source.textContent='Fonte: Power BI · Dashboard da Qualidade'+(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?' · Atualização do relatório: '+date.split('-').reverse().join('/'):'')+(months[data.mesParcial-1]?' · '+months[data.mesParcial-1]+' parcial.':'')+(data.resumoAtualizadoEm?' Consolidado anual e volume mensal da Visão geral: '+brDate(data.resumoAtualizadoEm)+'. Os demais recortes e prazos mantêm a base anterior.':'');
    status.hidden=true;status.textContent='';content.hidden=false;render();
  }
  for(let m=0;m<=12;m++){const o=make('option',periodName(m));o.value=String(m);filter.append(o);}
