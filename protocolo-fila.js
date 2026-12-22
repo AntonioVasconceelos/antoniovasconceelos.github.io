@@ -20,8 +20,15 @@ for(const protocol of ids){
  archive.type='button';archive.className='quiet-action';archive.disabled=true;
  const archiveSection=mk('details');archiveSection.append(mk('summary','Arquivados'),archived);
  box.append(mk('h2','Fila de notificações'),status,labButtons,refresh,archive,label('Pendentes',pending),label('Enviados',done),archiveSection);
- form.after(box);views[protocol]={form,controls,save,refresh,pending,done,archived,archive,status,labButtons,selected:new Set(),retry:null};
+ form.after(box);views[protocol]={form,controls,save,refresh,pending,done,archived,archive,status,labButtons,selected:new Set(),retry:null,restored:false};
  archive.onclick=()=>void archiveSelected(protocol);refresh.onclick=()=>void refreshAll();save.onclick=()=>void saveDraft(protocol);
+}
+function restoreLastTev(){
+ const v=views.tev;if(lab||!v||v.restored)return;v.restored=true;
+ if(v.controls.some(c=>!c.disabled&&c.value&&(!c.dataset.prefilled||c.value!==c.defaultValue)))return;
+ const latest=Object.entries(drafts).filter(([key,row])=>key.startsWith('tev-')&&row?.versao===1&&Number.isFinite(row.salvoEm)&&typeof row.campos==='string'&&!receipt(sent[key])&&!archives[key]).sort((a,b)=>b[1].salvoEm-a[1].salvoEm)[0];
+ if(!latest)return;
+ try{const fields=obj(JSON.parse(latest[1].campos));v.form.reset();for(const c of v.controls)if(typeof fields[c.name]==='string')c.value=fields[c.name];v.form.dispatchEvent(new Event('change',{bubbles:true}));return true;}catch{}
 }
 function render(message){
  for(const [protocol,v] of Object.entries(views)){
@@ -49,7 +56,7 @@ function render(message){
 }
 async function refreshAll(){
  if(!access||writing)return;const gen=++sequence,a=access;ready=false;render('Verificando acesso à fila privada…');
- try{const [d,s,z]=await Promise.all([a('rascunhos'),a('enviadas'),a('arquivados')]);if(gen!==sequence)return;drafts=obj(d);sent=obj(s);archives=obj(z);for(const v of Object.values(views))for(const key of v.selected)if(!drafts[key]||receipt(sent[key])||archives[key])v.selected.delete(key);ready=true;render('');}
+ try{const [d,s,z]=await Promise.all([a('rascunhos'),a('enviadas'),a('arquivados')]);if(gen!==sequence)return;drafts=obj(d);sent=obj(s);archives=obj(z);for(const v of Object.values(views))for(const key of v.selected)if(!drafts[key]||receipt(sent[key])||archives[key])v.selected.delete(key);ready=true;render('');if(restoreLastTev())views.tev.status.textContent='Último rascunho pendente recuperado. Salvar cria um novo rascunho.';}
  catch{if(gen===sequence)render('Não foi possível abrir a fila privada. Nenhum dado foi gravado.');}
 }
 async function archiveSelected(protocol){
@@ -71,11 +78,11 @@ async function saveDraft(protocol,example){
  const previous=v.retry?.value.campos===campos?v.retry:null;
  const record=previous||{key:protocol+'-'+crypto.randomUUID(),value:{versao:1,salvoEm:Date.now(),campos}};v.retry=record;
  const gen=sequence;writing=true;render();v.status.textContent='Salvando…';
- try{const got=await a('rascunhos',record.key,record.value);if(gen!==sequence)return;if(got?.versao!==1||got.salvoEm!==record.value.salvoEm||got.campos!==campos)throw Error('Gravação não confirmada');drafts={...drafts,[record.key]:got};v.retry=null;if(!lab){v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}v.status.textContent='Rascunho salvo. Nada foi enviado ao Interact.';}
+ try{const got=await a('rascunhos',record.key,record.value);if(gen!==sequence)return;if(got?.versao!==1||got.salvoEm!==record.value.salvoEm||got.campos!==campos)throw Error('Gravação não confirmada');drafts={...drafts,[record.key]:got};v.retry=null;if(!lab&&protocol!=='tev'){v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}v.status.textContent=protocol==='tev'&&!lab?'Rascunho salvo. O preenchimento permanece na tela. Nada foi enviado ao Interact.':'Rascunho salvo. Nada foi enviado ao Interact.';}
  catch{if(gen===sequence)v.status.textContent='Não consegui confirmar o salvamento. O preenchimento continua na tela.';}
  finally{if(gen===sequence){writing=false;render();}}
 }
-window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function')return;access=fn;void refreshAll();},disconnect(){sequence++;access=null;ready=false;writing=false;drafts={};sent={};archives={};for(const v of Object.values(views)){v.retry=null;v.selected.clear();v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}render('Entre no painel para acessar a fila privada.');}});
+window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function')return;access=fn;for(const v of Object.values(views))if(v.google)v.google.disabled=true;void refreshAll();},disconnect(){sequence++;access=null;ready=false;writing=false;drafts={};sent={};archives={};for(const v of Object.values(views)){v.retry=null;v.restored=false;v.selected.clear();v.form.reset();v.form.dispatchEvent(new Event('change',{bubbles:true}));}render('Entre no painel para acessar a fila privada.');}});
 
 {
  for(const v of Object.values(views)){
@@ -92,7 +99,7 @@ window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function'
  void Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(x=>import(base+x))).then(([a,b,c])=>{
    const app=a.initializeApp({"apiKey":"AIzaSyDYjcbvT5mhxg25KrPFb_rZS_mtX0Cbn5w","databaseURL":"https://painel-de-indicadores-demo-default-rtdb.firebaseio.com","projectId":"painel-de-indicadores-demo","authDomain":"painel-de-indicadores-demo.firebaseapp.com"},'protocolos-painel-laboratorio');
    auth=b.initializeAuth(app,{persistence:b.inMemoryPersistence,popupRedirectResolver:b.browserPopupRedirectResolver});
-   db=c.getDatabase(app);sdk={...b,...c};setGoogleEnabled(true);
+   db=c.getDatabase(app);sdk={...b,...c};setGoogleEnabled(!access);
  }).catch(()=>render('Não foi possível carregar o acesso Google da fila de teste. Recarregue a página.'));
  const reset=window.portalFilaProtocolos.disconnect;
  window.portalFilaProtocolos=Object.freeze({...window.portalFilaProtocolos,disconnect(){
@@ -128,5 +135,5 @@ window.portalFilaProtocolos=Object.freeze({connect(fn){if(typeof fn!=='function'
   }
  }
 }
-render(lab?'Conecte a fila de teste. Somente os exemplos A e B podem ser gravados.':'Conecte sua conta Google para salvar rascunhos de Protocolos. Salvar não envia ao Interact.');
+render(lab?'Conecte a fila de teste. Somente os exemplos A e B podem ser gravados.':'Entre no painel para salvar rascunhos de Protocolos. Salvar não envia ao Interact.');
 })();
