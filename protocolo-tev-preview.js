@@ -18,6 +18,8 @@ for(const [,title,definitions] of groups){
  }
  box.append(grid);form.append(box);
 }
+const defaults={autor:'ANTONIO JOSE DE VASCONCELOS NETO',depart:'HF - ADMINISTRACA / NDI / FAMILY HOSPITAL',dataOc:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())};
+for(const [id,value] of Object.entries(defaults)){const c=controls.get(id);c.defaultValue=value;c.value=value;c.dataset.prefilled='true';}
 const refresh=()=>{for(const {when,label,n,required} of conditions){const match=when.every(([field,value])=>(Array.isArray(value)?value:[value]).includes(controls.get(field).value));label.hidden=!match;label.style.display=match?'grid':'none';n.disabled=!match;n.required=match&&required;}};
 form.addEventListener('change',refresh);refresh();
 const annex=el('fieldset');annex.style.cssText='border:1px solid #cbdbe7;border-radius:12px;padding:14px;margin:0 0 16px';annex.append(el('legend','Anexos'),el('p','Envio de arquivos indisponível na prévia.'));form.append(annex);
