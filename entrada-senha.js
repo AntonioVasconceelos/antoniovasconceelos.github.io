@@ -411,7 +411,7 @@
         };
         window.portalRascunhoTeste?.connect(readWriteTest);
         const privateFormsAccess=group=>async (collection,id,value)=>{
-          if(session!==thermSession||!(['rascunhos','enviadas'].includes(collection)||(group==='seloQuestionariosV1'&&collection==='arquivados')))throw Error('Sessão inválida');
+          if(session!==thermSession||!(['rascunhos','enviadas'].includes(collection)||(['seloQuestionariosV1','protocolosNotificacoesV1'].includes(group)&&collection==='arquivados')))throw Error('Sessão inválida');
           if(id!==undefined&&!/^[a-z0-9-]{1,142}$/.test(id))throw Error('Registro inválido');
           if(value!==undefined&&!id)throw Error('Registro inválido');
           if(Date.now()>=expires){
@@ -433,7 +433,8 @@
         window.portalSeloQuestionarios?.connect(privateFormsAccess('seloQuestionariosV1'));
         window.portalOcorrenciasPA?.connect(privateFormsAccess('ocorrenciasHospitaisPAV1'),{autor:'ANTONIO JOSE DE VASCONCELOS NETO',departamento:'HF - ADMINISTRACAO / NDI / FAMILY HOSPITAL'});
         window.portalRiscosMensal?.connect(privateFormsAccess('riscosMensalV1'));
-        // A conexão de Protocolos permanece bloqueada até validação das regras dedicadas.
+        // A fila privada dos protocolos usa as regras próprias do Firebase e a mesma sessão do painel.
+        if(new URLSearchParams(location.search).get('fila')!=='teste')window.portalFilaProtocolos?.connect(privateFormsAccess('protocolosNotificacoesV1'));
         window.portalRascunhoTeste?.connectFull(privateFormsAccess('metasAuditoriasV1'));
 
       }
