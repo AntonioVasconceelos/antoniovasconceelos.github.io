@@ -35,7 +35,7 @@ function render(message){
    if(lab){try{const p=JSON.parse(row.campos);item.append(document.createTextNode(' · Exemplo '+p.teste));}catch{}}
    const view=mk('button',confirmed?'Ver rascunho':'Abrir cópia');view.type='button';view.className='quiet-action';view.onclick=()=>{
     if(writing||!ready)return;
-    if(v.controls.some(c=>!c.disabled&&c.value)&&!window.confirm('Substituir os campos que estão na tela por uma cópia do rascunho?'))return;
+    if(v.controls.some(c=>!c.disabled&&c.value&&(!c.dataset.prefilled||c.value!==c.defaultValue))&&!window.confirm('Substituir os campos que estão na tela por uma cópia do rascunho?'))return;
     try{
      const fields=obj(JSON.parse(row.campos));v.form.reset();for(const n of v.controls)if(typeof fields[n.name]==='string')n.value=fields[n.name];
      v.form.dispatchEvent(new Event('change',{bubbles:true}));v.status.textContent='Cópia aberta. Salvar cria um novo rascunho.';
@@ -64,7 +64,7 @@ async function archiveSelected(protocol){
 }
 async function saveDraft(protocol,example){
  const v=views[protocol],a=access;if(!a||!ready||writing)return;
- const current=v.controls.filter(c=>!c.disabled);if(!lab&&!current.some(c=>c.value.trim())){v.status.textContent='Preencha ao menos um campo antes de salvar.';return;}
+ const current=v.controls.filter(c=>!c.disabled);if(!lab&&!current.some(c=>c.value.trim()&&(!c.dataset.prefilled||c.value!==c.defaultValue))){v.status.textContent='Preencha ao menos um campo antes de salvar.';return;}
  if(lab&&!['A','B'].includes(example))return;
  const campos=lab?JSON.stringify({protocolo:protocol,teste:example}):JSON.stringify({protocolo:protocol,...Object.fromEntries(current.map(c=>[c.name,c.value]))});
  if(campos.length>24000){v.status.textContent='O rascunho ultrapassa o limite permitido.';return;}
