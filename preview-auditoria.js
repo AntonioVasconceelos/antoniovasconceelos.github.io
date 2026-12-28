@@ -117,7 +117,7 @@ const saveButton=button(summary,'Salvar',()=>reviewDraft('A'));
 saveButton.classList.add('metas-save-primary');
 
 summary.append(el('p','Salvar guarda a auditoria na fila privada sem limpar a tela nem enviar ao Interact.'));
-let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null, savingFull=false, queueEpoch=0;
+let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null, savingFull=false, queueEpoch=0, queueTimer=null, queueFetching=false;
 const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,tipoAuditoria,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
 const testQueue=box(mount,'Fila de auditorias de Metas',true);
 const queueStatus=el('p','Entre no painel para consultar os rascunhos.');
@@ -132,7 +132,7 @@ const archiveSelection=new Set();
 const archiveId=id=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 function archiveControls(){
  archiveConnect.disabled=!fullTestConnection||!archiveSDK||!!archiveUser||archiveLoading;
- archiveButton.disabled=!archiveReady||archiveBusy||!archiveSelection.size;
+ archiveButton.disabled=queueFetching||!archiveReady||archiveBusy||!archiveSelection.size;
 }
 archiveControls();
 const archiveRoot='metasAuditoriasV1/arquivados';
@@ -160,13 +160,13 @@ async function openArchive(){
 }
 async function refreshTestQueue(options={}){
  const f=fullTestConnection, n=++queueEpoch, user=archiveUser;
- queueList.replaceChildren();eligible.clear();archiveReady=false;archiveControls();
- if(!f){queueStatus.textContent='Entre no painel para consultar os rascunhos.';return null;}
- queueStatus.textContent='Consultando a caixa privada…';queueRefresh.disabled=true;
+ if(!f){queueFetching=false;queueRefresh.disabled=false;queueList.replaceChildren();eligible.clear();archiveReady=false;archiveControls();queueStatus.textContent='Entre no painel para consultar os rascunhos.';return null;}
+ queueFetching=true;queueRefresh.disabled=true;archiveControls();
+ if(!queueList.children.length)queueStatus.textContent='Consultando a caixa privada…';
  try{
   const [data,receipts,marked]=await Promise.all([f('rascunhos'),f('enviadas'),user&&archiveAuth.currentUser===user?archiveSDK.get(archiveSDK.ref(archiveDB,archiveRoot)).then(s=>({data:s.val()}),()=>null):null]);
   if(n!==queueEpoch||f!==fullTestConnection)return null;
-  archiveReady=!!marked;
+  queueList.replaceChildren();eligible.clear();archiveReady=!!marked;
   if(user&&!marked){archiveUser=null;archiveStatus.textContent='Reconecte o arquivamento para confirmar os pendentes.';}
   const items=Object.entries(data||{}).filter(([id,x])=>archiveId(id)&&x?.versao===1&&Number.isFinite(x.salvoEm)).sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
   const validReceipt=([id])=>{const d=receipts?.[id];return typeof d?.numero==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,69}$/.test(d.numero)&&/^\d{4}-\d{2}-\d{2}$/.test(d.data||'');};
@@ -174,8 +174,8 @@ async function refreshTestQueue(options={}){
   const pending=items.filter(x=>!receipts?.[x[0]]&&!archived(x));const uncertain=items.filter(x=>!!receipts?.[x[0]]&&!validReceipt(x));
   if(archiveReady)for(const [id] of pending)eligible.add(id);
   for(const id of archiveSelection)if(!eligible.has(id))archiveSelection.delete(id);
-  queueStatus.textContent=items.length+' auditoria(s) na fila privada.';
-  const groups=[[archiveReady?'Pendentes':'Status de arquivamento não conferido',pending],['Enviadas',items.filter(validReceipt)],['Arquivados',items.filter(archived)]];
+  queueStatus.textContent=pending.length+' sem comprovante de envio · '+items.filter(validReceipt).length+' enviada(s) confirmada(s) · Atualizado às '+new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  const groups=[[archiveReady?'Pendentes':'Sem comprovante de envio (arquivamento não conferido)',pending],['Enviadas',items.filter(validReceipt)],['Arquivados',items.filter(archived)]];
   if(uncertain.length)groups.push(['Comprovante a conferir',uncertain]);
   for(const [label,records] of groups){
    const section=el('li'), list=el('ul');section.append(el('strong',label+' ('+records.length+')'));
@@ -191,8 +191,8 @@ async function refreshTestQueue(options={}){
    section.append(list);queueList.append(section);
   }
   return archiveReady?new Set(items.filter(archived).map(x=>x[0])):null;
- }catch{if(n===queueEpoch)queueStatus.textContent='Não foi possível consultar os rascunhos.';return null;}
- finally{if(n===queueEpoch){queueRefresh.disabled=false;archiveControls();}}
+ }catch{if(n===queueEpoch){eligible.clear();archiveReady=false;queueStatus.textContent='Não foi possível atualizar a fila. Os resultados exibidos podem estar desatualizados.';}return null;}
+ finally{if(n===queueEpoch){queueFetching=false;queueRefresh.disabled=false;archiveControls();}}
 }
 async function doArchive(){
  if(archiveButton.disabled||archiveUser!==archiveAuth.currentUser)return;
@@ -241,10 +241,15 @@ async function syncTest(){
  }catch{saved.textContent='O Firebase não confirmou o salvamento. Retome os mesmos dados para conferir sem duplicar.';}
  finally{if(full){savingFull=false;saveButton.disabled=false;}}
 }
+function refreshQueueIfVisible(){if(fullTestConnection&&!queueFetching&&!archiveBusy&&!document.hidden&&location.hash==='#metas-notificacoes')void refreshTestQueue();}
+function stopQueueSync(){if(queueTimer!==null){clearInterval(queueTimer);queueTimer=null;}}
+window.addEventListener('focus',refreshQueueIfVisible);
+window.addEventListener('hashchange',refreshQueueIfVisible);
+document.addEventListener('visibilitychange',refreshQueueIfVisible);
 window.portalRascunhoTeste=Object.freeze({
  connect(fn){cloudConnection=fn;},
- connectFull(fn){fullTestConnection=fn;void refreshTestQueue();},
- disconnect(){cloudConnection=null;fullTestConnection=null;disconnectArchive();exampleRecord=null;void refreshTestQueue();}
+ connectFull(fn){stopQueueSync();fullTestConnection=fn;void refreshTestQueue();queueTimer=setInterval(refreshQueueIfVisible,15000);},
+ disconnect(){stopQueueSync();cloudConnection=null;fullTestConnection=null;queueFetching=false;disconnectArchive();exampleRecord=null;void refreshTestQueue();}
 });
 const wipe=el('div');
 button(summary,'Limpar rascunho…',()=>{
