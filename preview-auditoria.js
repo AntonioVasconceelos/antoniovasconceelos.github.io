@@ -120,13 +120,20 @@ summary.append(el('p','Salvar guarda a auditoria na fila privada sem limpar a te
 let cloudConnection=null, fullTestConnection=null, activeExample=null, exampleRecord=null, savingFull=false, queueEpoch=0, queueTimer=null, queueFetching=false;
 const fixtureFields={ocorrencia:occurrence,descricao:description,setor:sector,perfil:profile,tipoAuditoria,dataAuditoria:date,auditor,iniciais:initials,nascimento:birth,atendimento:visit};
 const testQueue=box(mount,'Fila de auditorias de Metas',true);
+testQueue.classList.add('metas-queue-compact');
 const queueStatus=el('p','Entre no painel para consultar os rascunhos.');
 queueStatus.setAttribute('role','status');
-const queueList=el('ul');testQueue.append(queueStatus,queueList);
-const queueRefresh=button(testQueue,'Atualizar lista',()=>void refreshTestQueue());
-const archiveConnect=button(testQueue,'Conectar arquivamento com Google',()=>void openArchive());
-const archiveButton=button(testQueue,'Arquivar selecionados',()=>void doArchive());
-const archiveStatus=el('p');archiveStatus.setAttribute('role','status');testQueue.append(archiveStatus);
+const queueToolbar=el('div');queueToolbar.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:.5rem 0';
+const queueRefresh=button(queueToolbar,'Atualizar fila',()=>void refreshTestQueue());
+const historyButton=button(queueToolbar,'Histórico de enviadas e arquivadas',()=>{queueHistory.open=!queueHistory.open;if(queueHistory.open)queueHistory.scrollIntoView({block:'nearest'});});
+testQueue.append(queueStatus,queueToolbar);
+const queueList=el('div');testQueue.append(queueList);
+const queueHistory=box(testQueue,'Histórico de auditorias',false);
+const historyList=el('div');queueHistory.append(historyList);
+const archivePanel=box(testQueue,'Gerenciar arquivamento',false);
+const archiveConnect=button(archivePanel,'Conectar arquivamento com Google',()=>void openArchive());
+const archiveButton=button(archivePanel,'Arquivar selecionados',()=>void doArchive());
+const archiveStatus=el('p');archiveStatus.setAttribute('role','status');archivePanel.append(archiveStatus);
 let archiveSDK=null,archiveAuth=null,archiveDB=null,archiveUser=null,archiveReady=false,archiveBusy=false,archiveLoading=false,archiveGeneration=0,eligible=new Set();
 const archiveSelection=new Set();
 const archiveId=id=>/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
@@ -160,13 +167,13 @@ async function openArchive(){
 }
 async function refreshTestQueue(options={}){
  const f=fullTestConnection, n=++queueEpoch, user=archiveUser;
- if(!f){queueFetching=false;queueRefresh.disabled=false;queueList.replaceChildren();eligible.clear();archiveReady=false;archiveControls();queueStatus.textContent='Entre no painel para consultar os rascunhos.';return null;}
+ if(!f){queueFetching=false;queueRefresh.disabled=false;queueList.replaceChildren();historyList.replaceChildren();eligible.clear();archiveReady=false;archiveControls();queueStatus.textContent='Entre no painel para consultar os rascunhos.';return null;}
  queueFetching=true;queueRefresh.disabled=true;archiveControls();
  if(!queueList.children.length)queueStatus.textContent='Consultando a caixa privada…';
  try{
   const [data,receipts,marked]=await Promise.all([f('rascunhos'),f('enviadas'),user&&archiveAuth.currentUser===user?archiveSDK.get(archiveSDK.ref(archiveDB,archiveRoot)).then(s=>({data:s.val()}),()=>null):null]);
   if(n!==queueEpoch||f!==fullTestConnection)return null;
-  queueList.replaceChildren();eligible.clear();archiveReady=!!marked;
+  queueList.replaceChildren();historyList.replaceChildren();eligible.clear();archiveReady=!!marked;
   if(user&&!marked){archiveUser=null;archiveStatus.textContent='Reconecte o arquivamento para confirmar os pendentes.';}
   const items=Object.entries(data||{}).filter(([id,x])=>archiveId(id)&&x?.versao===1&&Number.isFinite(x.salvoEm)).sort((a,b)=>b[1].salvoEm-a[1].salvoEm);
   const validReceipt=([id])=>{const d=receipts?.[id];return typeof d?.numero==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,69}$/.test(d.numero)&&/^\d{4}-\d{2}-\d{2}$/.test(d.data||'');};
@@ -175,20 +182,28 @@ async function refreshTestQueue(options={}){
   if(archiveReady)for(const [id] of pending)eligible.add(id);
   for(const id of archiveSelection)if(!eligible.has(id))archiveSelection.delete(id);
   queueStatus.textContent=pending.length+' sem comprovante de envio · '+items.filter(validReceipt).length+' enviada(s) confirmada(s) · Atualizado às '+new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'});
-  const groups=[[archiveReady?'Pendentes':'Sem comprovante de envio (arquivamento não conferido)',pending],['Enviadas',items.filter(validReceipt)],['Arquivados',items.filter(archived)]];
-  if(uncertain.length)groups.push(['Comprovante a conferir',uncertain]);
-  for(const [label,records] of groups){
-   const section=el('li'), list=el('ul');section.append(el('strong',label+' ('+records.length+')'));
+  const groups=[[archiveReady?'Pendentes':'Sem comprovante de envio (arquivamento não conferido)',pending,queueList],['Enviadas',items.filter(validReceipt),historyList],['Arquivados',items.filter(archived),historyList]];
+  if(uncertain.length)groups.push(['Comprovante a conferir',uncertain,queueList]);
+  for(const [label,records,target] of groups){
+   const section=el('section');section.style.cssText='margin:.65rem 0';section.append(el('h3',label+' ('+records.length+')'));
+   if(!records.length){section.append(el('p','Nenhuma auditoria.'));target.append(section);continue;}
+   const wrap=el('div');wrap.style.overflowX='auto';
+   const table=el('table');table.style.cssText='width:100%;min-width:480px;border-collapse:collapse';
+   const head=el('thead'),hr=el('tr'),body=el('tbody');
+   for(const caption of ['Data da auditoria','Setor auditado','Status','Identificação']){const cell=el('th',caption);cell.scope='col';hr.append(cell);}
+   head.append(hr);table.append(head,body);
    for(const [id,x] of records){
-    const c=receipts?.[id],row=el('li');
+    const c=receipts?.[id],row=el('tr');let campos={};try{campos=JSON.parse(x.campos||'{}')||{};}catch{}
+    const date=typeof campos.dataAuditoria==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(campos.dataAuditoria)?campos.dataAuditoria.split('-').reverse().join('/'):new Date(x.salvoEm).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
+    const setor=typeof campos.setor==='string'?campos.setor:'—';
+    const receipt=validReceipt([id]);const ref=el('td',receipt?'Interact: '+c.numero+' · '+c.data.split('-').reverse().join('/'):id.slice(0,8));
     if(eligible.has(id)){
      const pick=el('input');pick.type='checkbox';pick.checked=archiveSelection.has(id);pick.disabled=archiveBusy;pick.setAttribute('aria-label','Selecionar rascunho '+id.slice(0,8));
-     pick.onchange=()=>{if(pick.checked)archiveSelection.add(id);else archiveSelection.delete(id);archiveControls();};row.append(pick);
+     pick.onchange=()=>{if(pick.checked)archiveSelection.add(id);else archiveSelection.delete(id);archiveControls();};ref.prepend(pick);
     }
-    row.append(el('span',new Date(x.salvoEm).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · '+id.slice(0,8)+(validReceipt([id])?' · Interact: '+c.numero+' · '+c.data.split('-').reverse().join('/'):'')));list.append(row);
+    row.append(el('td',date),el('td',setor),el('td',receipt?'Enviada':archived([id])?'Arquivada':label==='Comprovante a conferir'?'Conferir comprovante':'Pendente'),ref);body.append(row);
    }
-   if(!records.length)list.append(el('li','Nenhuma auditoria.'));
-   section.append(list);queueList.append(section);
+   wrap.append(table);section.append(wrap);target.append(section);
   }
   return archiveReady?new Set(items.filter(archived).map(x=>x[0])):null;
  }catch{if(n===queueEpoch){eligible.clear();archiveReady=false;queueStatus.textContent='Não foi possível atualizar a fila. Os resultados exibidos podem estar desatualizados.';}return null;}
@@ -270,7 +285,7 @@ const link=el('a','Abrir o Interact');link.href='https://hapvida.interact.com.br
 summary.append(el('p','Transfira somente depois da revisão. O código oficial é emitido pelo Interact após o envio.'));
 
 const historyKey='family.metas.enviadas.v1';
-const sent=box(mount,'Notificações enviadas',true);
+const sent=box(queueHistory,'Registro local anterior',false);
 sent.append(el('p','Registre somente o número oficial e a data de envio confirmados no Interact. O histórico fica neste navegador e não inclui dados de pacientes.'));
 const ticket=input(sent,'Número da notificação');ticket.maxLength=32;ticket.setAttribute('inputmode','numeric');
 const sentDate=input(sent,'Data de envio','date');
@@ -305,5 +320,6 @@ button(sent,'Registrar número oficial',()=>{
  }catch{msg.textContent='Não foi possível gravar o histórico neste navegador.';}
 });
 sent.append(msg,results);renderReceipts();
+mount.append(testQueue);
 refresh();saved.textContent='Formulário pronto para preencher. Nenhuma alteração salva nesta sessão.';
 })();
