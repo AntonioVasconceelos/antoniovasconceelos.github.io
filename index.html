@@ -307,7 +307,9 @@
     <button type="button" id="sairComissoes" class="quiet-action noprint">Sair</button>
   </div>
   <div class="noprint origem-atalho" data-origem-atalho="com"></div><p id="comStatus" class="empty" role="status">Carregando as comissões…</p>
-  <div id="comResultados" hidden></div>
+  <div id="comResultados" hidden></div><style>
+#comQualitativo{margin-top:1.5rem}#comQualitativo .cq-filters{display:grid;grid-template-columns:1fr 1fr 2fr;gap:.7rem;margin:.8rem 0}#comQualitativo label{display:grid;gap:.3rem;font-weight:600;color:#173a55}#comQualitativo select,#comQualitativo textarea{font:inherit;width:100%;box-sizing:border-box;background:#fff;border:1px solid #b6cada;border-radius:.45rem;padding:.55rem;color:#163955}#comQualitativo .cq-legend{display:flex;gap:.45rem;flex-wrap:wrap;margin:.7rem 0}#comQualitativo .cq-pill{font-size:.83rem;background:#f5f9fc;border-left:4px solid var(--cq-color);border-radius:.35rem;padding:.35rem .6rem;font-weight:600}#comQualitativo .cq-criterion{margin:.65rem 0;padding:.5rem .75rem;border:1px solid #d9e5ed;border-radius:.55rem}#comQualitativo .cq-criterion legend{font-weight:600;padding:0 .25rem}#comQualitativo .cq-result{font-weight:700;border-left:5px solid #dce5ec;background:#f5f9fc;padding:.75rem;border-radius:.3rem}#comQualitativo .cq-save{background:#005994;color:white;border:none;padding:.7rem 1rem;border-radius:.45rem}#comQualitativo .cq-save:disabled{opacity:.5}#comQualitativo .cq-box{margin-top:1rem;padding:.9rem;border:1px solid #d9e5ed;border-radius:.65rem}#comQualitativo .cq-kpis,#comQualitativo .cq-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}#comQualitativo .cq-kpi{border:1px solid #d9e5ed;border-top:4px solid;padding:.6rem;border-radius:.5rem;background:#f9fbfc}#comQualitativo .cq-kpi strong{display:block;font-size:1.7rem}#comQualitativo .cq-group{min-width:0;background:#f6f8fb;padding:.5rem;border-radius:.35rem}#comQualitativo .cq-group ul{list-style:none;padding:0;margin:.3rem 0}#comQualitativo .cq-link{border:0;background:transparent;text-align:left;text-decoration:underline;padding:.2rem;color:#005994;font:inherit;overflow-wrap:anywhere}#comQualitativo .cq-chart{display:grid;gap:.4rem;margin-top:.7rem}#comQualitativo .cq-bar{border:1px solid #d9e5ed;border-radius:.35rem;display:grid;grid-template-columns:3rem 1fr;align-items:center;gap:.45rem;background:#fff;padding:.3rem .45rem;text-align:left}#comQualitativo .cq-bar[aria-pressed=true]{outline:2px solid #005994}#comQualitativo .cq-stack{display:flex;height:1.45rem;overflow:hidden;border-radius:.25rem}#comQualitativo .cq-stack span{display:grid;place-items:center;color:white;font-weight:700;font-size:.8rem;min-width:1rem}#comQualitativo .cq-stack span[title^="Não avaliada"]{color:#34475b}#comQualitativo .cq-scroll{overflow:auto}#comQualitativo .com-map button{min-width:2.3rem;padding:.35rem;border:0;border-radius:.3rem}@media(max-width:650px){#comQualitativo .cq-filters,#comQualitativo .cq-kpis,#comQualitativo .cq-groups{grid-template-columns:repeat(2,minmax(0,1fr))}#comQualitativo .cq-filters label:last-child{grid-column:1/-1}}
+</style><section class="panel" id="comQualitativo" aria-label="Acompanhamento qualitativo"></section>
 </section>
 <section id="protocolos" aria-labelledby="protocolos-titulo" hidden>
  <div class="thermo-heading">
@@ -1207,7 +1209,8 @@ document.getElementById('entrarSenha').addEventListener('submit',function(ev){
   }
  };
 })();
-</script><script src="./entrada-senha.js?v=tev-salvar2" defer></script>
+</script><script src="./comissoes-qualitativo.js?v=1" defer></script>
+<script src="./entrada-senha.js?v=qualitativo1" defer></script>
 <noscript><p>Ative o JavaScript no navegador para entrar no painel.</p></noscript></body></html>
 
 
