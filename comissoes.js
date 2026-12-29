@@ -11,19 +11,22 @@
   const box=(title,desc)=>{const x=el('section','panel');x.append(el('h2','',title));if(desc)x.append(el('p','sub',desc));return x;};
   function empty(msg){goMonth=null;if(source)source.textContent='';status.textContent=msg;status.hidden=false;output.hidden=true;output.replaceChildren();}
   function render(data){
-    const f = data.farol;
-    if (!f || f.ano!==2026 || f.unidade!=='Hospital Family' || f.criterio!=='Farol de Entrega das Atas' || !Array.isArray(f.linhas) || !f.linhas.length || !f.linhas.every(x=>typeof x.nome==='string' && /^[0-9]{11}$/.test(x.meses))) {
+    const previous = data.farol;
+    const latest = previous?.atualizacao20261228;
+    const f = latest && Array.isArray(latest.linhas) && latest.linhas.every(x=>typeof x.nome==='string' && /^[0-9]{12}$/.test(x.meses)) ? latest : previous;
+    if (!f || f.ano!==2026 || f.unidade!=='Hospital Family' || f.criterio!=='Farol de Entrega das Atas' || !Array.isArray(f.linhas) || !f.linhas.length || !f.linhas.every(x=>typeof x.nome==='string' && /^[0-9]{11,12}$/.test(x.meses))) {
       empty('O Farol de entrega das atas não está disponível nesta sessão. Nenhuma ausência foi presumida.');return;
     }
     const entries=f.linhas;
-    const qtd=(x,i)=>i===11?null:Number(x.meses[i]);
+    const qtd=(x,i)=>i>=x.meses.length?null:Number(x.meses[i]);
+    const decKnown=entries.every(x=>x.meses.length===12);
     const result=(x,i)=>qtd(x,i)===null?'-':qtd(x,i)>0?'S':'N';
     const tallies=months.map((_,i)=>entries.reduce((acc,x)=>(acc[result(x,i)]++,acc.atas+=qtd(x,i)??0,acc),{S:0,N:0,'-':0,atas:0}));
     const legend=el('div','legend');
     for(const k of Object.keys(labels))legend.append(el('span','tag '+cls[k],k==='S'?'Número = quantidade de atas':k==='N'?'Vermelho vazio = sem ata':symbols[k]+' '+labels[k]));
     const readme=box('Como ler este painel','Fonte única: Farol de Entrega das Atas · Hospital Family · Ano exibido no BI: 2026.');
     if(source)source.textContent='Fonte: Power BI · Farol de Entrega das Atas · Atualizado em '+f.atualizado;
-    readme.append(legend,el('p','hint','A contagem considera apenas as comissões exibidas no Farol. Dezembro não aparece na matriz da fonte consultada e não foi contado como pendência.'));
+    readme.append(legend,el('p','hint','A contagem considera apenas as comissões exibidas no Farol. '+(decKnown?'Dezembro parcial: atas registradas no BI de 28/12/2026.':'Dezembro não aparece na matriz da fonte consultada e não foi contado como pendência.')+''));
     const review=el('section','panel');
     const bi=el('a','','Abrir o Farol no Power BI');
     bi.href='https://app.powerbi.com/groups/me/reports/e5198fac-75dd-4775-9da3-a80eaf33d3cf/3bc3effd791934503cd4?ctid=77d68323-6f4b-460f-8aae-d32c654ec490&experience=power-bi';
@@ -41,11 +44,11 @@
     months.forEach((m,i)=>{const o=el('option','',m);o.value=String(i);ms.append(o);});choice.append(ml,ms);
     const caption=el('p','sub'), columns=el('div','com-details');caption.setAttribute('aria-live','polite');
     detail.append(choice,caption,columns);
-    const statusEls=[];let chosen=10;
+    const statusEls=[];let chosen=decKnown?11:10;
     function choose(i,go=false){
       chosen=i;ms.value=String(i);
       statusEls.forEach((e,j)=>e.setAttribute('aria-pressed',String(j===chosen)));
-      const t=tallies[i];caption.textContent=i===11?'Dezembro · não exibido no Farol da fonte consultada.':months[i]+' · '+t.atas+' atas · '+t.S+' comissões com ata · '+t.N+' sem ata.';
+      const t=tallies[i];caption.textContent=i===11&&!decKnown?'Dezembro · não exibido no Farol da fonte consultada.':months[i]+(i===11?' · parcial':'')+' · '+t.atas+' atas · '+t.S+' comissões com ata · '+t.N+' sem ata.';
       columns.replaceChildren();
       for(const k of Object.keys(labels)){
         const col=el('div','com-detail '+cls[k]),list=el('ul','items');col.append(el('h3','',labels[k]+' ('+t[k]+')'));
@@ -79,10 +82,10 @@
       b.setAttribute('aria-label',m+': '+t.S+' com ata, '+t.N+' sem ata, '+t['-']+' sem informação'+(i===11?' (parcial)':''));
       const track=el('span','com-stack');track.setAttribute('aria-hidden','true');
       for(const k of ['-','N','S'])if(t[k]){const segment=el('span',cls[k]);segment.style.flexGrow=String(t[k]);track.append(segment);}
-      b.append(el('strong','',i===11?'—':String(t.S)),track,el('small','',m.slice(0,3)+(i===11?'*':'')));b.onclick=()=>choose(i,true);bars.append(b);statusEls.push(b);
+      b.append(el('strong','',i===11&&!decKnown?'—':String(t.S)),track,el('small','',m.slice(0,3)+(i===11?'*':'')));b.onclick=()=>choose(i,true);bars.append(b);statusEls.push(b);
     });
-    scroll.append(bars);chart.append(scroll,el('p','hint','* Dezembro: coluna não exibida na atualização do BI.'));
-    chart.append(window.portalDados.table('Situação das atas por mês',['Mês do Farol','Quantidade de atas','Comissões com ata','Comissões sem ata'],months.map((m,i)=>[i===11?m+' · não exibido':m,i===11?'—':tallies[i].atas,i===11?'—':tallies[i].S,i===11?'—':tallies[i].N])));
+    scroll.append(bars);chart.append(scroll,el('p','hint',decKnown?'* Dezembro: período parcial, conforme BI de 28/12/2026.':'* Dezembro: coluna não exibida na atualização do BI.'));
+    chart.append(window.portalDados.table('Situação das atas por mês',['Mês do Farol','Quantidade de atas','Comissões com ata','Comissões sem ata'],months.map((m,i)=>[i===11?m+(decKnown?' · parcial':' · não exibido'):m,i===11&&!decKnown?'—':tallies[i].atas,i===11&&!decKnown?'—':tallies[i].S,i===11&&!decKnown?'—':tallies[i].N])));
     ms.onchange=()=>choose(Number(ms.value));select.onchange=drawMap;
     const mapDisclosure=el('details','module-disclosure module-map-disclosure');mapDisclosure.open=!matchMedia('(max-width:650px)').matches;
     mapDisclosure.append(el('summary','','Mapa anual por comissão'),matrix);
