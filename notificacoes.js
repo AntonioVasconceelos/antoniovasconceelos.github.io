@@ -141,11 +141,18 @@
      if(!row||typeof row.numero!=='string'||!Array.isArray(row.pacientes))continue;
      const entry=make('article',undefined,'notifications-card-group');
      entry.append(make('h3','NOT - HOSP/PA - '+row.numero),make('p','Setor notificado: '+row.setor+' · Cadastro: '+brDate(row.cadastro),'sub'));
-     if(row.evento&&row.evento.slice(0,7)!==row.cadastro?.slice(0,7))entry.append(make('p','Data do evento informada na ficha: '+brDate(row.evento),'hint'));
+     if(row.evento)entry.append(make('p','Data do evento: '+brDate(row.evento)+(row.turno?' · Turno: '+row.turno:''),'hint'));
+     const fields=[['Setor notificante',row.setorNotificante],['Autor do cadastro',row.autor],['Notificante individual',row.notificanteIndividual],['Médico avaliador',row.medico],['Responsável pela análise',row.responsavel],['Classificação',row.classificacao],['Tipo',row.tipo],['Meta',row.meta],['Ocorrência',row.ocorrencia],['Risco',row.risco],['Origem',row.origem],['Grau da queda',row.grau],['Ação imediata',row.acaoImediata],['Atingiu o paciente?',row.atingiuPaciente],['Óbito?',row.obito],['Situação',row.situacao],['Prazo para análise',row.prazoAnalise?brDate(row.prazoAnalise):null],['Classificação OMS',row.classificacaoOMS],['Evento sentinela',row.eventoSentinela],['Never Events',row.neverEvents],['Perfil',row.perfil],['Gestão responsável',row.gestaoResponsavel],['Aceitação',row.aceitador&&row.aceitacao?row.aceitador+' · '+row.aceitacao:null],['Hora do cadastro',row.horaCadastro]];
+     const metadata=make('dl');
+     for(const [label,value] of fields){if(typeof value!=='string'||!value.trim())continue;metadata.append(make('dt',label),make('dd',value));}
+     if(metadata.children.length)entry.append(metadata);
      const list=make('ul');
      for(const p of row.pacientes){
        const item=make('li');
-       item.append(make('strong',p.iniciais+' · Atendimento '+p.atendimento),make('p',p.resumo));
+       item.append(make('strong',p.iniciais+' · Atendimento '+p.atendimento));
+       if(p.nascimento)item.append(make('p','Nascimento: '+brDate(p.nascimento),'sub'));
+       if(p.descricao){item.append(make('p','Descrição da ocorrência', 'sub'),make('p',p.descricao));}
+       else item.append(make('p',p.resumo));
        list.append(item);
      }
      entry.append(list);box.append(entry);
