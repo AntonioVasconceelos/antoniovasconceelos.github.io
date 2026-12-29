@@ -1,0 +1,52 @@
+(() => {
+'use strict';
+const root=document.getElementById('comQualitativo');if(!root)return;
+const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const names=['Núcleo de Segurança do Paciente','Comissão de Controle de Infecção Hospitalar','Comissão de Farmácia e Terapêutica','Comissão de Obras','Comissão de Pele','Comissão de Protocolos Clínicos','Comissão de Revisão de Prontuários','Comissão de Revisão dos Óbitos','Comissão de Ética Médica','Comissão NR32','Comissão para Processamento de Produtos de Saúde','Comissão Ética de Enfermagem','Comitê Amigo do Idoso','Comitê de Radioproteção','Comitê Transfusional','Equipe Multiprofissional de Terapia Nutricional - EMTN','Grupo de Trabalho do Meio Ambiente - GTMA','Comissão de TEV','Comissão de Educação Hospitalar'];
+const criteria=['Regimento atualizado','Ato de Nomeação atualizado','Cronograma de reuniões','Participação mínima de 80% dos membros na reunião','Resolução de pendências da reunião anterior','Plano de ação da reunião anterior executado','Pauta atual pertinente para a reunião','Elabora plano de ação efetivo para a pauta atual','Apresentação dos indicadores estabelecidos pela comissão'];
+const options={C:'Conforme',P:'Parcialmente conforme',N:'Não conforme',A:'Não se aplica'};
+const groups=['Alta','Intermediária','Baixa','Não avaliada'], colors=['#218052','#c49212','#bb3e42','#dce5ec'];
+const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
+const key=(y,m,name)=>y+'-'+String(m).padStart(2,'0')+'-'+name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function score(s){if(typeof s!=='string'||!/^[CPNA]{9}$/.test(s)||[0,1,2,3,8].some(i=>s[i]==='A'))return null;const d=(s.match(/[PN]/g)||[]).length;return {d,g:d===0?0:d<=3?1:2};}
+let access=null,data={},timer=null,epoch=0,dirty=false,busy=false,loaded=false;
+const title=make('h2','Acompanhamento qualitativo das comissões'),sub=make('p','Avaliação mensal · Classificação automática · Histórico','sub'),legend=make('div',null,'cq-legend');
+groups.forEach((g,i)=>{const o=make('span',g+(i===0?' · 0 desvios':i===1?' · 1–3 desvios':i===2?' · 4 ou mais':''),'cq-pill');o.style.setProperty('--cq-color',colors[i]);legend.append(o);});
+const header=make('div',null,'cq-filters'),year=make('select'),month=make('select'),commission=make('select'),today=new Date(),y0=today.getFullYear();
+for(let y=2026;y<=Math.max(2030,y0+1);y++){const o=make('option',String(y));o.value=String(y);year.append(o);}year.value=String(Math.max(2026,y0));
+months.forEach((m,i)=>{const o=make('option',m);o.value=String(i+1);month.append(o)});month.value=String(today.getMonth()+1);
+for(const name of names){const o=make('option',name);o.value=name;commission.append(o)}
+function label(t,v){const l=make('label',t);l.append(v);return l;}
+year.setAttribute('aria-label','Ano da avaliação');month.setAttribute('aria-label','Mês da avaliação');commission.setAttribute('aria-label','Comissão avaliada');
+header.append(label('Ano',year),label('Mês',month),label('Comissão',commission));
+const status=make('p','Entre no painel para acessar as avaliações.','hint');status.setAttribute('role','status');
+const kpis=make('div',null,'cq-kpis'),chart=make('div',null,'cq-chart'),chartPanel=make('section',null,'cq-box');chartPanel.append(make('h3','Desempenho mês a mês'),make('p','Cada barra representa as comissões do acompanhamento. Selecione um mês para abrir o recorte.','hint'),chart);
+const map=make('div',null,'cq-scroll'),mapDetails=make('details',null,'module-disclosure');mapDetails.append(make('summary','Mapa anual por comissão'),map);
+const formDetails=make('details',null,'module-disclosure');formDetails.open=true;formDetails.append(make('summary','Registrar ou editar avaliação'),header,make('p','Preencha os nove critérios. Não se aplica somente nos critérios indicados no instrumento.','hint'));
+const choices=criteria.map((name,i)=>{const field=make('fieldset',null,'cq-criterion'),lg=make('legend',(i+1)+'. '+name);field.append(lg);const sel=make('select');sel.setAttribute('aria-label',name);const empty=make('option','Selecionar…');empty.value='';sel.append(empty);for(const [v,t] of Object.entries(options)){if(v==='A'&&![4,5,6,7].includes(i))continue;const op=make('option',t);op.value=v;sel.append(op);}field.append(sel);formDetails.append(field);return sel;});
+const obs=make('textarea');obs.maxLength=2000;obs.rows=3;obs.placeholder='Observações (opcional)';obs.setAttribute('aria-label','Observações');
+const result=make('p','Avaliação não concluída','cq-result'),save=make('button','Salvar avaliação','cq-save');save.type='button';save.disabled=true;
+formDetails.append(label('Observações',obs),result,save,status);
+const detail=make('section',null,'cq-box'),detailList=make('div',null,'cq-groups');detail.append(make('h3','Resultado do mês'),kpis,detailList);
+root.append(title,sub,legend,formDetails,detail,chartPanel,mapDetails);
+function id(){return key(Number(year.value),Number(month.value),commission.value)}
+function values(){return choices.map(x=>x.value).join('')}
+function setControls(){const enabled=!!access&&loaded&&!busy;[...choices,obs,year,month,commission].forEach(x=>x.disabled=!enabled);save.disabled=!enabled||!score(values());}
+function renderForm(){const v=data[id()];const r=score(v?.respostas)?v.respostas:'';choices.forEach((x,i)=>x.value=r[i]||'');obs.value=v?.observacoes||'';dirty=false;renderScore();setControls();}
+function renderScore(){const s=score(values());result.textContent=s?groups[s.g]+' performance · '+s.d+' desvio(s)':'Avaliação não concluída';result.style.borderLeftColor=s?colors[s.g]:colors[3];setControls();}
+choices.forEach(x=>x.onchange=()=>{dirty=true;renderScore()});obs.oninput=()=>{dirty=true};
+function record(y,m,name){const item=data[key(y,m,name)];if(!item||item.ano!==y||item.mes!==m||item.comissao!==name)return null;return score(item.respostas)}
+function counts(y,m){return names.reduce((n,name)=>(n[record(y,m,name)?.g??3]++,n),[0,0,0,0])}
+function renderCharts(){const y=Number(year.value),m=Number(month.value),n=counts(y,m);kpis.replaceChildren();detailList.replaceChildren();
+groups.forEach((g,i)=>{const card=make('div',null,'cq-kpi');card.style.borderTopColor=colors[i];card.append(make('span',g),make('strong',String(n[i])));kpis.append(card);const group=make('div',null,'cq-group');group.append(make('h4',g+' ('+n[i]+')'));const ul=make('ul');for(const name of names.filter(name=>(record(y,m,name)?.g??3)===i)){const li=make('li');const b=make('button',name,'cq-link');b.type='button';b.onclick=()=>switchTo(m,name);li.append(b);ul.append(li)}group.append(ul);detailList.append(group)});
+chart.replaceChildren();for(let i=1;i<=12;i++){const c=counts(y,i),b=make('button',null,'cq-bar');b.type='button';b.setAttribute('aria-label',months[i-1]+': '+c[0]+' alta, '+c[1]+' intermediária, '+c[2]+' baixa, '+c[3]+' não avaliadas');b.setAttribute('aria-pressed',String(i===m));b.append(make('span',months[i-1].slice(0,3)));const stack=make('span',null,'cq-stack');c.forEach((v,j)=>{if(!v)return;const x=make('span',String(v));x.style.background=colors[j];x.style.flexGrow=String(v);x.title=groups[j]+': '+v;stack.append(x)});b.append(stack);b.onclick=()=>switchTo(i,commission.value);chart.append(b)}
+const table=make('table',null,'com-map'),head=make('tr');head.append(make('th','Comissão'));months.forEach(v=>head.append(make('th',v.slice(0,3))));const thead=make('thead');thead.append(head);table.append(thead);const tbody=make('tbody');
+for(const name of names){const row=make('tr');row.append(make('th',name));for(let i=1;i<=12;i++){const d=record(y,i,name),j=d?.g??3,td=make('td'),b=make('button',d?String(d.d):'–');b.type='button';b.style.background=colors[j];b.style.color=j===3?'#34475b':'#fff';b.title=name+' · '+months[i-1]+': '+groups[j];b.setAttribute('aria-label',b.title);b.onclick=()=>switchTo(i,name);td.append(b);row.append(td)}tbody.append(row)}table.append(tbody);map.replaceChildren(table);}
+let selected={year:year.value,month:month.value,commission:commission.value};
+function switchTo(m,name){if(dirty&&!confirm('Descartar alterações que ainda não foram salvas?'))return;month.value=String(m);commission.value=name;selected={year:year.value,month:month.value,commission:commission.value};renderForm();renderCharts()}
+function changeFilters(){if(dirty&&!confirm('Descartar alterações que ainda não foram salvas?')){year.value=selected.year;month.value=selected.month;commission.value=selected.commission;return;}selected={year:year.value,month:month.value,commission:commission.value};renderForm();renderCharts()}
+[year,month,commission].forEach(x=>x.onchange=changeFilters);
+async function sync(initial=false){if(!access||busy)return;const e=epoch;try{const incoming=await access('rascunhos');if(e!==epoch)return;data=incoming&&typeof incoming==='object'?incoming:{};loaded=true;if(!dirty)renderForm();renderCharts();status.textContent='Sincronizado · '+new Date().toLocaleTimeString('pt-BR');setControls();}catch{if(e!==epoch)return;status.textContent='Não foi possível sincronizar. Tente novamente ou entre no painel.';if(initial){loaded=false;setControls();}}}
+save.onclick=async()=>{const r=values(),s=score(r);if(!access||!loaded||!s||busy)return;const current=id(),e=epoch,payload={versao:1,ano:Number(year.value),mes:Number(month.value),comissao:commission.value,respostas:r,observacoes:obs.value,atualizadoEm:Date.now()};busy=true;setControls();status.textContent='Salvando…';try{const back=await access('rascunhos',current,payload);if(e!==epoch)return;data[current]=back;dirty=false;status.textContent='Avaliação salva e sincronizada.';renderCharts();}catch{if(e===epoch)status.textContent='Não foi possível confirmar o salvamento. Suas respostas foram preservadas na tela.';}finally{if(e===epoch){busy=false;setControls();}}};
+window.portalComQualitativo=Object.freeze({connect(fn){epoch++;clearInterval(timer);access=fn;data={};dirty=false;busy=false;loaded=false;setControls();void sync(true);timer=setInterval(()=>{void sync()},10000)},disconnect(){epoch++;clearInterval(timer);access=null;data={};dirty=false;busy=false;loaded=false;status.textContent='Entre no painel para acessar as avaliações.';renderForm();renderCharts();},score});renderForm();renderCharts();
+})();
